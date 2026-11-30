@@ -9,39 +9,22 @@ A fork of [BennuGD](https://www.bennugd.org/) for modern 64-bit architectures.
 
 ## Install
 
-The installer builds a **static** `bgdc` (compiler) and `bgdi` (interpreter).
+`bgdc` (compiler) and `bgdi` (interpreter). `bennugd64` is the static build. `bennugd64-shared` loads modules from `modules/` (`.so` / `.dylib` / `.dll`) and also ships `libbgdrtm`. Install one of them: both put the same binaries on `PATH`.
 
-Linux / macOS / Git Bash:
-
-```shell
-curl -sL "https://raw.githubusercontent.com/humbertodias/BennuGD64/main/scripts/install.sh" | bash
-```
-
-Windows (PowerShell):
-
-```powershell
-irm https://raw.githubusercontent.com/humbertodias/BennuGD64/main/scripts/install.ps1 | iex
-```
-
-<details>
-<summary>Shared modules</summary>
-
-Modules are loaded from `modules/` (`.so` / `.dylib` / `.dll`). Shared builds also install `libbgdrtm`.
-
-Linux / macOS / Git Bash:
+macOS and Linux x86_64:
 
 ```shell
-curl -sL "https://raw.githubusercontent.com/humbertodias/BennuGD64/main/scripts/install.sh" | BENNUGD_LINKAGE=shared bash
+brew install humbertodias/tap/bennugd64
+brew install humbertodias/tap/bennugd64-shared
 ```
 
-Windows (PowerShell):
+Windows:
 
-```powershell
-$env:BENNUGD_LINKAGE = "shared"
-irm https://raw.githubusercontent.com/humbertodias/BennuGD64/main/scripts/install.ps1 | iex
+```shell
+scoop bucket add humbertodias https://github.com/humbertodias/homebrew-tap
+scoop install humbertodias/bennugd64
+scoop install humbertodias/bennugd64-shared
 ```
-
-</details>
 
 <details>
 <summary>Libretro core</summary>

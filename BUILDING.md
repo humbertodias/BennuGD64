@@ -708,16 +708,6 @@ For **Streets of Rage Remake**, copy the **entire** install onto the SD image ro
 
 SDL3 comes from the [lucaspcamargo/SDL3-libogc2](https://github.com/lucaspcamargo/SDL3-libogc2) `fixes` branch (GX video / AESND audio). Modules are linked into `bgdi.elf`.
 
-## Installer options
-
-The install scripts download the latest GitHub Release for your platform, unpack it to `$HOME/bennugd`, set `BENNUGD_HOME`, and prepend it to `PATH`.
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `BENNUGD_HOME` | `$HOME/bennugd` | Install directory |
-| `BENNUGD_VERSION` | `latest` | Release tag (for example `1.2.3`) |
-| `BENNUGD_LINKAGE` | `static` | `static` or `shared` archive to install |
-
 ## CI/CD
 
 GitHub Actions (`.github/workflows/ci.yml`):

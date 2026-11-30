@@ -125,6 +125,13 @@ int modsound_ps4_start_output( MIX_Mixer * mixer )
     if ( ps4_audio_handle < 0 )
         return ps4_audio_handle;
 
+    /* 32768 is 0 dB. A freshly opened main port can stay muted until this. */
+    {
+        int32_t volume[ 2 ] = { 32768, 32768 };
+        rc = sceAudioOutSetVolume( ps4_audio_handle, 3, volume );
+        fprintf( stderr, "bgdi: sceAudioOutSetVolume=%d\n", rc );
+    }
+
     for ( i = 0; i < PS4_AUDIO_BUFFERS; i++ )
     {
         ps4_audio_buffers[ i ] = ( float * ) memalign( 64, bytes );

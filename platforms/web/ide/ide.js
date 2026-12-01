@@ -4,6 +4,8 @@ import { VirtualFS } from './vfs.js';
 import { detectDcb, formatDcb, isDcbBytes } from './dcb.js';
 import { compileWithBgdc, dcbNameFor, loadBgdc } from './bgdc.js';
 import { zipStore } from './zip.js';
+import { openExportDialog } from './export-dialog.js';
+import { platformById } from './export-platforms.js';
 import { Shell } from './shell.js';
 import { registerBennu } from './bennu-lang.js';
 
@@ -537,6 +539,23 @@ function compileAndRun() {
   return exclusive(() => runTarget());
 }
 
+function exportGame(platformId, path) {
+  const id = platformId ? String(platformId).toLowerCase() : '';
+  if (id && !platformById(id)) {
+    log('Unknown export platform: ' + id, true);
+    return;
+  }
+  const src = path || sourcePath();
+  openExportDialog({
+    vfs,
+    sourcePath: src,
+    platformId: id,
+    log,
+    saveBlob,
+    compile: (prg) => exclusive(() => compileInner(prg))
+  });
+}
+
 function runFromShell(path) {
   return exclusive(() => runTarget(path));
 }
@@ -741,7 +760,8 @@ function showCtxMenu(ev, node) {
       if (/\.prg$/i.test(node.path)) {
         items.push(
           ctxItem('Compile', () => compile(node.path)),
-          ctxItem('Run', () => runFromShell(node.path))
+          ctxItem('Run', () => runFromShell(node.path)),
+          ctxItem('Export…', () => exportGame('', node.path))
         );
       } else if (isRunnableDcb(node.path)) {
         items.push(ctxItem('Run', () => runFromShell(node.path)));
@@ -861,6 +881,13 @@ function registerIdeCommands(monaco, ed) {
     contextMenuGroupId: 'bennu',
     contextMenuOrder: 2,
     run: () => compileAndRun()
+  });
+  ed.addAction({
+    id: 'bennu.export',
+    label: 'Bennu: Export',
+    contextMenuGroupId: 'bennu',
+    contextMenuOrder: 3,
+    run: () => exportGame()
   });
 }
 
@@ -1023,6 +1050,7 @@ function bindUi() {
   document.getElementById('btn-compile').onclick = () => compile();
   document.getElementById('btn-run').onclick = () => compileAndRun();
   document.getElementById('btn-stop').onclick = () => stopGame();
+  document.getElementById('btn-export').onclick = () => exportGame();
   document.getElementById('btn-new').onclick = () => createFile();
   document.getElementById('btn-mkdir').onclick = () => createFolder();
   document.getElementById('btn-delete').onclick = () => deleteItem();
@@ -1085,6 +1113,7 @@ async function main() {
     stop: stopGame,
     open: openFile,
     download: downloadPath,
+    exportGame,
     mkdir: mkdirPath,
     write: writePath,
     remove: removePath,

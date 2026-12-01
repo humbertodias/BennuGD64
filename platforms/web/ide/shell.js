@@ -2,7 +2,7 @@
 
 const COMMANDS = [
   'help', 'clear', 'pwd', 'cd', 'ls', 'cat', 'open', 'touch',
-  'mkdir', 'rm', 'mv', 'compile', 'run', 'stop', 'download'
+  'mkdir', 'rm', 'mv', 'compile', 'run', 'stop', 'download', 'export'
 ];
 
 const HELP = [
@@ -19,6 +19,7 @@ const HELP = [
   'run [file.prg|.dcb]    compile if needed, then bgdi (DCB magic, any name)',
   'stop                   stop the player',
   'download <path>        save a file or zip a folder',
+  'export [platform] [prg] open the export dialog (ps5, switch, wii, …)',
   'clear                  clear the terminal',
   'help                   this list'
 ];
@@ -376,6 +377,9 @@ export class Shell {
       case 'download':
         if (!args[0]) throw new Error('usage: download <path>');
         this.api.download(this.resolve(args[0]));
+        return;
+      case 'export':
+        this.api.exportGame(args[0], args[1] ? this.resolve(args[1]) : undefined);
         return;
       default:
         throw new Error(cmd + ': command not found (try help)');

@@ -279,6 +279,7 @@ body.resizing iframe { pointer-events: none; }
   background: #0c1018;
 }
 #debug-bar button.dbg-on { outline: 1px solid var(--accent); }
+#debug-bar[hidden] { display: none; }
 
 #editor, #player {
   flex: 1;

@@ -2,7 +2,7 @@ import { Terminal } from 'https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/+esm';
 import { FitAddon } from 'https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/+esm';
 import { VirtualFS } from './vfs.js';
 import { detectDcb, formatDcb, isDcbBytes } from './dcb.js';
-import { compileWithBgdc, dcbNameFor, loadBgdc } from './bgdc.js';
+import { compileWithBgdc, dcbNameFor, loadBgdc, sourceHasDebug } from './bgdc.js';
 import { zipStore } from './zip.js';
 import { openExportDialog } from './export-dialog.js';
 import { platformById } from './export-platforms.js';
@@ -421,6 +421,7 @@ function openFile(path) {
   }
   renderExplorer();
   paintDebugMarks(false);
+  refreshDebugBar();
 }
 
 function flushEditor() {
@@ -453,10 +454,12 @@ async function compileInner(srcPath) {
     log(src + ' not found', true);
     return null;
   }
-  log(`$ bgdc.wasm -g -o ${dcbNameFor(src)} ${src}`);
+  const files = vfs.snapshot();
+  const debug = sourceHasDebug(files, src);
+  log(`$ bgdc.wasm${debug ? ' -g' : ''} -o ${dcbNameFor(src)} ${src}`);
   pill('pill-bgdc', 'bgdc…', 'warn');
   try {
-    const result = await compileWithBgdc(vfs.snapshot(), src, (line) => log(line));
+    const result = await compileWithBgdc(files, src, (line) => log(line), debug);
     vfs.merge(result.files);
     const out = dcbNameFor(src);
     const bytes = vfs.read(out);
@@ -843,6 +846,14 @@ function setDebugLive(on) {
   bar.querySelectorAll('button, input').forEach((el) => { el.disabled = !on; });
   document.getElementById('dbg-console').classList.remove('dbg-on');
   if (!on) clearDebugStop();
+}
+
+function refreshDebugBar() {
+  const bar = document.getElementById('debug-bar');
+  const src = sourcePath();
+  const files = vfs.snapshot();
+  if (editor && currentPath && !editorLocked) files[currentPath] = editor.getValue();
+  bar.hidden = !(/\.prg$/i.test(src) && sourceHasDebug(files, src));
 }
 
 let debugStop = null;
@@ -1410,6 +1421,7 @@ async function main() {
   editor.onDidChangeModelContent((ev) => {
     paintDebugMarks(false);
     if (!ev.isUndoing && !ev.isRedoing) syncDebugImport();
+    refreshDebugBar();
   });
   editor.onMouseDown((ev) => {
     const kind = monacoApi.editor.MouseTargetType;

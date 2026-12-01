@@ -370,6 +370,8 @@ export function installMarkdown(platform, programName) {
   const lines = [
     `# ${programName} for ${platform.name}`,
     '',
+    'Unzip this archive over the installed runtime to replace the game.',
+    '',
     platform.about,
     '',
     '## Interpreter',

@@ -1,13 +1,101 @@
-/* Export dialog: platform notes first, ZIP download after confirm. */
+/* Export dialog: platform notes, then two downloads.
+ * runtime-<platform> is the matching BennuGD64 release.
+ * game.zip is the compiled project. The user combines them. */
 
 import { zipStore } from './zip.js';
 import {
   PLATFORMS,
   platformById,
   collectGameFiles,
-  buildPackage,
-  zipFileName
+  buildPackage
 } from './export-platforms.js';
+
+const RELEASE_API = 'https://api.github.com/repos/humbertodias/BennuGD64/releases/latest';
+
+const RUNTIME_SUFFIX = {
+  linux: ['linux-x86_64-static.tar.gz'],
+  windows: ['windows-x86_64-static.zip'],
+  macos: ['macos-arm64-static.tar.gz', 'macos-x86_64-static.tar.gz'],
+  web: ['web-wasm32-static.zip'],
+  wasi: ['wasi-wasm32-static.zip'],
+  libretro: [
+    'linux-x86_64-libretro.tar.gz',
+    'windows-x86_64-libretro.zip',
+    'macos-arm64-libretro.tar.gz',
+    'macos-x86_64-libretro.tar.gz'
+  ],
+  android: ['android-arm64-static.zip'],
+  ios: ['ios-arm64-static.zip'],
+  'ios-simulator': ['ios-simulator-arm64-static.zip'],
+  tvos: ['tvos-arm64-static.zip'],
+  'tvos-simulator': ['tvos-simulator-arm64-static.zip'],
+  psp: ['psp-mips-static.zip'],
+  vita: ['vita-arm-static.zip'],
+  pandora: ['pandora-arm-static.zip'],
+  zeebo: ['zeebo-arm-static.zip'],
+  switch: ['switch-aarch64-static.zip'],
+  wii: ['wii-powerpc-static.zip'],
+  dreamcast: ['dreamcast-sh4-static.zip'],
+  ps2: ['ps2-mips-static.zip'],
+  ps3: ['ps3-ppu-static.zip'],
+  ps4: ['ps4-x86_64-static.zip'],
+  ps5: ['ps5-x86_64-static.zip'],
+  xbox: ['xbox-i386-static.zip'],
+  xbox360: ['xbox360-powerpc-static.zip']
+};
+
+let latestPromise;
+
+function latestRelease() {
+  if (!latestPromise) {
+    latestPromise = fetch(RELEASE_API)
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Could not read the latest BennuGD64 release (' + res.status + ').');
+        return res.json();
+      })
+      .catch((err) => {
+        latestPromise = null;
+        throw err;
+      });
+  }
+  return latestPromise;
+}
+
+function runtimeFilename(platformId, assetName) {
+  const ext = assetName.endsWith('.tar.gz') ? '.tar.gz' : '.zip';
+  if (platformId === 'macos') {
+    const arch = assetName.includes('-arm64-') ? 'arm64' : 'x86_64';
+    return `runtime-macos-${arch}${ext}`;
+  }
+  if (platformId === 'libretro') {
+    const match = assetName.match(/-((?:linux|windows|macos)-[a-z0-9_]+)-libretro\./);
+    return `runtime-libretro-${match ? match[1] : 'core'}${ext}`;
+  }
+  return `runtime-${platformId}${ext}`;
+}
+
+function runtimeLabels(platform) {
+  return (RUNTIME_SUFFIX[platform.id] || []).map((suffix) => runtimeFilename(platform.id, suffix));
+}
+
+function pickRuntimes(platform, release) {
+  const suffixes = RUNTIME_SUFFIX[platform.id] || [];
+  const assets = release.assets || [];
+  return suffixes.map((suffix) => {
+    const asset = assets.find((item) => item.name && item.name.endsWith('-' + suffix));
+    return asset ? { asset, filename: runtimeFilename(platform.id, asset.name) } : null;
+  }).filter(Boolean);
+}
+
+function saveRuntime(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 let dialog;
 let listEl;
@@ -72,6 +160,12 @@ function render() {
   bodyEl.replaceChildren();
   const title = document.createElement('h3');
   title.textContent = platform.name;
+  const how = document.createElement('p');
+  const labels = runtimeLabels(platform);
+  fillText(
+    how,
+    `Install ${labels.join(' and ') || 'the runtime'} on ${platform.name}. Unzip game.zip over that install to replace the game.`
+  );
   const about = document.createElement('p');
   fillText(about, platform.about);
   const runtimeH = document.createElement('h4');
@@ -87,10 +181,10 @@ function render() {
     steps.appendChild(li);
   }
   const containsH = document.createElement('h4');
-  containsH.textContent = 'This ZIP';
+  containsH.textContent = 'game.zip';
   const contains = document.createElement('p');
   fillText(contains, platform.contains);
-  bodyEl.append(title, about, runtimeH, runtime, stepsH, steps, containsH, contains);
+  bodyEl.append(title, how, about, runtimeH, runtime, stepsH, steps, containsH, contains);
 
   const paths = previewFiles(platform);
   const shown = paths.slice(0, 14);
@@ -114,7 +208,7 @@ function render() {
     errorEl.textContent = state.message;
   } else if (!ready) {
     errorEl.hidden = false;
-    errorEl.textContent = 'Open a .prg file. Export compiles it, then downloads the ZIP.';
+    errorEl.textContent = 'Open a .prg file. Export compiles it, then downloads the runtime and game.zip.';
   } else {
     errorEl.hidden = true;
   }
@@ -132,7 +226,7 @@ function ensure() {
   h2.id = 'export-title';
   h2.textContent = 'Export';
   const intro = document.createElement('p');
-  intro.textContent = 'Compiles the open program and downloads main.dcb plus assets in that platform’s install layout. Read the notes, then download. The interpreter binary stays in the matching BennuGD64 release.';
+  intro.textContent = 'Compiles the open program and downloads the platform runtime plus game.zip. Install the runtime, then unzip game.zip over it to replace the game.';
   head.append(h2, intro);
 
   const grid = document.createElement('div');
@@ -169,7 +263,7 @@ function ensure() {
   bodyEl = document.createElement('div');
   bodyEl.className = 'export-body';
   const filesH = document.createElement('h4');
-  filesH.textContent = 'Files';
+  filesH.textContent = 'Contents';
   filesEl = document.createElement('ul');
   filesEl.className = 'export-files';
   detail.append(bodyEl, filesH, filesEl);
@@ -189,7 +283,7 @@ function ensure() {
   close.onclick = () => dialog.close();
   downloadBtn = document.createElement('button');
   downloadBtn.type = 'button';
-  downloadBtn.textContent = 'Download ZIP';
+  downloadBtn.textContent = 'Download';
   downloadBtn.onclick = () => download();
   actions.append(close, downloadBtn);
 
@@ -211,7 +305,7 @@ async function download() {
   try {
     const compiled = await state.compile(src);
     if (!compiled || !compiled.ok) {
-      state.message = 'Compile failed. The ZIP was not downloaded.';
+      state.message = 'Compile failed. Nothing was downloaded.';
       return;
     }
     const dcb = state.vfs.read(compiled.path);
@@ -219,18 +313,25 @@ async function download() {
       state.message = 'Compiler wrote no DCB.';
       return;
     }
+    const release = await latestRelease();
+    const runtimes = pickRuntimes(platform, release);
+    if (!runtimes.length) {
+      state.message = `Release ${release.tag_name || ''} has no runtime for ${platform.name}.`;
+      return;
+    }
     const game = collectGameFiles(state.vfs.snapshot(), src, dcb);
     const packed = buildPackage(platform, game, await key2joyBytes(), programName(src).replace(/\.prg$/i, ''));
-    const name = zipFileName(programName(src), platform);
-    state.saveBlob(name, zipStore(packed));
-    state.log(`exported ${name} (${packed.length} files)`);
+    state.saveBlob('game.zip', zipStore(packed));
+    for (const item of runtimes) saveRuntime(item.asset.browser_download_url, item.filename);
+    const names = runtimes.map((item) => item.filename).join(', ');
+    state.log(`exported game.zip (${packed.length} files) and ${names}`);
     dialog.close();
   } catch (err) {
     errorEl.hidden = false;
     errorEl.textContent = err && err.message ? err.message : String(err);
   } finally {
     state.busy = false;
-    downloadBtn.textContent = 'Download ZIP';
+    downloadBtn.textContent = 'Download';
     if (dialog.open) render();
   }
 }
@@ -248,7 +349,7 @@ export function openExportDialog(api) {
     message: ''
   };
   if (api.platformId && platformById(api.platformId)) state.platformId = api.platformId;
-  downloadBtn.textContent = 'Download ZIP';
+  downloadBtn.textContent = 'Download';
   render();
   if (!dialog.open) dialog.showModal();
   const selected = listEl.querySelector('.export-platform.active');

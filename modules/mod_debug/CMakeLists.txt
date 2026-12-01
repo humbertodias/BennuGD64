@@ -11,7 +11,11 @@ add_library (
   ${MODULES}
   mod_debug.c
   systexts.c
-) 
+)
+
+if (EMSCRIPTEN)
+  target_sources (mod_debug PRIVATE mod_debug_emscripten.c)
+endif () 
 
 target_link_libraries (
   mod_debug

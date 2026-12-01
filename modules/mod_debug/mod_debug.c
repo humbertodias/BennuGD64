@@ -67,6 +67,18 @@ extern void systext_puts( GRAPH * map, int x, int y, char * str, int len );
 #define _snprintf snprintf
 #endif
 
+#if defined( __EMSCRIPTEN__ ) || defined( TARGET_EMSCRIPTEN )
+void mod_debug_emscripten_line( const char * file, int line, const char * proc, int id );
+#else
+static void mod_debug_emscripten_line( const char * file, int line, const char * proc, int id )
+{
+    ( void ) file;
+    ( void ) line;
+    ( void ) proc;
+    ( void ) id;
+}
+#endif
+
 /* --------------------------------------------------------------------------- */
 
 enum {
@@ -2749,26 +2761,21 @@ static void console_draw( void * what, REGION * clip )
 
     if ( console_showing && trace_sentence != -1 )
     {
-        if ( dcb.data.Version < 0x0710 )
+        int file = ( dcb.data.Version < 0x0710 ) ? ( trace_sentence >> 24 ) : ( trace_sentence >> 20 );
+        int line = ( dcb.data.Version < 0x0710 ) ? ( trace_sentence & 0xFFFFFF ) : ( trace_sentence & 0xFFFFF );
+
+        if ( trace_instance && instance_exists( trace_instance ) && line > 0 &&
+                file >= 0 && ( uint32_t ) file < dcb.data.NSourceFiles )
         {
-            if ( trace_instance && instance_exists( trace_instance ) && dcb.sourcecount[trace_sentence >> 24] )
+            const char * src = ( dcb.sourcefiles && dcb.sourcefiles[file] ) ? ( const char * ) dcb.sourcefiles[file] : "";
+            mod_debug_emscripten_line( src, line, trace_instance->proc->name, LOCDWORD( mod_debug, trace_instance, PROCESS_ID ) );
+            if ( dcb.sourcecount[file] )
             {
                 console_printf( "\25407[%s(%d):%d]\n\25414%s\25407\n\n",
                         trace_instance->proc->name,
                         LOCDWORD( mod_debug, trace_instance, PROCESS_ID ),
-                        trace_sentence & 0xFFFFFF,
-                        dcb.sourcelines [trace_sentence >> 24] [( trace_sentence & 0xFFFFFF )-1] ) ;
-            }
-        }
-        else
-        {
-            if ( trace_instance && instance_exists( trace_instance ) && dcb.sourcecount[trace_sentence >> 20] )
-            {
-                console_printf( "\25407[%s(%d):%d]\n\25414%s\25407\n\n",
-                        trace_instance->proc->name,
-                        LOCDWORD( mod_debug, trace_instance, PROCESS_ID ),
-                        trace_sentence & 0xFFFFF,
-                        dcb.sourcelines [trace_sentence >> 20] [( trace_sentence & 0xFFFFF )-1] ) ;
+                        line,
+                        dcb.sourcelines[file][line - 1] ) ;
             }
         }
         debug_on_frame = 0;

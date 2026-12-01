@@ -56,6 +56,15 @@
 
       <section class="pane" id="player-pane">
         <div class="pane-h">Canvas (bgdi)</div>
+        <div id="debug-bar">
+          <button type="button" class="secondary" id="dbg-console" title="Open or close the in-game console (Alt+C)" disabled>Console</button>
+          <button type="button" class="secondary" id="dbg-step" title="One Bennu statement (F8)" disabled>Step</button>
+          <button type="button" class="secondary" id="dbg-frame" title="Run until this frame ends (F10)" disabled>Frame</button>
+          <button type="button" class="secondary" id="dbg-proc" title="Run until the next process (F11)" disabled>Proc</button>
+          <button type="button" class="secondary" id="dbg-go" title="Continue (F5)" disabled>Go</button>
+          <input id="dbg-cmd" placeholder="SHOW n  ·  BREAK Main  ·  LOCALS 65535" disabled aria-label="Debug command">
+          <button type="button" class="secondary" id="dbg-send" title="Send the command to the debug console" disabled>Send</button>
+        </div>
         <div id="player">
           <div id="player-empty">Compile a .prg, then Run to start bgdi.</div>
           <iframe id="canvas-frame" hidden title="BennuGD interpreter"></iframe>

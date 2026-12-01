@@ -420,6 +420,7 @@ function openFile(path) {
     monacoApi.editor.setModelLanguage(editor.getModel(), languageFor(path));
   }
   renderExplorer();
+  paintDebugMarks(false);
 }
 
 function flushEditor() {
@@ -489,6 +490,7 @@ function stopGame() {
   empty.hidden = false;
   frame.removeAttribute('src');
   pill('pill-bgdi', 'bgdi', '');
+  setDebugLive(false);
 }
 
 function runGame(dcbPath) {
@@ -820,12 +822,265 @@ function onParentMessage(ev) {
   if (msg.type === 'bgdi-start') {
     pill('pill-bgdi', 'bgdi running', 'ok');
     log(`[bgdi] ${msg.entry}`);
+    setDebugLive(true);
   }
   if (msg.type === 'bgdi-print') log(msg.text, !!msg.err);
   if (msg.type === 'bgdi-exit') {
     pill('pill-bgdi', `bgdi exit ${msg.code}`, msg.code ? 'warn' : 'ok');
     log(`[bgdi] exit ${msg.code}`);
+    setDebugLive(false);
   }
+  if (msg.type === 'bgdi-debug' && !frame.hidden) {
+    showDebugStop(msg.file, msg.line, msg.proc, msg.id);
+  }
+}
+
+let debugConsole = false;
+
+function setDebugLive(on) {
+  debugConsole = false;
+  const bar = document.getElementById('debug-bar');
+  bar.querySelectorAll('button, input').forEach((el) => { el.disabled = !on; });
+  document.getElementById('dbg-console').classList.remove('dbg-on');
+  if (!on) clearDebugStop();
+}
+
+let debugStop = null;
+let debugDecos = [];
+let debugSyncing = false;
+const DEBUG_STMT = /^\s*debug\s*;\s*(?:\/\/.*)?$/i;
+const DEBUG_IMPORT = /^\s*import\s+["']mod_debug["']\s*;?\s*(?:\/\/.*)?$/i;
+
+function importInsertIndex(lines) {
+  let i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  while (i < lines.length && /^\s*\/\//.test(lines[i])) i++;
+  while (i < lines.length && !lines[i].trim()) i++;
+  let at = i;
+  while (i < lines.length) {
+    if (/^\s*import\s+/i.test(lines[i])) {
+      at = i + 1;
+      i++;
+      continue;
+    }
+    if (!lines[i].trim()) {
+      i++;
+      continue;
+    }
+    break;
+  }
+  return at;
+}
+
+function placeDebugImport(lines) {
+  const hasDebug = lines.some((line) => DEBUG_STMT.test(line));
+  const removed = [];
+  const kept = [];
+  lines.forEach((line, index) => {
+    if (DEBUG_IMPORT.test(line)) removed.push(index);
+    else kept.push(line);
+  });
+  if (hasDebug && removed.length === 1) return { lines, removed: [], inserted: -1 };
+  if (!hasDebug) return { lines: kept, removed, inserted: -1 };
+  const semi = kept.some((line) => /^\s*import\s+\S.*;\s*(?:\/\/.*)?$/i.test(line)) ? ';' : '';
+  const at = importInsertIndex(kept);
+  kept.splice(at, 0, `import "mod_debug"${semi}`);
+  return { lines: kept, removed, inserted: at };
+}
+
+function mapDebugIndex(index, removed, inserted) {
+  const next = index - removed.filter((at) => at < index).length;
+  return inserted >= 0 && inserted <= next ? next + 1 : next;
+}
+
+function writeDebugProgram(lines, lineNumber, column) {
+  const model = editor.getModel();
+  const text = lines.join(model.getEOL());
+  if (text === model.getValue()) return;
+  debugSyncing = true;
+  editor.executeEdits('debug-gutter', [{ range: model.getFullModelRange(), text }]);
+  debugSyncing = false;
+  const max = editor.getModel().getLineCount();
+  const line = Math.max(1, Math.min(lineNumber, max));
+  editor.setPosition({ lineNumber: line, column: Math.max(1, column || 1) });
+  editor.revealLineInCenterIfOutsideViewport(line);
+}
+
+function syncDebugImport(cursor) {
+  if (debugSyncing || !editor || editorLocked || !/\.prg$/i.test(currentPath || '')) return;
+  const model = editor.getModel();
+  if (!model) return;
+  const lines = model.getLinesContent();
+  const placed = placeDebugImport(lines);
+  if (placed.lines === lines) return;
+  const pos = cursor || editor.getPosition() || { lineNumber: 1, column: 1 };
+  const mapped = mapDebugIndex(pos.lineNumber - 1, placed.removed, placed.inserted);
+  writeDebugProgram(placed.lines, mapped + 1, pos.column);
+}
+
+function toggleDebugLine(lineNumber) {
+  if (debugSyncing || !editor || editorLocked || !/\.prg$/i.test(currentPath || '')) return;
+  const model = editor.getModel();
+  if (!model) return;
+  const lines = model.getLinesContent();
+  const index = lineNumber - 1;
+  if (index < 0 || index >= lines.length) return;
+  let focus = index;
+  if (DEBUG_STMT.test(lines[index])) {
+    lines.splice(index, 1);
+    focus = Math.min(index, Math.max(0, lines.length - 1));
+  } else {
+    const indent = (lines[index].match(/^[ \t]*/) || [''])[0];
+    if (!lines[index].trim()) lines[index] = indent + 'DEBUG;';
+    else {
+      lines.splice(index, 0, indent + 'DEBUG;');
+      focus = index;
+    }
+  }
+  const placed = placeDebugImport(lines);
+  writeDebugProgram(placed.lines, mapDebugIndex(focus, placed.removed, placed.inserted) + 1, 1);
+  paintDebugMarks(false);
+}
+
+function findSourcePath(file) {
+  const norm = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+  const files = vfs.list().filter((p) => !vfs.isDir(p));
+  if (norm && files.includes(norm)) return norm;
+  const base = norm.slice(norm.lastIndexOf('/') + 1);
+  const hits = base ? files.filter((p) => p === base || p.endsWith('/' + base)) : [];
+  if (currentPath && hits.includes(currentPath)) return currentPath;
+  return hits[0] || null;
+}
+
+function paintDebugMarks(reveal) {
+  if (!editor || !monacoApi) return;
+  const marks = [];
+  const model = editor.getModel();
+  if (model && !editorLocked && /\.prg$/i.test(currentPath || '')) {
+    const count = model.getLineCount();
+    for (let i = 1; i <= count; i++) {
+      if (!DEBUG_STMT.test(model.getLineContent(i))) continue;
+      marks.push({
+        range: new monacoApi.Range(i, 1, i, 1),
+        options: {
+          glyphMarginClassName: 'debug-bp-glyph',
+          glyphMarginHoverMessage: { value: 'Click to remove DEBUG' }
+        }
+      });
+    }
+    if (debugStop && debugStop.path === currentPath) {
+      const line = Math.max(1, Math.min(debugStop.line, count));
+      marks.push({
+        range: new monacoApi.Range(line, 1, line, 1),
+        options: {
+          isWholeLine: true,
+          className: 'debug-current-line',
+          glyphMarginClassName: 'debug-current-glyph',
+          overviewRuler: {
+            color: '#e2b340',
+            position: monacoApi.editor.OverviewRulerLane.Full
+          }
+        }
+      });
+      if (reveal) editor.revealLineInCenter(line);
+    }
+  }
+  debugDecos = editor.deltaDecorations(debugDecos, marks);
+}
+
+function clearDebugStop() {
+  debugStop = null;
+  paintDebugMarks(false);
+}
+
+function showDebugStop(file, line, proc, id) {
+  const path = findSourcePath(file);
+  const n = line | 0;
+  if (!path || n < 1) {
+    log(`break ${proc || '?'}(${id}) ${file || '?'}:${n}`);
+    return;
+  }
+  debugStop = { path, line: n, proc, id };
+  if (path !== currentPath) openFile(path);
+  paintDebugMarks(true);
+  log(`break ${proc || '?'}(${id}) ${path}:${n}`);
+}
+
+function sendDebugKeys(keys) {
+  if (!frame.contentWindow || frame.hidden) return;
+  frame.contentWindow.postMessage({ type: 'debug-keys', keys }, '*');
+}
+
+function debugSpec(ch) {
+  if (ch === ' ') return { key: ' ', code: 'Space' };
+  if (ch === '.') return { key: '.', code: 'Period' };
+  if (ch === '_') return { key: '_', code: 'Minus', shift: true };
+  if (ch === '-') return { key: '-', code: 'Minus' };
+  if (ch === '=') return { key: '=', code: 'Equal' };
+  if (ch === '+') return { key: '+', code: 'Equal', shift: true };
+  if (ch === '(') return { key: '(', code: 'Digit9', shift: true };
+  if (ch === ')') return { key: ')', code: 'Digit0', shift: true };
+  if (ch === '*') return { key: '*', code: 'Digit8', shift: true };
+  if (ch === '/') return { key: '/', code: 'Slash' };
+  if (ch === ',') return { key: ',', code: 'Comma' };
+  if (ch >= 'a' && ch <= 'z') return { key: ch, code: 'Key' + ch.toUpperCase() };
+  if (ch >= 'A' && ch <= 'Z') return { key: ch, code: 'Key' + ch, shift: true };
+  if (ch >= '0' && ch <= '9') return { key: ch, code: 'Digit' + ch };
+  return null;
+}
+
+function consoleKeys() {
+  if (debugConsole) return [];
+  debugConsole = true;
+  document.getElementById('dbg-console').classList.add('dbg-on');
+  log('Debug console on. The program must import "mod_debug". Step runs one statement.');
+  return [{ key: 'c', code: 'KeyC', alt: true }];
+}
+
+function debugCommand(text) {
+  const keys = [];
+  const skipped = [];
+  for (const ch of text) {
+    const spec = debugSpec(ch);
+    if (spec) keys.push(spec);
+    else skipped.push(ch);
+  }
+  keys.push({ key: 'Enter', code: 'Enter' });
+  return { keys, skipped };
+}
+
+function bindDebugBar() {
+  const go = (key, code) => {
+    sendDebugKeys([...consoleKeys(), { key, code }]);
+  };
+  document.getElementById('dbg-console').onclick = () => {
+    sendDebugKeys([{ key: 'c', code: 'KeyC', alt: true }]);
+    debugConsole = !debugConsole;
+    document.getElementById('dbg-console').classList.toggle('dbg-on', debugConsole);
+    if (debugConsole) log('Debug console on. The program must import "mod_debug". Step runs one statement.');
+  };
+  document.getElementById('dbg-step').onclick = () => go('F8', 'F8');
+  document.getElementById('dbg-frame').onclick = () => go('F10', 'F10');
+  document.getElementById('dbg-proc').onclick = () => go('F11', 'F11');
+  document.getElementById('dbg-go').onclick = () => go('F5', 'F5');
+  const send = () => {
+    const text = document.getElementById('dbg-cmd').value.trim();
+    if (!text) return;
+    const command = debugCommand(text);
+    if (command.skipped.length) {
+      log('Debug command skipped unsupported characters: ' + command.skipped.join(' '));
+      return;
+    }
+    sendDebugKeys([...consoleKeys(), ...command.keys]);
+    log('> ' + text);
+  };
+  document.getElementById('dbg-send').onclick = send;
+  document.getElementById('dbg-cmd').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      send();
+    }
+  });
 }
 
 async function loadSamples() {
@@ -1149,13 +1404,28 @@ async function main() {
     tabCompletion: 'on',
     snippetSuggestions: 'inline',
     wordBasedSuggestions: 'off',
-    parameterHints: { enabled: true }
+    parameterHints: { enabled: true },
+    glyphMargin: true
+  });
+  editor.onDidChangeModelContent((ev) => {
+    paintDebugMarks(false);
+    if (!ev.isUndoing && !ev.isRedoing) syncDebugImport();
+  });
+  editor.onMouseDown((ev) => {
+    const kind = monacoApi.editor.MouseTargetType;
+    const type = ev.target.type;
+    const gutter = type === kind.GUTTER_GLYPH_MARGIN;
+    if (!gutter || !ev.target.position) return;
+    ev.event.preventDefault();
+    ev.event.stopPropagation();
+    toggleDebugLine(ev.target.position.lineNumber);
   });
   registerIdeCommands(monacoApi, editor);
 
   await loadSamples();
   openFile('hello.prg');
   bindUi();
+  bindDebugBar();
 
   try {
     await loadBgdc();

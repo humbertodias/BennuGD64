@@ -55,9 +55,40 @@
         Module.callMain([name]);
       }
 
+      function dispatchKey(spec) {
+        const event = new KeyboardEvent('keydown', {
+          key: spec.key,
+          code: spec.code,
+          altKey: !!spec.alt,
+          shiftKey: !!spec.shift,
+          ctrlKey: !!spec.ctrl,
+          bubbles: true,
+          cancelable: true
+        });
+        window.dispatchEvent(event);
+        canvasEl.dispatchEvent(event);
+        const up = new KeyboardEvent('keyup', {
+          key: spec.key,
+          code: spec.code,
+          altKey: !!spec.alt,
+          shiftKey: !!spec.shift,
+          ctrlKey: !!spec.ctrl,
+          bubbles: true,
+          cancelable: true
+        });
+        window.dispatchEvent(up);
+        canvasEl.dispatchEvent(up);
+      }
+
       function onMessage(ev) {
         const data = ev.data;
-        if (!data || data.type !== 'run') return;
+        if (!data) return;
+        if (data.type === 'debug-keys') {
+          canvasEl.focus();
+          for (const spec of data.keys || []) dispatchKey(spec);
+          return;
+        }
+        if (data.type !== 'run') return;
         if (ready) start(data);
         else pending = data;
       }

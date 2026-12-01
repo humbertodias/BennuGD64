@@ -167,7 +167,7 @@ static void ps5_missing_dcb( void )
     int x, y;
 
 #ifdef BENNUGD_PS5_NATIVE_TITLE
-    ps5_log_write( "bgdi: game DCB not found" );
+    ps5_log_write( "bgdi: main.dcb not found" );
 #else
     fprintf( stderr, "bgdi: main.dcb not found\n" );
 #endif
@@ -199,7 +199,7 @@ char * bgdi_ps5_startup( int argc, char * argv[], int * standalone )
 {
     static const char * bundled[] = {
 #ifdef BENNUGD_PS5_NATIVE_TITLE
-        "/app0/data/game.dcb",
+        "/app0/data/main.dcb",
         "/app0/main.dcb",
 #else
         "/mnt/usb0/bennugd64/main.dcb",

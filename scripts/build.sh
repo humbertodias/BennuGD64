@@ -1840,7 +1840,7 @@ if [[ "${PLATFORM}" == "ps5" ]]; then
       cp /opt/ps5-native/LICENSE "${TITLEDIR}/sce_module/libc.prx.LICENSE.txt"
       cp /src/platforms/web/demo/*.dcb "${TITLEDIR}/"
       cp "${TITLEDIR}/hello.dcb" "${TITLEDIR}/main.dcb"
-      cp "${TITLEDIR}/main.dcb" "${TITLEDIR}/data/game.dcb"
+      cp "${TITLEDIR}/main.dcb" "${TITLEDIR}/data/main.dcb"
       cp /src/platforms/ps5/key2joy.cfg "${TITLEDIR}/key2joy.cfg"
       cp /src/platforms/ps5/key2joy.cfg "${TITLEDIR}/data/key2joy.cfg"
       python3 - "${TITLEDIR}" "${NATIVE_BUILD}/bennugd64-ps5-title.zip" \
@@ -1894,7 +1894,7 @@ param.update(titleId=folder_id, conceptId=folder_id[4:],
 with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
     archive.writestr(f"{folder_id}/sce_sys/param.json", json.dumps(param, indent=2) + "\n")
     for filename in ("eboot.bin", "sce_sys/icon0.png", "sce_module/libc.prx",
-                     "sce_module/libc.prx.LICENSE.txt", "data/game.dcb",
+                     "sce_module/libc.prx.LICENSE.txt", "data/main.dcb",
                      "key2joy.cfg", "data/key2joy.cfg"):
         archive.write(root / filename, f"{folder_id}/{filename}")
 PY

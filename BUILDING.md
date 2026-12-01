@@ -595,12 +595,12 @@ The title folder runs on firmware **13.60** after **kstuff 1.13** and then **Sha
 │   ├── libc.prx
 │   └── libc.prx.LICENSE.txt
 └── data/
-    └── game.dcb
+    └── main.dcb
 ```
 
 `eboot.bin` and `libc.prx` must stay executable (`755`). A copy that drops those bits will not start.
 
-The native title opens `/app0/data/game.dcb`, with `/app0/main.dcb` as a fallback. To ship a different game, compile it with the matching `ps5-host` `bgdc`, replace `data/game.dcb`, and put its assets under `data/` using the paths the game already uses.
+The native title opens `/app0/data/main.dcb`, with `/app0/main.dcb` as a fallback. To ship a different game, compile it with the matching `ps5-host` `bgdc`, replace `data/main.dcb`, and put its assets under `data/` using the paths the game already uses.
 
 **Standalone payload `main.dcb` search order** (first match wins):
 

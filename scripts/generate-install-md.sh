@@ -108,10 +108,10 @@ PPSA64001/
 ├── sce_sys/param.json
 ├── sce_module/libc.prx
 ├── sce_module/libc.prx.LICENSE.txt
-└── data/game.dcb
+└── data/main.dcb
 ```
 
-Replace `data/game.dcb` to ship another game and put its assets under `data/`. For the standalone payload, put `main.dcb` and its assets next to the ELF or in `/mnt/usb0/bennugd64/`, `/data/bennugd64/`, or `/user/homebrew/bennugd64/`.'
+Replace `data/main.dcb` to ship another game and put its assets under `data/`. For the standalone payload, put `main.dcb` and its assets next to the ELF or in `/mnt/usb0/bennugd64/`, `/data/bennugd64/`, or `/user/homebrew/bennugd64/`.'
     ;;
   *-xbox360-powerpc-*)
     platform="Xbox 360"

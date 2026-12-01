@@ -15,26 +15,36 @@
 
 #include <SDL3/SDL.h>
 
+#include "key2joy.h"
 #include "libkey_tvos.h"
 
 extern const bool * keystate;
 
 static bool tvos_keystate[ SDL_SCANCODE_COUNT ];
 
-static SDL_Gamepad * tvos_open_pad( void )
+static void tvos_press( const char * name )
 {
-    SDL_JoystickID * ids;
-    int n = 0;
-    SDL_Gamepad * pad = NULL;
+    key2joy_press( name, tvos_keystate );
+}
 
-    ids = SDL_GetGamepads( &n );
-    if ( !ids || n < 1 )
-        return NULL;
-    pad = SDL_GetGamepadFromID( ids[0] );
-    if ( !pad )
-        pad = SDL_OpenGamepad( ids[0] );
-    SDL_free( ids );
-    return pad;
+static void tvos_apply_pad( SDL_Gamepad * pad )
+{
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_UP ) )
+        tvos_press( "up" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN ) )
+        tvos_press( "down" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT ) )
+        tvos_press( "left" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT ) )
+        tvos_press( "right" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_SOUTH ) )
+        tvos_press( "cross" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_START ) )
+        tvos_press( "options" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_EAST ) ||
+         SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_BACK ) ||
+         SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_GUIDE ) )
+        tvos_press( "circle" );
 }
 
 void libkey_tvos_after_init( SDL_Window * window )
@@ -61,25 +71,23 @@ void libkey_tvos_after_events( void )
 
     tvos_keystate[ SDL_SCANCODE_ESCAPE ] = false;
 
-    pad = tvos_open_pad();
-    if ( pad )
+    key2joy_load_platform( "tvos" );
     {
-        if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_UP ) )
-            tvos_keystate[ SDL_SCANCODE_UP ] = true;
-        if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN ) )
-            tvos_keystate[ SDL_SCANCODE_DOWN ] = true;
-        if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT ) )
-            tvos_keystate[ SDL_SCANCODE_LEFT ] = true;
-        if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT ) )
-            tvos_keystate[ SDL_SCANCODE_RIGHT ] = true;
-        if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_SOUTH ) )
-            tvos_keystate[ SDL_SCANCODE_SPACE ] = true;
-        if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_START ) )
-            tvos_keystate[ SDL_SCANCODE_RETURN ] = true;
-        if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_EAST ) ||
-             SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_BACK ) ||
-             SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_GUIDE ) )
-            tvos_keystate[ SDL_SCANCODE_ESCAPE ] = true;
+        SDL_JoystickID * ids;
+        int count = 0, i;
+        ids = SDL_GetGamepads( &count );
+        if ( ids )
+        {
+            for ( i = 0; i < count; i++ )
+            {
+                pad = SDL_GetGamepadFromID( ids[ i ] );
+                if ( !pad )
+                    pad = SDL_OpenGamepad( ids[ i ] );
+                if ( pad )
+                    tvos_apply_pad( pad );
+            }
+            SDL_free( ids );
+        }
     }
 
     keystate = tvos_keystate;

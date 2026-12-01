@@ -16,8 +16,15 @@ static char ps5_root[ __MAX_PATH ] = "/data/bennugd64/";
 
 static const char * ps5_fallbacks[] = {
     "/mnt/usb0/bennugd64/",
+    "/mnt/ext0/bennugd64/",
+    "/mnt/ext1/bennugd64/",
     "/data/bennugd64/",
     "/user/homebrew/bennugd64/",
+    "/mnt/ext1/homebrew/PPSA64001/data/",
+    "/mnt/ext0/homebrew/PPSA64001/data/",
+    "/data/homebrew/PPSA64001/data/",
+    "/mnt/usb0/homebrew/PPSA64001/data/",
+    "/app0/data/",
     "/app0/",
     NULL
 };

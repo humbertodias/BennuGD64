@@ -16,49 +16,65 @@
 
 #include <SDL3/SDL.h>
 
+#include "key2joy.h"
 #include "libkey_ios.h"
 
 extern const bool * keystate;
 
 static bool ios_keystate[ SDL_SCANCODE_COUNT ];
 
-static SDL_Gamepad * ios_open_pad( void )
-{
-    SDL_JoystickID * ids;
-    int n = 0;
-    SDL_Gamepad * pad = NULL;
+static void ios_apply_stick( bool * keys, float x, float y );
 
-    ids = SDL_GetGamepads( &n );
-    if ( !ids || n < 1 )
-        return NULL;
-    pad = SDL_GetGamepadFromID( ids[0] );
-    if ( !pad )
-        pad = SDL_OpenGamepad( ids[0] );
-    SDL_free( ids );
-    return pad;
+static void ios_press( bool * keys, const char * name )
+{
+    key2joy_press( name, keys );
+}
+
+static void ios_apply_one( bool * keys, SDL_Gamepad * pad )
+{
+    float x, y;
+
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_UP ) )
+        ios_press( keys, "up" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN ) )
+        ios_press( keys, "down" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT ) )
+        ios_press( keys, "left" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT ) )
+        ios_press( keys, "right" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_SOUTH ) )
+        ios_press( keys, "cross" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_START ) )
+        ios_press( keys, "options" );
+    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_EAST ) )
+        ios_press( keys, "circle" );
+
+    x = ( float ) SDL_GetGamepadAxis( pad, SDL_GAMEPAD_AXIS_LEFTX ) / 32767.0f;
+    y = ( float ) SDL_GetGamepadAxis( pad, SDL_GAMEPAD_AXIS_LEFTY ) / 32767.0f;
+    if ( y < -0.22f ) key2joy_press( "lstick.up", keys );
+    if ( y > 0.22f ) key2joy_press( "lstick.down", keys );
+    if ( x < -0.22f ) key2joy_press( "lstick.left", keys );
+    if ( x > 0.22f ) key2joy_press( "lstick.right", keys );
 }
 
 static void ios_apply_pad( bool * keys )
 {
-    SDL_Gamepad * pad = ios_open_pad();
+    SDL_JoystickID * ids;
+    int n = 0, i;
 
-    if ( !pad )
+    key2joy_load_platform( "ios" );
+    ids = SDL_GetGamepads( &n );
+    if ( !ids )
         return;
-
-    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_UP ) )
-        keys[ SDL_SCANCODE_UP ] = true;
-    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN ) )
-        keys[ SDL_SCANCODE_DOWN ] = true;
-    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT ) )
-        keys[ SDL_SCANCODE_LEFT ] = true;
-    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT ) )
-        keys[ SDL_SCANCODE_RIGHT ] = true;
-    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_SOUTH ) )
-        keys[ SDL_SCANCODE_SPACE ] = true;
-    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_START ) )
-        keys[ SDL_SCANCODE_RETURN ] = true;
-    if ( SDL_GetGamepadButton( pad, SDL_GAMEPAD_BUTTON_EAST ) )
-        keys[ SDL_SCANCODE_ESCAPE ] = true;
+    for ( i = 0; i < n; i++ )
+    {
+        SDL_Gamepad * pad = SDL_GetGamepadFromID( ids[ i ] );
+        if ( !pad )
+            pad = SDL_OpenGamepad( ids[ i ] );
+        if ( pad )
+            ios_apply_one( keys, pad );
+    }
+    SDL_free( ids );
 }
 
 static void ios_apply_stick( bool * keys, float x, float y )

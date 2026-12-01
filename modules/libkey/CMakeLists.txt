@@ -1,6 +1,7 @@
 include_directories (
   ../../core/include
   ../libvideo
+  ../libjoy
 )
 
 if (PLATFORM_XBOX OR XBOX OR PLATFORM_ZEEBO OR ZEEBO)

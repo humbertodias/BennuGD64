@@ -27,12 +27,19 @@
 #include <io/pad.h>
 #include <SDL3/SDL.h>
 
+#include "key2joy.h"
 #include "libkey_ps3.h"
 
 extern const bool * keystate;
 
 #define PS3_ANA_CENTER  0x80
 #define PS3_ANA_DEAD    0x40
+
+static int ps3_deadzone( void )
+{
+    int dead = key2joy_deadzone();
+    return dead >= 0 ? dead : PS3_ANA_DEAD;
+}
 
 static bool ps3_keystate[ SDL_SCANCODE_COUNT ];
 static padData ps3_last_pad;
@@ -45,56 +52,56 @@ static void set_sc( SDL_Scancode sc )
         ps3_keystate[ sc ] = true;
 }
 
+static void press( const char * name )
+{
+    key2joy_press( name, ps3_keystate );
+}
+
 static void apply_pad( const padData * pad )
 {
     unsigned ana_x, ana_y;
 
     if ( pad->BTN_UP )
-        set_sc( SDL_SCANCODE_UP );
+        press( "up" );
     if ( pad->BTN_DOWN )
-        set_sc( SDL_SCANCODE_DOWN );
+        press( "down" );
     if ( pad->BTN_LEFT )
-        set_sc( SDL_SCANCODE_LEFT );
+        press( "left" );
     if ( pad->BTN_RIGHT )
-        set_sc( SDL_SCANCODE_RIGHT );
+        press( "right" );
 
     ana_x = ( unsigned ) pad->ANA_L_H & 0xFF;
     ana_y = ( unsigned ) pad->ANA_L_V & 0xFF;
-    if ( ana_x && ana_x < ( unsigned )( PS3_ANA_CENTER - PS3_ANA_DEAD ) )
-        set_sc( SDL_SCANCODE_LEFT );
-    if ( ana_x > ( unsigned )( PS3_ANA_CENTER + PS3_ANA_DEAD ) )
-        set_sc( SDL_SCANCODE_RIGHT );
-    if ( ana_y && ana_y < ( unsigned )( PS3_ANA_CENTER - PS3_ANA_DEAD ) )
-        set_sc( SDL_SCANCODE_UP );
-    if ( ana_y > ( unsigned )( PS3_ANA_CENTER + PS3_ANA_DEAD ) )
-        set_sc( SDL_SCANCODE_DOWN );
+    if ( ana_x && ana_x < ( unsigned )( PS3_ANA_CENTER - ps3_deadzone() ) )
+        press( "lstick.left" );
+    if ( ana_x > ( unsigned )( PS3_ANA_CENTER + ps3_deadzone() ) )
+        press( "lstick.right" );
+    if ( ana_y && ana_y < ( unsigned )( PS3_ANA_CENTER - ps3_deadzone() ) )
+        press( "lstick.up" );
+    if ( ana_y > ( unsigned )( PS3_ANA_CENTER + ps3_deadzone() ) )
+        press( "lstick.down" );
 
-    /* Same face-button map as the PS2 port (SoRR X/C/V/B + Ctrl/Alt/Space). */
-    if ( pad->BTN_CROSS || pad->BTN_R1 )
-    {
-        set_sc( SDL_SCANCODE_C );
-        set_sc( SDL_SCANCODE_A );
-        set_sc( SDL_SCANCODE_LCTRL );
-    }
-    if ( pad->BTN_CIRCLE || pad->BTN_R2 )
-    {
-        set_sc( SDL_SCANCODE_V );
-        set_sc( SDL_SCANCODE_D );
-        set_sc( SDL_SCANCODE_LALT );
-    }
-    if ( pad->BTN_SQUARE || pad->BTN_L1 )
-    {
-        set_sc( SDL_SCANCODE_X );
-        set_sc( SDL_SCANCODE_S );
-        set_sc( SDL_SCANCODE_SPACE );
-    }
-    if ( pad->BTN_TRIANGLE || pad->BTN_L2 )
-        set_sc( SDL_SCANCODE_B );
+    if ( pad->BTN_CROSS )
+        press( "cross" );
+    if ( pad->BTN_R1 )
+        press( "r1" );
+    if ( pad->BTN_CIRCLE )
+        press( "circle" );
+    if ( pad->BTN_R2 )
+        press( "r2" );
+    if ( pad->BTN_SQUARE )
+        press( "square" );
+    if ( pad->BTN_L1 )
+        press( "l1" );
+    if ( pad->BTN_TRIANGLE )
+        press( "triangle" );
+    if ( pad->BTN_L2 )
+        press( "l2" );
 
     if ( pad->BTN_START )
-        set_sc( SDL_SCANCODE_RETURN );
+        press( "options" );
     if ( pad->BTN_SELECT )
-        set_sc( SDL_SCANCODE_ESCAPE );
+        press( "touch" );
 }
 
 static void apply_kb( const KbData * kb )
@@ -152,6 +159,7 @@ void libkey_ps3_after_events( void )
         memcpy( ps3_keystate, sdl, ( size_t ) copy * sizeof( bool ) );
 
     ps3_keystate[ SDL_SCANCODE_ESCAPE ] = false;
+    key2joy_load_platform( "ps3" );
 
     if ( ps3_kb_ok )
     {
@@ -163,19 +171,26 @@ void libkey_ps3_after_events( void )
     }
 
     memset( &info, 0, sizeof( info ) );
-    memset( &pad, 0, sizeof( pad ) );
     ioPadGetInfo( &info );
-    if ( info.status[0] )
+    for ( n = 0; n < 7; n++ )
     {
-        ioPadGetData( 0, &pad );
+        if ( !info.status[ n ] )
+            continue;
+        memset( &pad, 0, sizeof( pad ) );
+        ioPadGetData( n, &pad );
         /* ioPadGetData only fills when the state changes; keep the last held. */
-        if ( pad.len )
+        if ( n == 0 )
         {
-            ps3_last_pad = pad;
-            ps3_have_pad = 1;
+            if ( pad.len )
+            {
+                ps3_last_pad = pad;
+                ps3_have_pad = 1;
+            }
+            else if ( ps3_have_pad )
+                pad = ps3_last_pad;
         }
-        else if ( ps3_have_pad )
-            pad = ps3_last_pad;
+        else if ( !pad.len )
+            continue;
         apply_pad( &pad );
     }
 

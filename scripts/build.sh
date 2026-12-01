@@ -1299,10 +1299,12 @@ if [[ "${PLATFORM}" == "vita" ]]; then
         "BennuGD64" "${GAMEDIR}/param.sfo"
       cp /src/platforms/web/demo/*.dcb "${GAMEDIR}/"
       cp /src/platforms/web/demo/hello.dcb "${GAMEDIR}/main.dcb"
+      cp /src/platforms/vita/key2joy.cfg "${GAMEDIR}/key2joy.cfg"
       (
         cd "${GAMEDIR}"
         "${VITASDK}/bin/vita-pack-vpk" -s param.sfo -b eboot.bin \
           -a main.dcb=main.dcb \
+          -a key2joy.cfg=key2joy.cfg \
           "${STAGE}/bennugd64.vpk"
       )
       cmake --install "${VITA_BUILD}" --prefix "${STAGE}"
@@ -1379,6 +1381,7 @@ if [[ "${PLATFORM}" == "ps2" ]]; then
       fi
       cp /src/platforms/web/demo/*.dcb "${STAGE}/"
       cp /src/platforms/web/demo/hello.dcb "${STAGE}/main.dcb"
+      cp /src/platforms/ps2/key2joy.cfg "${STAGE}/key2joy.cfg"
       cp /src/platforms/ps2/SYSTEM.CNF "${STAGE}/"
       ISODIR=/src/build-ps2-iso
       rm -rf "${ISODIR}"
@@ -1386,6 +1389,7 @@ if [[ "${PLATFORM}" == "ps2" ]]; then
       cp "${STAGE}/SYSTEM.CNF" "${ISODIR}/SYSTEM.CNF"
       cp "${STAGE}/bgdi.elf" "${ISODIR}/BGDI.ELF"
       cp "${STAGE}/main.dcb" "${ISODIR}/MAIN.DCB"
+      cp "${STAGE}/key2joy.cfg" "${ISODIR}/KEY2JOY.CFG"
       MKISO=""
       for cand in xorrisofs mkisofs genisoimage; do
         if command -v "${cand}" >/dev/null 2>&1; then
@@ -1525,6 +1529,7 @@ if [[ "${PLATFORM}" == "ps3" ]]; then
       "${MAKE_SELF_NPDRM}" "${PKGDIR}/bgdi.stripped.elf" "${PKGDIR}/pkg/USRDIR/EBOOT.BIN" "${CONTENT_ID}"
       cp /src/platforms/web/demo/*.dcb "${PKGDIR}/pkg/USRDIR/"
       cp /src/platforms/web/demo/hello.dcb "${PKGDIR}/pkg/USRDIR/main.dcb"
+      cp /src/platforms/ps3/key2joy.cfg "${PKGDIR}/pkg/USRDIR/key2joy.cfg"
       SFOXML=""
       for cand in /src/platforms/ps3/sfo.xml "${PS3DEV}/bin/sfo.xml"; do
         if [[ -f "${cand}" ]]; then
@@ -1672,6 +1677,7 @@ if [[ "${PLATFORM}" == "ps4" ]]; then
       test -s "${PKGDIR}/eboot.bin"
       cp /src/platforms/web/demo/*.dcb "${PKGDIR}/"
       cp /src/platforms/web/demo/hello.dcb "${PKGDIR}/main.dcb"
+      cp /src/platforms/ps4/key2joy.cfg "${PKGDIR}/key2joy.cfg"
       for sample in \
         "${OO_PS4_TOOLCHAIN}/samples/hello_world" \
         "${OO_PS4_TOOLCHAIN}/samples/input"
@@ -1720,7 +1726,7 @@ png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, heigh
 path.write_bytes(png)
 PY
       fi
-      FILES=(eboot.bin sce_sys/param.sfo sce_sys/icon0.png main.dcb)
+      FILES=(eboot.bin sce_sys/param.sfo sce_sys/icon0.png main.dcb key2joy.cfg)
       if [[ -f "${PKGDIR}/sce_sys/about/right.sprx" ]]; then
         FILES+=(sce_sys/about/right.sprx)
       fi
@@ -1745,7 +1751,7 @@ PY
       test -n "${PKG_OUT}"
       cp "${PKG_OUT}" "${STAGE}/bennugd64.pkg"
       cmake --install "${PS4_BUILD}" --prefix "${STAGE}"
-      cp "${PKGDIR}/bgdi.elf" "${PKGDIR}/eboot.bin" "${PKGDIR}/main.dcb" "${STAGE}/"
+      cp "${PKGDIR}/bgdi.elf" "${PKGDIR}/eboot.bin" "${PKGDIR}/main.dcb" "${PKGDIR}/key2joy.cfg" "${STAGE}/"
 
       test -s "${STAGE}/bennugd64.pkg"
       test -s "${STAGE}/eboot.bin"
@@ -1834,7 +1840,9 @@ if [[ "${PLATFORM}" == "ps5" ]]; then
       cp /opt/ps5-native/LICENSE "${TITLEDIR}/sce_module/libc.prx.LICENSE.txt"
       cp /src/platforms/web/demo/*.dcb "${TITLEDIR}/"
       cp "${TITLEDIR}/hello.dcb" "${TITLEDIR}/main.dcb"
-      cp "${TITLEDIR}/main.dcb" "${TITLEDIR}/data/game.dcb"
+      cp "${TITLEDIR}/main.dcb" "${TITLEDIR}/data/main.dcb"
+      cp /src/platforms/ps5/key2joy.cfg "${TITLEDIR}/key2joy.cfg"
+      cp /src/platforms/ps5/key2joy.cfg "${TITLEDIR}/data/key2joy.cfg"
       python3 - "${TITLEDIR}" "${NATIVE_BUILD}/bennugd64-ps5-title.zip" \
         "${GAME_ID}" "${FOLDER_TITLE_ID}" "${CONTENT_ID}" "${GAME_TITLE}" "${APPVERSION}" <<'"'"'PY'"'"'
 import json
@@ -1886,7 +1894,8 @@ param.update(titleId=folder_id, conceptId=folder_id[4:],
 with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
     archive.writestr(f"{folder_id}/sce_sys/param.json", json.dumps(param, indent=2) + "\n")
     for filename in ("eboot.bin", "sce_sys/icon0.png", "sce_module/libc.prx",
-                     "sce_module/libc.prx.LICENSE.txt", "data/game.dcb"):
+                     "sce_module/libc.prx.LICENSE.txt", "data/main.dcb",
+                     "key2joy.cfg", "data/key2joy.cfg"):
         archive.write(root / filename, f"{folder_id}/{filename}")
 PY
       rm -rf "${STAGE}"
@@ -1953,7 +1962,9 @@ if [[ "${PLATFORM}" == "xbox" ]]; then
       test -s "${XBE}"
       cp "${XBE}" "${STAGE}/default.xbe"
       cp /src/platforms/web/demo/hello.dcb "${STAGE}/main.dcb"
+      cp /src/platforms/xbox/key2joy.cfg "${STAGE}/key2joy.cfg"
       test -s "${STAGE}/main.dcb"
+      test -s "${STAGE}/key2joy.cfg"
 
       # xemu boots XISOs; extract-xiso ships with nxdk.
       XISO_DIR=/src/build-xbox-xiso
@@ -1963,6 +1974,7 @@ if [[ "${PLATFORM}" == "xbox" ]]; then
       mkdir -p "${XISO_DIR}"
       cp "${STAGE}/default.xbe" "${XISO_DIR}/default.xbe"
       cp "${STAGE}/main.dcb" "${XISO_DIR}/main.dcb"
+      cp "${STAGE}/key2joy.cfg" "${XISO_DIR}/key2joy.cfg"
       "${EXTRACT_XISO}" -q -c "${XISO_DIR}" "${STAGE}/bennugd64.iso"
       test -s "${STAGE}/bennugd64.iso"
 
@@ -2027,6 +2039,7 @@ if [[ "${PLATFORM}" == "xbox360" ]]; then
       cp "${ELF32}" "${STAGE}/xenon.elf"
       cp /src/platforms/web/demo/*.dcb "${STAGE}/"
       cp /src/platforms/web/demo/hello.dcb "${STAGE}/main.dcb"
+      cp /src/platforms/xbox360/key2joy.cfg "${STAGE}/key2joy.cfg"
       bash /src/scripts/generate-install-md.sh \
         "bennugd64-${BENNUGD_VERSION}-xbox360-powerpc-static" "${STAGE}"
       test -s "${STAGE}/xenon.elf"
@@ -2198,6 +2211,7 @@ if [[ "${PLATFORM}" == "zeebo" ]]; then
   mkdir -p "${ZEEBO_STAGE}/mif" "${ZEEBO_STAGE}/mod/bgdi/udata"
   cp "${ROOT}/platforms/zeebo/bgdi.mif" "${ZEEBO_STAGE}/mif/bgdi.mif"
   cp "${ZEEBO_STAGE}/main.dcb" "${ZEEBO_STAGE}/mod/bgdi/main.dcb"
+  cp "${ROOT}/platforms/zeebo/key2joy.cfg" "${ZEEBO_STAGE}/mod/bgdi/key2joy.cfg"
   ZEEBO_WINE_MOUNT=()
   if [[ -n "${ZEEBO_TOOLSET:-}" && -f "${ZEEBO_TOOLSET}/bin/elf2mod.exe" ]]; then
     ZEEBO_WINE_MOUNT=(-v "${ZEEBO_TOOLSET}:/opt/brew-toolset:ro")
@@ -2289,6 +2303,7 @@ if [[ "${PLATFORM}" == "wii" ]]; then
       mkdir -p "${APPDIR}" "${STAGE}/apps/bennugd64"
       cp /src/platforms/web/demo/*.dcb "${APPDIR}/"
       cp /src/platforms/web/demo/hello.dcb "${APPDIR}/main.dcb"
+      cp /src/platforms/wii/key2joy.cfg "${APPDIR}/key2joy.cfg"
       sed "s|<version>dev</version>|<version>${BENNUGD_VERSION}</version>|" \
         /src/platforms/wii/meta.xml > "${APPDIR}/meta.xml"
       DOL="${APPDIR}/boot.dol"

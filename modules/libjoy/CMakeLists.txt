@@ -7,6 +7,7 @@ add_library (
   joy
   ${MODULES}
   libjoy.c
+  key2joy.c
 )
 
 if (EMSCRIPTEN)

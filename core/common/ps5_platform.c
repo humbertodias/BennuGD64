@@ -6,20 +6,35 @@
 
 #define PS5_PAD_SLOTS 4
 
-static int ps5_pad_handles[ PS5_PAD_SLOTS ];
+typedef struct
+{
+    int handle;
+    int user;
+    int index;
+} Ps5Pad;
+
+static Ps5Pad ps5_pads[ PS5_PAD_SLOTS ];
 static int ps5_pad_count;
 static int ps5_platform_initialized;
 
+static int ps5_user_ok( int user )
+{
+    return user != SCE_USER_SERVICE_USER_ID_INVALID && user != SCE_USER_SERVICE_USER_ID_SYSTEM;
+}
+
 int ps5_platform_initialize( void )
 {
+    SceUserServiceLoginUserIdList users;
+    int order[ PS5_PAD_SLOTS ];
+    int nusers = 0;
     int user = 0;
-    int result;
+    int result, index, n;
 
     if ( ps5_platform_initialized )
         return ps5_pad_count > 0 ? 0 : -1;
     ps5_platform_initialized = 1;
     for ( result = 0; result < PS5_PAD_SLOTS; result++ )
-        ps5_pad_handles[ result ] = -1;
+        ps5_pads[ result ].handle = -1;
 
     sceSystemServiceHideSplashScreen();
     sceUserServiceInitialize( NULL );
@@ -28,28 +43,55 @@ int ps5_platform_initialize( void )
     if ( result != 0 )
         return result;
 
-    result = sceUserServiceGetInitialUser( &user );
-    if ( result != 0 )
-        result = sceUserServiceGetForegroundUser( &user );
-    if ( result != 0 )
-        user = 0xff;
+    memset( &users, 0, sizeof( users ) );
+    for ( result = 0; result < SCE_USER_SERVICE_MAX_LOGIN_USERS; result++ )
+        users.userId[ result ] = SCE_USER_SERVICE_USER_ID_INVALID;
+    sceUserServiceGetLoginUserIdList( &users );
 
-    ps5_pad_count = 0;
-    for ( result = 0; result < PS5_PAD_SLOTS; result++ )
+    if ( sceUserServiceGetInitialUser( &user ) == 0 || sceUserServiceGetForegroundUser( &user ) == 0 )
+        if ( ps5_user_ok( user ) )
+            order[ nusers++ ] = user;
+    for ( result = 0; result < SCE_USER_SERVICE_MAX_LOGIN_USERS; result++ )
     {
-        int handle = scePadOpen( user, SCE_PAD_PORT_TYPE_STANDARD, result, NULL );
-        ps5_pad_handles[ result ] = handle;
-        if ( handle >= 0 )
-            ps5_pad_count = result + 1;
+        int id = users.userId[ result ];
+        int seen = 0;
+
+        if ( !ps5_user_ok( id ) )
+            continue;
+        for ( n = 0; n < nusers; n++ )
+            if ( order[ n ] == id )
+                seen = 1;
+        if ( !seen && nusers < PS5_PAD_SLOTS )
+            order[ nusers++ ] = id;
+    }
+    if ( nusers == 0 )
+        order[ nusers++ ] = SCE_USER_SERVICE_USER_ID_SYSTEM;
+
+    /* Index 0 of each logged-in user is that user's controller. A higher
+       index on the same user often repeats the first DualSense. */
+    ps5_pad_count = 0;
+    for ( index = 0; index < PS5_PAD_SLOTS; index++ )
+    {
+        for ( n = 0; n < nusers && ps5_pad_count < PS5_PAD_SLOTS; n++ )
+        {
+            int handle = scePadOpen( order[ n ], SCE_PAD_PORT_TYPE_STANDARD, index, NULL );
+
+            if ( handle < 0 )
+                continue;
+            ps5_pads[ ps5_pad_count ].handle = handle;
+            ps5_pads[ ps5_pad_count ].user = order[ n ];
+            ps5_pads[ ps5_pad_count ].index = index;
+            ps5_pad_count++;
+        }
     }
     return ps5_pad_count > 0 ? 0 : -1;
 }
 
 static int ps5_read_raw( int index, ScePadData * data )
 {
-    if ( index < 0 || index >= ps5_pad_count || !data || ps5_pad_handles[ index ] < 0 )
+    if ( index < 0 || index >= ps5_pad_count || !data || ps5_pads[ index ].handle < 0 )
         return -1;
-    if ( scePadReadState( ps5_pad_handles[ index ], data ) != 0 )
+    if ( scePadReadState( ps5_pads[ index ].handle, data ) != 0 )
         return -1;
     return 0;
 }
@@ -73,7 +115,11 @@ static int ps5_pad_duplicate( int index, const ScePadData * data )
 
         if ( ps5_read_raw( i, &earlier ) != 0 )
             continue;
-        if ( ps5_same_pad( &earlier, data ) )
+        /* Another logged-in user's pad stays, even while both sit idle.
+           Only an extra index of the same user can be the copied DualSense. */
+        if ( ps5_pads[ index ].index > 0
+            && ps5_pads[ index ].user == ps5_pads[ i ].user
+            && ps5_same_pad( &earlier, data ) )
             return 1;
     }
     return 0;
@@ -81,7 +127,7 @@ static int ps5_pad_duplicate( int index, const ScePadData * data )
 
 int ps5_platform_pad_handle( void )
 {
-    return ps5_pad_count > 0 ? ps5_pad_handles[ 0 ] : -1;
+    return ps5_pad_count > 0 ? ps5_pads[ 0 ].handle : -1;
 }
 
 int ps5_platform_pad_count( void )

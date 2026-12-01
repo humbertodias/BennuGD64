@@ -38,6 +38,8 @@
 #define SCE_AUDIO_OUT_FORMAT_FLOAT_STEREO      4u
 #define SCE_AUDIO_OUT_ERROR_ALREADY_INIT       0x8026000eu
 #define SCE_USER_SERVICE_USER_ID_SYSTEM        0xff
+#define SCE_USER_SERVICE_USER_ID_INVALID       (-1)
+#define SCE_USER_SERVICE_MAX_LOGIN_USERS       4
 
 typedef struct ScePadAnalogStick
 {
@@ -71,9 +73,15 @@ typedef struct SceVideoOutBufferAttribute2
     uint8_t raw[ 80 ];
 } SceVideoOutBufferAttribute2;
 
+typedef struct SceUserServiceLoginUserIdList
+{
+    int userId[ SCE_USER_SERVICE_MAX_LOGIN_USERS ];
+} SceUserServiceLoginUserIdList;
+
 int sceUserServiceInitialize( void * params );
 int sceUserServiceGetInitialUser( int * user_id );
 int sceUserServiceGetForegroundUser( int * user_id );
+int sceUserServiceGetLoginUserIdList( SceUserServiceLoginUserIdList * list );
 
 int scePadInit( void );
 int scePadOpen( int user_id, int type, int index, const void * param );

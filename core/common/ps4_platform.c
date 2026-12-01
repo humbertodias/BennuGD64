@@ -11,7 +11,14 @@
 
 #define PS4_PAD_SLOTS 4
 
-static int ps4_pad_handles[ PS4_PAD_SLOTS ];
+typedef struct
+{
+    int handle;
+    int32_t user;
+    int index;
+} Ps4Pad;
+
+static Ps4Pad ps4_pads[ PS4_PAD_SLOTS ];
 static int ps4_pad_count;
 static int ps4_platform_initialized;
 
@@ -21,11 +28,16 @@ int ps4_platform_initialize( void )
     int32_t user = 0;
     int result;
 
+    OrbisUserServiceLoginUserIdList users;
+    int32_t order[ PS4_PAD_SLOTS ];
+    int nusers = 0;
+    int index, n;
+
     if ( ps4_platform_initialized )
         return ps4_pad_count > 0 ? 0 : -1;
     ps4_platform_initialized = 1;
     for ( result = 0; result < PS4_PAD_SLOTS; result++ )
-        ps4_pad_handles[ result ] = -1;
+        ps4_pads[ result ].handle = -1;
 
     memset( &params, 0, sizeof( params ) );
     params.priority = ORBIS_KERNEL_PRIO_FIFO_LOWEST;
@@ -35,26 +47,52 @@ int ps4_platform_initialize( void )
     if ( result != 0 )
         return result;
 
-    result = sceUserServiceGetInitialUser( &user );
-    if ( result != 0 )
-        return result;
+    memset( &users, 0, sizeof( users ) );
+    for ( result = 0; result < ORBIS_USER_SERVICE_MAX_LOGIN_USERS; result++ )
+        users.userId[ result ] = ORBIS_USER_SERVICE_USER_ID_INVALID;
+    sceUserServiceGetLoginUserIdList( &users );
 
-    ps4_pad_count = 0;
-    for ( result = 0; result < PS4_PAD_SLOTS; result++ )
+    if ( sceUserServiceGetInitialUser( &user ) == 0 && user != ORBIS_USER_SERVICE_USER_ID_INVALID )
+        order[ nusers++ ] = user;
+    for ( result = 0; result < ORBIS_USER_SERVICE_MAX_LOGIN_USERS; result++ )
     {
-        int handle = scePadOpen( user, ORBIS_PAD_PORT_TYPE_STANDARD, result, NULL );
-        ps4_pad_handles[ result ] = handle;
-        if ( handle >= 0 )
-            ps4_pad_count = result + 1;
+        int32_t id = users.userId[ result ];
+        int seen = 0;
+
+        if ( id == ORBIS_USER_SERVICE_USER_ID_INVALID || id == ORBIS_USER_SERVICE_USER_ID_SYSTEM )
+            continue;
+        for ( n = 0; n < nusers; n++ )
+            if ( order[ n ] == id )
+                seen = 1;
+        if ( !seen && nusers < PS4_PAD_SLOTS )
+            order[ nusers++ ] = id;
+    }
+
+    /* Index 0 of each logged-in user is that user's controller. A higher
+       index on the same user often repeats the first DualShock. */
+    ps4_pad_count = 0;
+    for ( index = 0; index < PS4_PAD_SLOTS; index++ )
+    {
+        for ( n = 0; n < nusers && ps4_pad_count < PS4_PAD_SLOTS; n++ )
+        {
+            int handle = scePadOpen( order[ n ], ORBIS_PAD_PORT_TYPE_STANDARD, index, NULL );
+
+            if ( handle < 0 )
+                continue;
+            ps4_pads[ ps4_pad_count ].handle = handle;
+            ps4_pads[ ps4_pad_count ].user = order[ n ];
+            ps4_pads[ ps4_pad_count ].index = index;
+            ps4_pad_count++;
+        }
     }
     return ps4_pad_count > 0 ? 0 : -1;
 }
 
 static int ps4_read_raw( int index, OrbisPadData * data )
 {
-    if ( index < 0 || index >= ps4_pad_count || !data || ps4_pad_handles[ index ] < 0 )
+    if ( index < 0 || index >= ps4_pad_count || !data || ps4_pads[ index ].handle < 0 )
         return -1;
-    if ( scePadReadState( ps4_pad_handles[ index ], data ) != 0 || !data->connected )
+    if ( scePadReadState( ps4_pads[ index ].handle, data ) != 0 || !data->connected )
         return -1;
     return 0;
 }
@@ -63,25 +101,20 @@ static uint64_t ps4_pad_address( int index )
 {
     uint64_t addr = 0;
 
-    if ( ps4_pad_handles[ index ] >= 0 )
-        scePadGetBluetoothAddress( ps4_pad_handles[ index ], &addr );
+    if ( ps4_pads[ index ].handle >= 0 )
+        scePadGetBluetoothAddress( ps4_pads[ index ].handle, &addr );
     return addr;
 }
 
 static int ps4_same_pad( const OrbisPadData * a, const OrbisPadData * b )
 {
-    int i, any = 0;
-
-    for ( i = 0; i < ( int ) sizeof( a->ext ); i++ )
-        if ( a->ext[ i ] || b->ext[ i ] )
-            any = 1;
-    if ( any && memcmp( a->ext, b->ext, sizeof( a->ext ) ) == 0 )
-        return 1;
     return a->buttons == b->buttons
         && a->leftStick.x == b->leftStick.x
         && a->leftStick.y == b->leftStick.y
         && a->rightStick.x == b->rightStick.x
-        && a->rightStick.y == b->rightStick.y;
+        && a->rightStick.y == b->rightStick.y
+        && a->analogButtons.l2 == b->analogButtons.l2
+        && a->analogButtons.r2 == b->analogButtons.r2;
 }
 
 static int ps4_pad_duplicate( int index, const OrbisPadData * data )
@@ -100,7 +133,11 @@ static int ps4_pad_duplicate( int index, const OrbisPadData * data )
         other = ps4_pad_address( i );
         if ( addr != 0 && other == addr )
             return 1;
-        if ( addr == 0 && ps4_same_pad( &earlier, data ) )
+        /* No address: only an extra index of the same user can be the copy.
+           Another logged-in user's pad stays, even while both sit idle. */
+        if ( addr == 0 && ps4_pads[ index ].index > 0
+            && ps4_pads[ index ].user == ps4_pads[ i ].user
+            && ps4_same_pad( &earlier, data ) )
             return 1;
     }
     return 0;
@@ -108,7 +145,7 @@ static int ps4_pad_duplicate( int index, const OrbisPadData * data )
 
 int ps4_platform_pad_handle( void )
 {
-    return ps4_pad_count > 0 ? ps4_pad_handles[ 0 ] : -1;
+    return ps4_pad_count > 0 ? ps4_pads[ 0 ].handle : -1;
 }
 
 int ps4_platform_pad_count( void )

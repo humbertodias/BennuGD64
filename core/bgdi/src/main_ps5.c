@@ -122,6 +122,7 @@ static void ps5_use_dcb( const char * dcb_path )
 #ifdef BENNUGD_PS5_NATIVE_TITLE
     file_ps5_bind_root( dcb_path );
     file_addp( file_ps5_root() );
+    file_addp( "/data/bennugd64/" );
     file_addp( "/app0/" );
     fprintf( stderr, "bgdi: data root %s\n", file_ps5_root() );
 #else
@@ -199,6 +200,17 @@ char * bgdi_ps5_startup( int argc, char * argv[], int * standalone )
 {
     static const char * bundled[] = {
 #ifdef BENNUGD_PS5_NATIVE_TITLE
+        /* /app0 is the running eboot's own folder. The file manager shows
+           /data and /mnt, so a drop-in there wins over the bundled copy. */
+        "/mnt/usb0/bennugd64/main.dcb",
+        "/mnt/ext0/bennugd64/main.dcb",
+        "/mnt/ext1/bennugd64/main.dcb",
+        "/data/bennugd64/main.dcb",
+        "/user/homebrew/bennugd64/main.dcb",
+        "/mnt/ext1/homebrew/PPSA64001/data/main.dcb",
+        "/mnt/ext0/homebrew/PPSA64001/data/main.dcb",
+        "/data/homebrew/PPSA64001/data/main.dcb",
+        "/mnt/usb0/homebrew/PPSA64001/data/main.dcb",
         "/app0/data/main.dcb",
         "/app0/main.dcb",
 #else

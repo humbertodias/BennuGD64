@@ -600,7 +600,7 @@ The title folder runs on firmware **13.60** after **kstuff 1.13** and then **Sha
 
 `eboot.bin` and `libc.prx` must stay executable (`755`). A copy that drops those bits will not start.
 
-The native title opens `/app0/data/main.dcb`, with `/app0/main.dcb` as a fallback. To ship a different game, compile it with the matching `ps5-host` `bgdc`, replace `data/main.dcb`, and put its assets under `data/` using the paths the game already uses.
+`/app0` is the running eboot's own folder. It does not appear in the file manager; that view shows `/data` and `/mnt`. The native title opens the first `main.dcb` it finds: `/mnt/usb0/bennugd64/`, `/mnt/ext0/bennugd64/`, `/mnt/ext1/bennugd64/`, `/data/bennugd64/`, `/user/homebrew/bennugd64/`, then `PPSA64001/data/main.dcb` under `/mnt/ext1/homebrew/`, `/mnt/ext0/homebrew/`, `/data/homebrew/` and `/mnt/usb0/homebrew/`, then `/app0/data/main.dcb` and `/app0/main.dcb`. To ship a different game, compile it with the matching `ps5-host` `bgdc` and replace that `main.dcb`. Put the game's assets in the same directory.
 
 **Standalone payload `main.dcb` search order** (first match wins):
 

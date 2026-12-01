@@ -102,7 +102,10 @@ let listEl;
 let bodyEl;
 let filesEl;
 let errorEl;
-let downloadBtn;
+let menuBtn;
+let menuList;
+let runtimeItem;
+let gameItem;
 let state = { platformId: 'web', sourcePath: '' };
 let key2joyPromise;
 
@@ -202,13 +205,15 @@ function render() {
 
   const src = state.sourcePath;
   const ready = !!(src && /\.prg$/i.test(src));
-  downloadBtn.disabled = !ready || state.busy;
+  menuBtn.disabled = state.busy;
+  runtimeItem.disabled = state.busy;
+  gameItem.disabled = !ready || state.busy;
   if (state.message) {
     errorEl.hidden = false;
     errorEl.textContent = state.message;
   } else if (!ready) {
     errorEl.hidden = false;
-    errorEl.textContent = 'Open a .prg file. Export compiles it, then downloads the runtime and game.zip.';
+    errorEl.textContent = 'Open a .prg file to download the game. The runtime can be downloaded now.';
   } else {
     errorEl.hidden = true;
   }
@@ -226,7 +231,7 @@ function ensure() {
   h2.id = 'export-title';
   h2.textContent = 'Export';
   const intro = document.createElement('p');
-  intro.textContent = 'Compiles the open program and downloads the platform runtime plus game.zip. Install the runtime, then unzip game.zip over it to replace the game.';
+  intro.textContent = 'Install the runtime on the platform. Unzip game.zip over that install to replace the game.';
   head.append(h2, intro);
 
   const grid = document.createElement('div');
@@ -281,11 +286,40 @@ function ensure() {
   close.className = 'secondary';
   close.textContent = 'Close';
   close.onclick = () => dialog.close();
-  downloadBtn = document.createElement('button');
-  downloadBtn.type = 'button';
-  downloadBtn.textContent = 'Download';
-  downloadBtn.onclick = () => download();
-  actions.append(close, downloadBtn);
+  const menu = document.createElement('div');
+  menu.className = 'export-menu';
+  menuBtn = document.createElement('button');
+  menuBtn.type = 'button';
+  menuBtn.textContent = 'Download';
+  menuBtn.setAttribute('aria-haspopup', 'menu');
+  menuBtn.setAttribute('aria-expanded', 'false');
+  menuBtn.onclick = () => setMenu(menuList.hidden);
+  menuList = document.createElement('div');
+  menuList.className = 'export-menu-list';
+  menuList.hidden = true;
+  menuList.setAttribute('role', 'menu');
+  runtimeItem = document.createElement('button');
+  runtimeItem.type = 'button';
+  runtimeItem.textContent = 'runtime';
+  runtimeItem.setAttribute('role', 'menuitem');
+  runtimeItem.onclick = () => {
+    setMenu(false);
+    downloadRuntime();
+  };
+  gameItem = document.createElement('button');
+  gameItem.type = 'button';
+  gameItem.textContent = 'game';
+  gameItem.setAttribute('role', 'menuitem');
+  gameItem.onclick = () => {
+    setMenu(false);
+    downloadGame();
+  };
+  menuList.append(runtimeItem, gameItem);
+  menu.append(menuBtn, menuList);
+  actions.append(close, menu);
+  dialog.addEventListener('click', (event) => {
+    if (!menu.contains(event.target)) setMenu(false);
+  });
 
   dialog.append(head, grid, errorEl, actions);
   dialog.addEventListener('cancel', (event) => {
@@ -294,18 +328,49 @@ function ensure() {
   document.body.appendChild(dialog);
 }
 
-async function download() {
+function setMenu(open) {
+  menuList.hidden = !open;
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+async function downloadRuntime() {
+  const platform = platformById(state.platformId);
+  if (!platform || state.busy) return;
+  state.busy = true;
+  state.message = '';
+  menuBtn.textContent = 'Downloading…';
+  render();
+  try {
+    const release = await latestRelease();
+    const runtimes = pickRuntimes(platform, release);
+    if (!runtimes.length) {
+      state.message = `Release ${release.tag_name || ''} has no runtime for ${platform.name}.`;
+      return;
+    }
+    for (const item of runtimes) saveRuntime(item.asset.browser_download_url, item.filename);
+    state.log('downloaded ' + runtimes.map((item) => item.filename).join(', '));
+  } catch (err) {
+    errorEl.hidden = false;
+    errorEl.textContent = err && err.message ? err.message : String(err);
+  } finally {
+    state.busy = false;
+    menuBtn.textContent = 'Download';
+    if (dialog.open) render();
+  }
+}
+
+async function downloadGame() {
   const platform = platformById(state.platformId);
   const src = state.sourcePath;
   if (!platform || !src || !/\.prg$/i.test(src) || state.busy) return;
   state.busy = true;
   state.message = '';
-  downloadBtn.textContent = 'Compiling…';
+  menuBtn.textContent = 'Compiling…';
   render();
   try {
     const compiled = await state.compile(src);
     if (!compiled || !compiled.ok) {
-      state.message = 'Compile failed. Nothing was downloaded.';
+      state.message = 'Compile failed. game.zip was not downloaded.';
       return;
     }
     const dcb = state.vfs.read(compiled.path);
@@ -313,25 +378,16 @@ async function download() {
       state.message = 'Compiler wrote no DCB.';
       return;
     }
-    const release = await latestRelease();
-    const runtimes = pickRuntimes(platform, release);
-    if (!runtimes.length) {
-      state.message = `Release ${release.tag_name || ''} has no runtime for ${platform.name}.`;
-      return;
-    }
     const game = collectGameFiles(state.vfs.snapshot(), src, dcb);
     const packed = buildPackage(platform, game, await key2joyBytes(), programName(src).replace(/\.prg$/i, ''));
     state.saveBlob('game.zip', zipStore(packed));
-    for (const item of runtimes) saveRuntime(item.asset.browser_download_url, item.filename);
-    const names = runtimes.map((item) => item.filename).join(', ');
-    state.log(`exported game.zip (${packed.length} files) and ${names}`);
-    dialog.close();
+    state.log(`exported game.zip (${packed.length} files)`);
   } catch (err) {
     errorEl.hidden = false;
     errorEl.textContent = err && err.message ? err.message : String(err);
   } finally {
     state.busy = false;
-    downloadBtn.textContent = 'Download';
+    menuBtn.textContent = 'Download';
     if (dialog.open) render();
   }
 }
@@ -349,7 +405,8 @@ export function openExportDialog(api) {
     message: ''
   };
   if (api.platformId && platformById(api.platformId)) state.platformId = api.platformId;
-  downloadBtn.textContent = 'Download';
+  menuBtn.textContent = 'Download';
+  setMenu(false);
   render();
   if (!dialog.open) dialog.showModal();
   const selected = listEl.querySelector('.export-platform.active');

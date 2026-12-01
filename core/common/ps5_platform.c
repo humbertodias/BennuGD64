@@ -28,7 +28,7 @@ int ps5_platform_initialize( void )
     int order[ PS5_PAD_SLOTS ];
     int nusers = 0;
     int user = 0;
-    int result, index, n;
+    int result, n;
 
     if ( ps5_platform_initialized )
         return ps5_pad_count > 0 ? 0 : -1;
@@ -67,22 +67,19 @@ int ps5_platform_initialize( void )
     if ( nusers == 0 )
         order[ nusers++ ] = SCE_USER_SERVICE_USER_ID_SYSTEM;
 
-    /* Index 0 of each logged-in user is that user's controller. A higher
-       index on the same user often repeats the first DualSense. */
+    /* One pad per logged-in user. A higher index repeats that DualSense and
+       SoRR only assigns player 2 when the joystick count is exactly 2. */
     ps5_pad_count = 0;
-    for ( index = 0; index < PS5_PAD_SLOTS; index++ )
+    for ( n = 0; n < nusers && ps5_pad_count < PS5_PAD_SLOTS; n++ )
     {
-        for ( n = 0; n < nusers && ps5_pad_count < PS5_PAD_SLOTS; n++ )
-        {
-            int handle = scePadOpen( order[ n ], SCE_PAD_PORT_TYPE_STANDARD, index, NULL );
+        int handle = scePadOpen( order[ n ], SCE_PAD_PORT_TYPE_STANDARD, 0, NULL );
 
-            if ( handle < 0 )
-                continue;
-            ps5_pads[ ps5_pad_count ].handle = handle;
-            ps5_pads[ ps5_pad_count ].user = order[ n ];
-            ps5_pads[ ps5_pad_count ].index = index;
-            ps5_pad_count++;
-        }
+        if ( handle < 0 )
+            continue;
+        ps5_pads[ ps5_pad_count ].handle = handle;
+        ps5_pads[ ps5_pad_count ].user = order[ n ];
+        ps5_pads[ ps5_pad_count ].index = 0;
+        ps5_pad_count++;
     }
     return ps5_pad_count > 0 ? 0 : -1;
 }
@@ -96,32 +93,16 @@ static int ps5_read_raw( int index, ScePadData * data )
     return 0;
 }
 
-static int ps5_same_pad( const ScePadData * a, const ScePadData * b )
-{
-    return a->buttons == b->buttons
-        && a->leftStick.x == b->leftStick.x
-        && a->leftStick.y == b->leftStick.y
-        && a->rightStick.x == b->rightStick.x
-        && a->rightStick.y == b->rightStick.y;
-}
-
 static int ps5_pad_duplicate( int index, const ScePadData * data )
 {
     int i;
 
+    ( void ) data;
+    if ( ps5_pads[ index ].index <= 0 )
+        return 0;
     for ( i = 0; i < index; i++ )
-    {
-        ScePadData earlier;
-
-        if ( ps5_read_raw( i, &earlier ) != 0 )
-            continue;
-        /* Another logged-in user's pad stays, even while both sit idle.
-           Only an extra index of the same user can be the copied DualSense. */
-        if ( ps5_pads[ index ].index > 0
-            && ps5_pads[ index ].user == ps5_pads[ i ].user
-            && ps5_same_pad( &earlier, data ) )
+        if ( ps5_pads[ index ].user == ps5_pads[ i ].user )
             return 1;
-    }
     return 0;
 }
 

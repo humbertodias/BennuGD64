@@ -50,6 +50,62 @@ int ps4_platform_initialize( void )
     return ps4_pad_count > 0 ? 0 : -1;
 }
 
+static int ps4_read_raw( int index, OrbisPadData * data )
+{
+    if ( index < 0 || index >= ps4_pad_count || !data || ps4_pad_handles[ index ] < 0 )
+        return -1;
+    if ( scePadReadState( ps4_pad_handles[ index ], data ) != 0 || !data->connected )
+        return -1;
+    return 0;
+}
+
+static uint64_t ps4_pad_address( int index )
+{
+    uint64_t addr = 0;
+
+    if ( ps4_pad_handles[ index ] >= 0 )
+        scePadGetBluetoothAddress( ps4_pad_handles[ index ], &addr );
+    return addr;
+}
+
+static int ps4_same_pad( const OrbisPadData * a, const OrbisPadData * b )
+{
+    int i, any = 0;
+
+    for ( i = 0; i < ( int ) sizeof( a->ext ); i++ )
+        if ( a->ext[ i ] || b->ext[ i ] )
+            any = 1;
+    if ( any && memcmp( a->ext, b->ext, sizeof( a->ext ) ) == 0 )
+        return 1;
+    return a->buttons == b->buttons
+        && a->leftStick.x == b->leftStick.x
+        && a->leftStick.y == b->leftStick.y
+        && a->rightStick.x == b->rightStick.x
+        && a->rightStick.y == b->rightStick.y;
+}
+
+static int ps4_pad_duplicate( int index, const OrbisPadData * data )
+{
+    uint64_t addr;
+    int i;
+
+    addr = ps4_pad_address( index );
+    for ( i = 0; i < index; i++ )
+    {
+        OrbisPadData earlier;
+        uint64_t other;
+
+        if ( ps4_read_raw( i, &earlier ) != 0 )
+            continue;
+        other = ps4_pad_address( i );
+        if ( addr != 0 && other == addr )
+            return 1;
+        if ( addr == 0 && ps4_same_pad( &earlier, data ) )
+            return 1;
+    }
+    return 0;
+}
+
 int ps4_platform_pad_handle( void )
 {
     return ps4_pad_count > 0 ? ps4_pad_handles[ 0 ] : -1;
@@ -62,14 +118,11 @@ int ps4_platform_pad_count( void )
 
 int ps4_platform_read_pad_index( int index, OrbisPadData * data )
 {
-    int result;
-
-    if ( index < 0 || index >= ps4_pad_count || !data || ps4_pad_handles[ index ] < 0 )
+    if ( ps4_read_raw( index, data ) != 0 )
         return -1;
-    result = scePadReadState( ps4_pad_handles[ index ], data );
-    /* An empty scePadOpen still reads successfully. connected stays clear
-       on that slot, so it does not become a second joystick. */
-    if ( result != 0 || !data->connected )
+    /* scePadOpen on an empty index still comes back connected and repeats
+       the only DualShock. That second slot is what SoRR uses as player 2. */
+    if ( ps4_pad_duplicate( index, data ) )
         return -1;
     return 0;
 }

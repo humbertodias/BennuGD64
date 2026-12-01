@@ -108,7 +108,7 @@ const char * libjoy_ps5_name( int joy )
 
 int libjoy_ps5_buttons( int joy )
 {
-    if ( !ps5_joy_valid( joy ) )
+    if ( !ps5_joy_valid( joy ) || !ps5_joy_connected[ joy ] )
         return 0;
     if ( key2joy_joy_defined( joy ) )
         return key2joy_joy_buttons( joy );
@@ -117,7 +117,7 @@ int libjoy_ps5_buttons( int joy )
 
 int libjoy_ps5_axes( int joy )
 {
-    if ( !ps5_joy_valid( joy ) )
+    if ( !ps5_joy_valid( joy ) || !ps5_joy_connected[ joy ] )
         return 0;
     if ( key2joy_joy_defined( joy ) )
         return key2joy_joy_axes( joy );
@@ -126,7 +126,7 @@ int libjoy_ps5_axes( int joy )
 
 int libjoy_ps5_hats( int joy )
 {
-    return ps5_joy_valid( joy ) ? 1 : 0;
+    return ps5_joy_valid( joy ) && ps5_joy_connected[ joy ] ? 1 : 0;
 }
 
 int libjoy_ps5_get_button( int joy, int button )

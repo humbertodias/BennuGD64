@@ -38,11 +38,45 @@ int ps5_platform_initialize( void )
     for ( result = 0; result < PS5_PAD_SLOTS; result++ )
     {
         int handle = scePadOpen( user, SCE_PAD_PORT_TYPE_STANDARD, result, NULL );
-        if ( handle < 0 )
-            break;
-        ps5_pad_handles[ ps5_pad_count++ ] = handle;
+        ps5_pad_handles[ result ] = handle;
+        if ( handle >= 0 )
+            ps5_pad_count = result + 1;
     }
     return ps5_pad_count > 0 ? 0 : -1;
+}
+
+static int ps5_read_raw( int index, ScePadData * data )
+{
+    if ( index < 0 || index >= ps5_pad_count || !data || ps5_pad_handles[ index ] < 0 )
+        return -1;
+    if ( scePadReadState( ps5_pad_handles[ index ], data ) != 0 )
+        return -1;
+    return 0;
+}
+
+static int ps5_same_pad( const ScePadData * a, const ScePadData * b )
+{
+    return a->buttons == b->buttons
+        && a->leftStick.x == b->leftStick.x
+        && a->leftStick.y == b->leftStick.y
+        && a->rightStick.x == b->rightStick.x
+        && a->rightStick.y == b->rightStick.y;
+}
+
+static int ps5_pad_duplicate( int index, const ScePadData * data )
+{
+    int i;
+
+    for ( i = 0; i < index; i++ )
+    {
+        ScePadData earlier;
+
+        if ( ps5_read_raw( i, &earlier ) != 0 )
+            continue;
+        if ( ps5_same_pad( &earlier, data ) )
+            return 1;
+    }
+    return 0;
 }
 
 int ps5_platform_pad_handle( void )
@@ -57,9 +91,12 @@ int ps5_platform_pad_count( void )
 
 int ps5_platform_read_pad_index( int index, ScePadData * data )
 {
-    if ( index < 0 || index >= ps5_pad_count || !data )
+    if ( ps5_read_raw( index, data ) != 0 )
         return -1;
-    return scePadReadState( ps5_pad_handles[ index ], data );
+    /* An empty scePadOpen repeats the only DualSense, which SoRR reads as player 2. */
+    if ( ps5_pad_duplicate( index, data ) )
+        return -1;
+    return 0;
 }
 
 int ps5_platform_read_pad( ScePadData * data )

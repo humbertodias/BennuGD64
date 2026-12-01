@@ -21,11 +21,17 @@
 #include <psp2/ctrl.h>
 #include <SDL3/SDL.h>
 
+#include "key2joy.h"
 #include "libkey_vita.h"
 
 extern const bool * keystate;
 
 static bool vita_keystate[ SDL_SCANCODE_COUNT ];
+
+static void vita_press( const char * name )
+{
+    key2joy_press( name, vita_keystate );
+}
 
 void libkey_vita_after_init( SDL_Window * window )
 {
@@ -37,7 +43,7 @@ void libkey_vita_after_init( SDL_Window * window )
 void libkey_vita_after_events( void )
 {
     const bool * sdl;
-    int n = 0, copy;
+    int n = 0, copy, port;
     SceCtrlData pad;
 
     sdl = SDL_GetKeyboardState( &n );
@@ -49,24 +55,27 @@ void libkey_vita_after_events( void )
         memcpy( vita_keystate, sdl, ( size_t ) copy * sizeof( bool ) );
 
     vita_keystate[ SDL_SCANCODE_ESCAPE ] = false;
+    key2joy_load_platform( "vita" );
 
-    memset( &pad, 0, sizeof( pad ) );
-    sceCtrlPeekBufferPositive( 0, &pad, 1 );
-
-    if ( pad.buttons & SCE_CTRL_UP )
-        vita_keystate[ SDL_SCANCODE_UP ] = true;
-    if ( pad.buttons & SCE_CTRL_DOWN )
-        vita_keystate[ SDL_SCANCODE_DOWN ] = true;
-    if ( pad.buttons & SCE_CTRL_LEFT )
-        vita_keystate[ SDL_SCANCODE_LEFT ] = true;
-    if ( pad.buttons & SCE_CTRL_RIGHT )
-        vita_keystate[ SDL_SCANCODE_RIGHT ] = true;
-    if ( pad.buttons & SCE_CTRL_CROSS )
-        vita_keystate[ SDL_SCANCODE_SPACE ] = true;
-    if ( pad.buttons & SCE_CTRL_START )
-        vita_keystate[ SDL_SCANCODE_RETURN ] = true;
-    if ( pad.buttons & SCE_CTRL_SELECT )
-        vita_keystate[ SDL_SCANCODE_ESCAPE ] = true;
+    for ( port = 0; port < 2; port++ )
+    {
+        memset( &pad, 0, sizeof( pad ) );
+        sceCtrlPeekBufferPositive( port, &pad, 1 );
+        if ( pad.buttons & SCE_CTRL_UP )
+            vita_press( "up" );
+        if ( pad.buttons & SCE_CTRL_DOWN )
+            vita_press( "down" );
+        if ( pad.buttons & SCE_CTRL_LEFT )
+            vita_press( "left" );
+        if ( pad.buttons & SCE_CTRL_RIGHT )
+            vita_press( "right" );
+        if ( pad.buttons & SCE_CTRL_CROSS )
+            vita_press( "cross" );
+        if ( pad.buttons & SCE_CTRL_START )
+            vita_press( "options" );
+        if ( pad.buttons & SCE_CTRL_SELECT )
+            vita_press( "touch" );
+    }
 
     keystate = vita_keystate;
 }

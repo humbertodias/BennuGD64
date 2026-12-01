@@ -6,6 +6,7 @@
 #include <usbh_lib.h>
 #include "xid_driver.h"
 
+#include "key2joy.h"
 #include "libjoy_xbox.h"
 
 #define XBOX_PADS CONFIG_XID_MAX_DEV
@@ -83,6 +84,7 @@ static void xbox_on_disconnect( xid_dev_t * xid, int param )
 
 void libjoy_xbox_pump( void )
 {
+    key2joy_load_platform( "xbox" );
     if ( xbox_usb_ready )
         usbh_pooling_hubs();
 }
@@ -119,12 +121,16 @@ const char * libjoy_xbox_name( int joy )
 
 int libjoy_xbox_buttons( int joy )
 {
-    return xbox_valid( joy ) ? 14 : 0;
+    if ( !xbox_valid( joy ) || !key2joy_joy_defined( joy ) )
+        return 0;
+    return key2joy_joy_buttons( joy );
 }
 
 int libjoy_xbox_axes( int joy )
 {
-    return xbox_valid( joy ) ? 6 : 0;
+    if ( !xbox_valid( joy ) || !key2joy_joy_defined( joy ) )
+        return 0;
+    return key2joy_joy_axes( joy );
 }
 
 int libjoy_xbox_hats( int joy )
@@ -132,47 +138,58 @@ int libjoy_xbox_hats( int joy )
     return xbox_valid( joy ) ? 1 : 0;
 }
 
-int libjoy_xbox_get_button( int joy, int button )
+int libjoy_xbox_held( int joy, const char * name )
 {
     const xid_gamepad_in * p;
-    if ( !xbox_valid( joy ) ) return 0;
+    if ( !xbox_valid( joy ) || !name ) return 0;
     p = &xbox_pad[joy];
-    switch ( button )
-    {
-        case 0: return p->a > 32;
-        case 1: return p->b > 32;
-        case 2: return p->x > 32;
-        case 3: return p->y > 32;
-        case 4: return p->white > 32;
-        case 5: return p->black > 32;
-        case 6: return p->l > 32;
-        case 7: return p->r > 32;
-        case 8: return ( p->dButtons & XBOX_START ) != 0;
-        case 9: return ( p->dButtons & XBOX_BACK ) != 0;
-        case 10: return ( p->dButtons & XBOX_LSTICK ) != 0;
-        case 11: return ( p->dButtons & XBOX_RSTICK ) != 0;
-        case 12: return ( p->dButtons & ( XBOX_DPAD_UP | XBOX_DPAD_DOWN |
-                                          XBOX_DPAD_LEFT | XBOX_DPAD_RIGHT ) ) != 0;
-        case 13: return p->l > 0 || p->r > 0;
-        default: return 0;
-    }
+    if ( !strcmp( name, "cross" ) || !strcmp( name, "a" ) ) return p->a > 32;
+    if ( !strcmp( name, "circle" ) || !strcmp( name, "b" ) ) return p->b > 32;
+    if ( !strcmp( name, "square" ) || !strcmp( name, "x" ) ) return p->x > 32;
+    if ( !strcmp( name, "triangle" ) || !strcmp( name, "y" ) ) return p->y > 32;
+    if ( !strcmp( name, "l1" ) ) return p->l > 32;
+    if ( !strcmp( name, "r1" ) ) return p->r > 32;
+    if ( !strcmp( name, "l2" ) ) return p->white > 32;
+    if ( !strcmp( name, "r2" ) ) return p->black > 32;
+    if ( !strcmp( name, "options" ) ) return ( p->dButtons & XBOX_START ) != 0;
+    if ( !strcmp( name, "touch" ) ) return ( p->dButtons & XBOX_BACK ) != 0;
+    if ( !strcmp( name, "up" ) ) return ( p->dButtons & XBOX_DPAD_UP ) != 0;
+    if ( !strcmp( name, "down" ) ) return ( p->dButtons & XBOX_DPAD_DOWN ) != 0;
+    if ( !strcmp( name, "left" ) ) return ( p->dButtons & XBOX_DPAD_LEFT ) != 0;
+    if ( !strcmp( name, "right" ) ) return ( p->dButtons & XBOX_DPAD_RIGHT ) != 0;
+    if ( !strcmp( name, "l3" ) ) return ( p->dButtons & XBOX_LSTICK ) != 0;
+    if ( !strcmp( name, "r3" ) ) return ( p->dButtons & XBOX_RSTICK ) != 0;
+    if ( !strcmp( name, "dpad" ) )
+        return ( p->dButtons & ( XBOX_DPAD_UP | XBOX_DPAD_DOWN |
+                                 XBOX_DPAD_LEFT | XBOX_DPAD_RIGHT ) ) != 0;
+    if ( !strcmp( name, "shoulder" ) ) return p->l > 0 || p->r > 0;
+    return 0;
+}
+
+int libjoy_xbox_get_button( int joy, int button )
+{
+    if ( !xbox_valid( joy ) || !key2joy_joy_defined( joy ) )
+        return 0;
+    return libjoy_xbox_held( joy, key2joy_joy_button( joy, button ) );
+}
+
+static int xbox_axis_named( const xid_gamepad_in * p, const char * name )
+{
+    if ( !name ) return 0;
+    if ( !strcmp( name, "lstick.x" ) ) return p->leftStickX;
+    if ( !strcmp( name, "lstick.y" ) ) return -p->leftStickY;
+    if ( !strcmp( name, "rstick.x" ) ) return p->rightStickX;
+    if ( !strcmp( name, "rstick.y" ) ) return -p->rightStickY;
+    if ( !strcmp( name, "l2" ) ) return ( ( int )p->l * 257 ) - 32768;
+    if ( !strcmp( name, "r2" ) ) return ( ( int )p->r * 257 ) - 32768;
+    return 0;
 }
 
 int libjoy_xbox_get_position( int joy, int axis )
 {
-    const xid_gamepad_in * p;
-    if ( !xbox_valid( joy ) ) return 0;
-    p = &xbox_pad[joy];
-    switch ( axis )
-    {
-        case 0: return p->leftStickX;
-        case 1: return -p->leftStickY;
-        case 2: return p->rightStickX;
-        case 3: return -p->rightStickY;
-        case 4: return ( ( int )p->l * 257 ) - 32768;
-        case 5: return ( ( int )p->r * 257 ) - 32768;
-        default: return 0;
-    }
+    if ( !xbox_valid( joy ) || !key2joy_joy_defined( joy ) )
+        return 0;
+    return xbox_axis_named( &xbox_pad[joy], key2joy_joy_axis( joy, axis ) );
 }
 
 int libjoy_xbox_get_hat( int joy, int hat )

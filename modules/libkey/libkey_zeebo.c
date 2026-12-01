@@ -8,6 +8,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "key2joy.h"
 #include "libjoy_zeebo.h"
 #include "libkey_zeebo.h"
 
@@ -15,51 +16,42 @@ extern const bool * keystate;
 
 static bool zeebo_keys[SDL_SCANCODE_COUNT];
 
-static void zeebo_set( SDL_Scancode code )
+static void zeebo_press( const char * name )
 {
-    if ( code > 0 && code < SDL_SCANCODE_COUNT ) zeebo_keys[code] = true;
+    key2joy_press( name, zeebo_keys );
 }
 
 void libkey_zeebo_after_events( void )
 {
+    key2joy_load_platform( "zeebo" );
     memset( zeebo_keys, 0, sizeof( zeebo_keys ) );
     libjoy_zeebo_pump();
 
     if ( libjoy_zeebo_get_hat( 0, 0 ) & SDL_HAT_UP ||
          libjoy_zeebo_get_position( 0, 1 ) < -16384 )
-        zeebo_set( SDL_SCANCODE_UP );
+        zeebo_press( "up" );
     if ( libjoy_zeebo_get_hat( 0, 0 ) & SDL_HAT_DOWN ||
          libjoy_zeebo_get_position( 0, 1 ) > 16384 )
-        zeebo_set( SDL_SCANCODE_DOWN );
+        zeebo_press( "down" );
     if ( libjoy_zeebo_get_hat( 0, 0 ) & SDL_HAT_LEFT ||
          libjoy_zeebo_get_position( 0, 0 ) < -16384 )
-        zeebo_set( SDL_SCANCODE_LEFT );
+        zeebo_press( "left" );
     if ( libjoy_zeebo_get_hat( 0, 0 ) & SDL_HAT_RIGHT ||
          libjoy_zeebo_get_position( 0, 0 ) > 16384 )
-        zeebo_set( SDL_SCANCODE_RIGHT );
+        zeebo_press( "right" );
 
     if ( libjoy_zeebo_get_button( 0, 0 ) )
-    {
-        zeebo_set( SDL_SCANCODE_A );
-        zeebo_set( SDL_SCANCODE_C );
-        zeebo_set( SDL_SCANCODE_LCTRL );
-    }
+        zeebo_press( "cross" );
     if ( libjoy_zeebo_get_button( 0, 1 ) )
-    {
-        zeebo_set( SDL_SCANCODE_D );
-        zeebo_set( SDL_SCANCODE_V );
-        zeebo_set( SDL_SCANCODE_LALT );
-    }
+        zeebo_press( "circle" );
     if ( libjoy_zeebo_get_button( 0, 2 ) )
-    {
-        zeebo_set( SDL_SCANCODE_S );
-        zeebo_set( SDL_SCANCODE_X );
-        zeebo_set( SDL_SCANCODE_SPACE );
-    }
-    if ( libjoy_zeebo_get_button( 0, 3 ) || libjoy_zeebo_get_button( 0, 5 ) )
-        zeebo_set( SDL_SCANCODE_B );
+        zeebo_press( "square" );
+    if ( libjoy_zeebo_get_button( 0, 3 ) )
+        zeebo_press( "triangle" );
+    if ( libjoy_zeebo_get_button( 0, 5 ) )
+        zeebo_press( "r1" );
     if ( libjoy_zeebo_get_button( 0, 8 ) || libjoy_zeebo_get_button( 0, 9 ) )
-        zeebo_set( SDL_SCANCODE_RETURN );
+        zeebo_press( "options" );
 
     keystate = zeebo_keys;
 }

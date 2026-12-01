@@ -14,6 +14,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "key2joy.h"
 #include "libkey_ps5.h"
 #include "ps5_platform.h"
 
@@ -24,10 +25,15 @@ extern const bool * keystate;
 
 static bool ps5_keystate[ SDL_SCANCODE_COUNT ];
 
-static void set_sc( SDL_Scancode sc )
+static int ps5_deadzone( void )
 {
-    if ( sc > 0 && sc < SDL_SCANCODE_COUNT )
-        ps5_keystate[ sc ] = true;
+    int dead = key2joy_deadzone();
+    return dead >= 0 ? dead : PS5_ANA_DEAD;
+}
+
+static void press( const char * name )
+{
+    key2joy_press( name, ps5_keystate );
 }
 
 static void apply_pad( const ScePadData * pad )
@@ -40,50 +46,46 @@ static void apply_pad( const ScePadData * pad )
     b = pad->buttons;
 
     if ( b & SCE_PAD_BUTTON_UP )
-        set_sc( SDL_SCANCODE_UP );
+        press( "up" );
     if ( b & SCE_PAD_BUTTON_DOWN )
-        set_sc( SDL_SCANCODE_DOWN );
+        press( "down" );
     if ( b & SCE_PAD_BUTTON_LEFT )
-        set_sc( SDL_SCANCODE_LEFT );
+        press( "left" );
     if ( b & SCE_PAD_BUTTON_RIGHT )
-        set_sc( SDL_SCANCODE_RIGHT );
+        press( "right" );
 
     ana_x = ( unsigned ) pad->leftStick.x;
     ana_y = ( unsigned ) pad->leftStick.y;
-    if ( ana_x < ( unsigned )( PS5_ANA_CENTER - PS5_ANA_DEAD ) )
-        set_sc( SDL_SCANCODE_LEFT );
-    if ( ana_x > ( unsigned )( PS5_ANA_CENTER + PS5_ANA_DEAD ) )
-        set_sc( SDL_SCANCODE_RIGHT );
-    if ( ana_y < ( unsigned )( PS5_ANA_CENTER - PS5_ANA_DEAD ) )
-        set_sc( SDL_SCANCODE_UP );
-    if ( ana_y > ( unsigned )( PS5_ANA_CENTER + PS5_ANA_DEAD ) )
-        set_sc( SDL_SCANCODE_DOWN );
+    if ( ana_x < ( unsigned )( PS5_ANA_CENTER - ps5_deadzone() ) )
+        press( "lstick.left" );
+    if ( ana_x > ( unsigned )( PS5_ANA_CENTER + ps5_deadzone() ) )
+        press( "lstick.right" );
+    if ( ana_y < ( unsigned )( PS5_ANA_CENTER - ps5_deadzone() ) )
+        press( "lstick.up" );
+    if ( ana_y > ( unsigned )( PS5_ANA_CENTER + ps5_deadzone() ) )
+        press( "lstick.down" );
 
-    if ( ( b & SCE_PAD_BUTTON_CROSS ) || ( b & SCE_PAD_BUTTON_R1 ) )
-    {
-        set_sc( SDL_SCANCODE_C );
-        set_sc( SDL_SCANCODE_A );
-        set_sc( SDL_SCANCODE_LCTRL );
-    }
-    if ( ( b & SCE_PAD_BUTTON_CIRCLE ) || ( b & SCE_PAD_BUTTON_R2 ) )
-    {
-        set_sc( SDL_SCANCODE_V );
-        set_sc( SDL_SCANCODE_D );
-        set_sc( SDL_SCANCODE_LALT );
-    }
-    if ( ( b & SCE_PAD_BUTTON_SQUARE ) || ( b & SCE_PAD_BUTTON_L1 ) )
-    {
-        set_sc( SDL_SCANCODE_X );
-        set_sc( SDL_SCANCODE_S );
-        set_sc( SDL_SCANCODE_SPACE );
-    }
-    if ( ( b & SCE_PAD_BUTTON_TRIANGLE ) || ( b & SCE_PAD_BUTTON_L2 ) )
-        set_sc( SDL_SCANCODE_B );
+    if ( b & SCE_PAD_BUTTON_CROSS )
+        press( "cross" );
+    if ( b & SCE_PAD_BUTTON_R1 )
+        press( "r1" );
+    if ( b & SCE_PAD_BUTTON_CIRCLE )
+        press( "circle" );
+    if ( b & SCE_PAD_BUTTON_R2 )
+        press( "r2" );
+    if ( b & SCE_PAD_BUTTON_SQUARE )
+        press( "square" );
+    if ( b & SCE_PAD_BUTTON_L1 )
+        press( "l1" );
+    if ( b & SCE_PAD_BUTTON_TRIANGLE )
+        press( "triangle" );
+    if ( b & SCE_PAD_BUTTON_L2 )
+        press( "l2" );
 
     if ( b & SCE_PAD_BUTTON_OPTIONS )
-        set_sc( SDL_SCANCODE_RETURN );
+        press( "options" );
     if ( b & SCE_PAD_BUTTON_TOUCH_PAD )
-        set_sc( SDL_SCANCODE_ESCAPE );
+        press( "touch" );
 }
 
 void libkey_ps5_after_init( SDL_Window * window )
@@ -95,8 +97,10 @@ void libkey_ps5_after_init( SDL_Window * window )
 void libkey_ps5_after_events( void )
 {
     const bool * sdl;
-    int n = 0, copy;
+    int n = 0, copy, i;
     ScePadData pad;
+
+    key2joy_load_platform( "ps5" );
 
     sdl = SDL_GetKeyboardState( &n );
     copy = n;
@@ -108,10 +112,10 @@ void libkey_ps5_after_events( void )
 
     ps5_keystate[ SDL_SCANCODE_ESCAPE ] = false;
 
-    if ( ps5_platform_pad_handle() >= 0 )
+    for ( i = 0; i < ps5_platform_pad_count(); i++ )
     {
         memset( &pad, 0, sizeof( pad ) );
-        if ( ps5_platform_read_pad( &pad ) == 0 )
+        if ( ps5_platform_read_pad_index( i, &pad ) == 0 )
             apply_pad( &pad );
     }
 

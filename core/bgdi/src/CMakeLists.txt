@@ -301,6 +301,9 @@ if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
     COMMAND ${CMAKE_COMMAND} -E copy_directory
       "${CMAKE_SOURCE_DIR}/platforms/tvos/contents"
       "$<TARGET_BUNDLE_DIR:bgdi>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_SOURCE_DIR}/platforms/tvos/key2joy.cfg"
+      "$<TARGET_BUNDLE_DIR:bgdi>/key2joy.cfg"
     COMMAND ${CMAKE_COMMAND} -E remove -f
       "$<TARGET_BUNDLE_DIR:bgdi>/.gitkeep"
     COMMENT "Copy platforms/tvos/contents into bgdi.app"
@@ -378,6 +381,9 @@ if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
     COMMAND ${CMAKE_COMMAND} -E copy_directory
       "${CMAKE_SOURCE_DIR}/platforms/ios/contents"
       "$<TARGET_BUNDLE_DIR:bgdi>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_SOURCE_DIR}/platforms/ios/key2joy.cfg"
+      "$<TARGET_BUNDLE_DIR:bgdi>/key2joy.cfg"
     COMMAND ${CMAKE_COMMAND} -E remove -f
       "$<TARGET_BUNDLE_DIR:bgdi>/.gitkeep"
     COMMENT "Copy platforms/ios/contents into bgdi.app"

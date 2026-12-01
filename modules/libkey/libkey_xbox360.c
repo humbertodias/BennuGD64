@@ -3,51 +3,49 @@
 #include <input/input.h>
 #include <usb/usbmain.h>
 
+#include "key2joy.h"
 #include "libkey_xbox360.h"
 
 extern const bool * keystate;
 
 static bool xbox360_keys[SDL_SCANCODE_COUNT];
 
-static void xbox360_set( SDL_Scancode code )
+static void xbox360_press( const char * name )
 {
-    if ( code > 0 && code < SDL_SCANCODE_COUNT ) xbox360_keys[code] = true;
+    key2joy_press( name, xbox360_keys );
+}
+
+static void xbox360_apply( const struct controller_data_s * pad )
+{
+    if ( pad->up || pad->s1_y > 16384 ) xbox360_press( "up" );
+    if ( pad->down || pad->s1_y < -16384 ) xbox360_press( "down" );
+    if ( pad->left || pad->s1_x < -16384 ) xbox360_press( "left" );
+    if ( pad->right || pad->s1_x > 16384 ) xbox360_press( "right" );
+    if ( pad->a ) xbox360_press( "cross" );
+    if ( pad->rb ) xbox360_press( "r1" );
+    if ( pad->b ) xbox360_press( "circle" );
+    if ( pad->rt > 127 ) xbox360_press( "r2" );
+    if ( pad->x ) xbox360_press( "square" );
+    if ( pad->lb ) xbox360_press( "l1" );
+    if ( pad->y ) xbox360_press( "triangle" );
+    if ( pad->lt > 127 ) xbox360_press( "l2" );
+    if ( pad->start ) xbox360_press( "options" );
+    if ( pad->back ) xbox360_press( "touch" );
 }
 
 void libkey_xbox360_after_events( void )
 {
-    struct controller_data_s pad;
+    int i;
 
+    key2joy_load_platform( "xbox360" );
     memset( xbox360_keys, 0, sizeof( xbox360_keys ) );
-    memset( &pad, 0, sizeof( pad ) );
     usb_do_poll();
-    if ( get_controller_data( &pad, 0 ) )
+    for ( i = 0; i < 4; i++ )
     {
-        if ( pad.up || pad.s1_y > 16384 ) xbox360_set( SDL_SCANCODE_UP );
-        if ( pad.down || pad.s1_y < -16384 ) xbox360_set( SDL_SCANCODE_DOWN );
-        if ( pad.left || pad.s1_x < -16384 ) xbox360_set( SDL_SCANCODE_LEFT );
-        if ( pad.right || pad.s1_x > 16384 ) xbox360_set( SDL_SCANCODE_RIGHT );
-        if ( pad.a || pad.rb )
-        {
-            xbox360_set( SDL_SCANCODE_A );
-            xbox360_set( SDL_SCANCODE_C );
-            xbox360_set( SDL_SCANCODE_LCTRL );
-        }
-        if ( pad.b || pad.rt > 127 )
-        {
-            xbox360_set( SDL_SCANCODE_D );
-            xbox360_set( SDL_SCANCODE_V );
-            xbox360_set( SDL_SCANCODE_LALT );
-        }
-        if ( pad.x || pad.lb )
-        {
-            xbox360_set( SDL_SCANCODE_S );
-            xbox360_set( SDL_SCANCODE_X );
-            xbox360_set( SDL_SCANCODE_SPACE );
-        }
-        if ( pad.y || pad.lt > 127 ) xbox360_set( SDL_SCANCODE_B );
-        if ( pad.start ) xbox360_set( SDL_SCANCODE_RETURN );
-        if ( pad.back ) xbox360_set( SDL_SCANCODE_ESCAPE );
+        struct controller_data_s pad;
+        memset( &pad, 0, sizeof( pad ) );
+        if ( get_controller_data( &pad, i ) )
+            xbox360_apply( &pad );
     }
     keystate = xbox360_keys;
 }

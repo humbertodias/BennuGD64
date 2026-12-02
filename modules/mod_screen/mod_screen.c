@@ -102,7 +102,6 @@ static int modscreen_out_region( INSTANCE * my, intptr_t * params )
 
     if ( LOCDWORD( mod_screen, proc, CTYPE ) == C_SCROLL )
     {
-        SCROLL_EXTRA_DATA * data;
         scrolldata  * scroll;
         int i;
 
@@ -113,10 +112,9 @@ static int modscreen_out_region( INSTANCE * my, intptr_t * params )
 
             for ( i = 0 ; i < 10 ; i++ )
             {
-                data = &(( SCROLL_EXTRA_DATA * ) & GLODWORD( mod_screen, SCROLLS ) )[i] ;
-                scroll = ( scrolldata  * ) data->reserved[0];
+                scroll = &scrolls[i];
 
-                if ( scroll && scroll->active && ( cnumber & ( 1 << i ) ) )
+                if ( scroll->active && ( cnumber & ( 1 << i ) ) )
                 {
                     bbox.x  -= scroll->posx0 ;
                     bbox.y  -= scroll->posy0 ;

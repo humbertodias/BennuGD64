@@ -126,8 +126,6 @@ void scroll_region( int n, REGION * r )
 
 void scroll_start( int n, int fileid, int graphid, int backid, int region, int flags, int destfile, int destid )
 {
-    SCROLL_EXTRA_DATA * data;
-
     if ( n >= 0 && n <= 9 )
     {
         if ( region < 0 || region > 31 ) region = 0 ;
@@ -141,9 +139,8 @@ void scroll_start( int n, int fileid, int graphid, int backid, int region, int f
         scrolls[n].destfile = destfile;
         scrolls[n].destid   = destid;
 
-        data = &(( SCROLL_EXTRA_DATA * ) &GLODWORD( libscroll, SCROLLS ) )[n] ;
-
-        data->reserved[0] = ( int32_t ) &scrolls[n]; /* First reserved dword point to internal scrolldata struct */
+        /* The internal scrolldata lives in scrolls[n]. reserved[] is int32_t in the
+           language struct, so it cannot hold a pointer on 64-bit targets. */
 
         if ( scrolls_objects[n] ) gr_destroy_object( scrolls_objects[n] );
         scrolls_objects[n] = ( int )gr_new_object( 0, info_scroll, draw_scroll, (void *)(intptr_t)n );

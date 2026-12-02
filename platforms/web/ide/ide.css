@@ -77,6 +77,39 @@ button:focus-visible, select:focus-visible {
   padding: 6px 10px;
 }
 #actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.split-btn { position: relative; display: inline-flex; align-items: stretch; }
+.split-btn > #btn-compile { border-radius: 8px 0 0 8px; }
+.split-caret {
+  border-radius: 0 8px 8px 0;
+  padding: 6px 8px;
+  border-left: 1px solid rgba(0, 0, 0, 0.28);
+  line-height: 1;
+}
+.split-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  min-width: 132px;
+  margin: 0;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.split-menu[hidden] { display: none; }
+.split-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  font-weight: 550;
+  border-radius: 6px;
+}
+.split-menu button:hover,
+.split-menu button:focus-visible { background: #243049; outline: none; }
 #status-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .pill {
   border-radius: 999px;

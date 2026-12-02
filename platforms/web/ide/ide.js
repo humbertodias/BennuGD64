@@ -2,7 +2,7 @@ import { Terminal } from 'https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/+esm';
 import { FitAddon } from 'https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/+esm';
 import { VirtualFS } from './vfs.js';
 import { detectDcb, formatDcb, isDcbBytes } from './dcb.js';
-import { compileWithBgdc, dcbNameFor, loadBgdc, sourceHasDebug } from './bgdc.js';
+import { compileWithBgdc, dcbNameFor, loadBgdc } from './bgdc.js';
 import { zipStore } from './zip.js';
 import { openExportDialog } from './export-dialog.js';
 import { platformById } from './export-platforms.js';
@@ -421,7 +421,6 @@ function openFile(path) {
   }
   renderExplorer();
   paintDebugMarks(false);
-  refreshDebugBar();
 }
 
 function flushEditor() {
@@ -443,7 +442,9 @@ function setDcbPill(info) {
   pill('pill-dcb', `${info.kind} ${info.label}`, info.runtimeOk ? 'ok' : 'warn');
 }
 
-async function compileInner(srcPath) {
+let debugBuild = false;
+
+async function compileInner(srcPath, debug = false) {
   flushEditor();
   const src = srcPath || sourcePath();
   if (!/\.prg$/i.test(src)) {
@@ -455,7 +456,6 @@ async function compileInner(srcPath) {
     return null;
   }
   const files = vfs.snapshot();
-  const debug = sourceHasDebug(files, src);
   log(`$ bgdc.wasm${debug ? ' -g' : ''} -o ${dcbNameFor(src)} ${src}`);
   pill('pill-bgdc', 'bgdc…', 'warn');
   try {
@@ -474,6 +474,7 @@ async function compileInner(srcPath) {
     log(formatDcb(info), !info.ok);
     setDcbPill(info);
     pill('pill-bgdc', result.exitCode === 0 ? 'bgdc ok' : `bgdc ${result.exitCode}`, result.exitCode === 0 ? 'ok' : 'warn');
+    if (result.exitCode === 0) setDebugBar(!!debug);
     renderExplorer();
     if (currentPath === out) openFile(out);
     return { path: out, info, ok: info.ok && info.runtimeOk };
@@ -484,8 +485,8 @@ async function compileInner(srcPath) {
   }
 }
 
-function compile(srcPath) {
-  return exclusive(() => compileInner(srcPath));
+function compile(srcPath, debug = false) {
+  return exclusive(() => compileInner(srcPath, debug));
 }
 
 function stopGame() {
@@ -531,7 +532,7 @@ async function runTarget(path) {
     runGame(path);
     return;
   }
-  const compiled = await compileInner(path);
+  const compiled = await compileInner(path, debugBuild);
   if (!compiled || !compiled.ok) {
     log('Not running: DCB missing or incompatible.', true);
     return;
@@ -557,7 +558,7 @@ function exportGame(platformId, path) {
     platformId: id,
     log,
     saveBlob,
-    compile: (prg) => exclusive(() => compileInner(prg))
+    compile: (prg) => exclusive(() => compileInner(prg, false))
   });
 }
 
@@ -839,8 +840,10 @@ function onParentMessage(ev) {
 }
 
 let debugConsole = false;
+let debugLive = false;
 
 function setDebugLive(on) {
+  debugLive = !!on;
   debugConsole = false;
   const bar = document.getElementById('debug-bar');
   bar.querySelectorAll('button, input').forEach((el) => { el.disabled = !on; });
@@ -848,12 +851,12 @@ function setDebugLive(on) {
   if (!on) clearDebugStop();
 }
 
-function refreshDebugBar() {
+function setDebugBar(on) {
+  debugBuild = !!on;
   const bar = document.getElementById('debug-bar');
-  const src = sourcePath();
-  const files = vfs.snapshot();
-  if (editor && currentPath && !editorLocked) files[currentPath] = editor.getValue();
-  bar.hidden = !(/\.prg$/i.test(src) && sourceHasDebug(files, src));
+  bar.hidden = !debugBuild;
+  if (!debugBuild) clearDebugStop();
+  else bar.querySelectorAll('button, input').forEach((el) => { el.disabled = !debugLive; });
 }
 
 let debugStop = null;
@@ -1312,8 +1315,36 @@ function bindTermResize() {
   });
 }
 
+function bindCompileMenu() {
+  const wrap = document.getElementById('compile-split');
+  const caret = document.getElementById('btn-compile-more');
+  const menu = document.getElementById('compile-menu');
+  const close = () => {
+    menu.hidden = true;
+    caret.setAttribute('aria-expanded', 'false');
+  };
+  caret.onclick = (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    menu.hidden = !open;
+    caret.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  document.getElementById('btn-compile-debug').onclick = () => {
+    close();
+    compile(undefined, true);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (menu.hidden || wrap.contains(e.target)) return;
+    close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+  });
+}
+
 function bindUi() {
   document.getElementById('btn-compile').onclick = () => compile();
+  bindCompileMenu();
   document.getElementById('btn-run').onclick = () => compileAndRun();
   document.getElementById('btn-stop').onclick = () => stopGame();
   document.getElementById('btn-export').onclick = () => exportGame();
@@ -1421,7 +1452,6 @@ async function main() {
   editor.onDidChangeModelContent((ev) => {
     paintDebugMarks(false);
     if (!ev.isUndoing && !ev.isRedoing) syncDebugImport();
-    refreshDebugBar();
   });
   editor.onMouseDown((ev) => {
     const kind = monacoApi.editor.MouseTargetType;

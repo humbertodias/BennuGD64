@@ -21,7 +21,13 @@
         <span class="pill" id="pill-bgdi">bgdi</span>
       </div>
       <div id="actions">
-        <button type="button" id="btn-compile">Compile</button>
+        <div class="split-btn" id="compile-split">
+          <button type="button" id="btn-compile">Compile</button>
+          <button type="button" class="split-caret" id="btn-compile-more" aria-haspopup="menu" aria-expanded="false" aria-label="Compile options" title="Compile options">▾</button>
+          <div id="compile-menu" class="split-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="btn-compile-debug" title="Compile with -g and show the debug bar">Debug</button>
+          </div>
+        </div>
         <button type="button" id="btn-run">Run</button>
         <button type="button" class="secondary" id="btn-stop">Stop</button>
         <button type="button" class="secondary" id="btn-export">Export</button>

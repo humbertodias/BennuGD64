@@ -70,38 +70,6 @@ function flattenInodes(contents, prefix, out) {
   }
 }
 
-const DEBUG_LINE = /^\s*debug\s*;\s*(?:\/\/.*)?$/i;
-const DEBUG_IMPORT = /^\s*import\s+["']mod_debug["']\s*;?\s*(?:\/\/.*)?$/i;
-const INCLUDE_LINE = /^\s*include\s+["']([^"']+)["']/i;
-
-function sourceText(data) {
-  if (typeof data === 'string') return data;
-  return new TextDecoder().decode(data);
-}
-
-export function sourceHasDebug(files, entry) {
-  const pending = [String(entry || '').replace(/\\/g, '/').replace(/^\/+/, '')];
-  const seen = new Set();
-  while (pending.length) {
-    const path = pending.pop();
-    if (!path || seen.has(path)) continue;
-    seen.add(path);
-    const raw = files[path];
-    if (!raw) continue;
-    const lines = sourceText(raw).split(/\r?\n/);
-    if (lines.some((line) => DEBUG_LINE.test(line) || DEBUG_IMPORT.test(line))) return true;
-    const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
-    for (const line of lines) {
-      const included = line.match(INCLUDE_LINE);
-      if (!included) continue;
-      const name = included[1].replace(/\\/g, '/').replace(/^\/+/, '');
-      pending.push(name);
-      if (dir && !name.startsWith(dir)) pending.push(dir + name);
-    }
-  }
-  return false;
-}
-
 export async function compileWithBgdc(files, sourcePath, onLine, debug = false) {
   const wasm = await loadBgdc();
   const logs = [];

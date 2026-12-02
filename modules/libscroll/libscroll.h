@@ -93,7 +93,7 @@ typedef struct _scroll_Extra_data
     int32_t flags1 ;
     int32_t flags2 ;
     int32_t follows ;
-    int32_t reserved[7] ;       /* First reserved dword point to internal scrolldata struct */
+    int32_t reserved[7] ;       /* Language-visible only. Do not store pointers here. */
 }
 __PACKED
 SCROLL_EXTRA_DATA ;

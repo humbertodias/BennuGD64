@@ -549,7 +549,6 @@ static int check_collision_with_mouse( INSTANCE * proc1, int colltype )
 
     if ( LOCDWORD( mod_grproc, proc1, CTYPE ) == C_SCROLL )
     {
-        SCROLL_EXTRA_DATA * data;
         scrolldata  * scroll;
         int i;
 
@@ -560,10 +559,9 @@ static int check_collision_with_mouse( INSTANCE * proc1, int colltype )
 
             for ( i = 0 ; i < 10 ; i++ )
             {
-                data = &(( SCROLL_EXTRA_DATA * ) & GLODWORD( mod_grproc, SCROLLS ) )[i] ;
-                scroll = ( scrolldata * ) data->reserved[0];
+                scroll = &scrolls[i];
 
-                if ( scroll && scroll->active && ( cnumber & ( 1 << i ) ) )
+                if ( scroll->active && ( cnumber & ( 1 << i ) ) )
                 {
                     REGION * r = scroll->region;
 

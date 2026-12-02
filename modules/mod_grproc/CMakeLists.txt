@@ -21,4 +21,5 @@ target_link_libraries (
   blit
   video
   grbase
+  scroll
 )

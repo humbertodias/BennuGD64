@@ -55,6 +55,9 @@ endif ()
 if (NINTENDO_WII OR PLATFORM_WII)
   target_sources (key PRIVATE libkey_wii.c)
 endif ()
+if (NINTENDO_SWITCH)
+  target_sources (key PRIVATE libkey_switch.c)
+endif ()
 
 target_link_libraries (
   key

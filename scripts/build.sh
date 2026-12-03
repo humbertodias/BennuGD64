@@ -1058,6 +1058,7 @@ if [[ "${PLATFORM}" == "switch" ]]; then
       mkdir -p "${ROMFS}" "${STAGE}"
       cp /src/platforms/web/demo/*.dcb "${ROMFS}/"
       cp /src/platforms/web/demo/hello.dcb "${ROMFS}/main.dcb"
+      cp /src/platforms/switch/key2joy.cfg "${ROMFS}/key2joy.cfg"
       NACP="${NX_BUILD}/bennugd64.nacp"
       NRO="${STAGE}/bennugd64.nro"
       nacptool --create "BennuGD64" "BennuGD64" "${BENNUGD_VERSION}" "${NACP}"
@@ -1068,8 +1069,10 @@ if [[ "${PLATFORM}" == "switch" ]]; then
       "${ELF2NRO[@]}"
       cmake --install "${NX_BUILD}" --prefix "${STAGE}"
       cp "${ELF}" "${STAGE}/bgdi.elf"
+      cp "${ROMFS}/key2joy.cfg" "${STAGE}/key2joy.cfg"
       test -s "${STAGE}/bennugd64.nro"
       test -s "${STAGE}/bgdi.elf"
+      test -s "${STAGE}/key2joy.cfg"
     '
   exit 0
 fi

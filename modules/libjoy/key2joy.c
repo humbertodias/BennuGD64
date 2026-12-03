@@ -400,6 +400,12 @@ static const char * const * paths_for( const char * platform )
         "key2joy.cfg",
         NULL
     };
+    static const char * sw[] = {
+        "sdmc:/switch/bennugd64/key2joy.cfg",
+        "romfs:/key2joy.cfg",
+        "key2joy.cfg",
+        NULL
+    };
     static const char * none[] = { NULL };
 
     if ( name_eq( platform, "ps4" ) ) return ps4;
@@ -413,6 +419,7 @@ static const char * const * paths_for( const char * platform )
     if ( name_eq( platform, "zeebo" ) ) return zeebo;
     if ( name_eq( platform, "ios" ) ) return ios;
     if ( name_eq( platform, "tvos" ) ) return tvos;
+    if ( name_eq( platform, "switch" ) ) return sw;
     return none;
 }
 

@@ -339,7 +339,7 @@ Needs Docker. `docker/Dockerfile.switch` is a toolchain image (`devkitpro/devkit
 bash scripts/build.sh switch
 ```
 
-That configures native `bgdc` (`switch-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with libnx (`switch-aarch64`), and runs `nacptool` / `elf2nro` to produce `dist/switch-aarch64-static/bennugd64.nro`. The NRO RomFS ships `hello.dcb` as `main.dcb`. Copy the `.nro` to `sdmc:/switch/` on a homebrew Switch, or send it with `nxlink`. Extra files can go next to the NRO or under `sdmc:/switch/bennugd64`.
+That configures native `bgdc` (`switch-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with libnx (`switch-aarch64`), and runs `nacptool` / `elf2nro` to produce `dist/switch-aarch64-static/bennugd64.nro`. The NRO RomFS ships `hello.dcb` as `main.dcb`. Copy the `.nro` to `sdmc:/switch/` on a homebrew Switch, or send it with `nxlink`. A `main.dcb` in `sdmc:/switch/bennugd64/` (the Ryujinx SD card included) is loaded instead of the RomFS game; other files in that folder are searched first. Delete that `main.dcb` to run the bundled demo again.
 
 SDL3 comes from the [devkitPro SDL `switch-sdl-3.4`](https://github.com/devkitPro/SDL/tree/switch-sdl-3.4) branch (homebrew video/audio). Modules are linked into `bgdi.elf`.
 

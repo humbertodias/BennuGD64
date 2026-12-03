@@ -44,7 +44,7 @@ The archive also contains `libmain.so` and `libSDL3.so` for integration and diag
   *-switch-aarch64-*)
     platform="Nintendo Switch"
     install='Copy `bennugd64.nro` to `sdmc:/switch/bennugd64/` or send it with `nxlink`.'
-    data='Place `main.dcb` and game assets beside the NRO.'
+    data='A `main.dcb` in `sdmc:/switch/bennugd64/` replaces the RomFS game. Put the game assets in that folder too. Delete it to run the bundled demo. `key2joy.cfg` ships in the NRO; the same folder overrides it.'
     ;;
   *-dreamcast-sh4-*)
     platform="Sega Dreamcast"

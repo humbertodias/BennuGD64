@@ -78,6 +78,9 @@
 #ifdef TARGET_ZEEBO
 #include "libkey_zeebo.h"
 #endif
+#ifdef TARGET_SWITCH
+#include "libkey_switch.h"
+#endif
 #ifdef TARGET_LIBRETRO
 extern const bool * libsdlhandler_libretro_keystate( void );
 #endif
@@ -513,6 +516,9 @@ static void process_key_events()
 #ifdef TARGET_ZEEBO
     libkey_zeebo_after_events();
 #endif
+#ifdef TARGET_SWITCH
+    libkey_switch_after_events();
+#endif
 }
 
 /* ---------------------------------------------------------------------- */
@@ -576,6 +582,9 @@ void __bgdexport( libkey, module_initialize )()
     /* No OSK. DualShock is polled in libkey_ps2_after_events. */
 #elif defined(TARGET_EMSCRIPTEN)
     libkey_emscripten_after_init( window );
+#elif defined(TARGET_SWITCH)
+    libkey_switch_after_init( window );
+    if ( window ) SDL_StartTextInput( window );
 #else
     if ( window ) SDL_StartTextInput( window );
 #endif

@@ -44,7 +44,7 @@ The archive also contains `libmain.so` and `libSDL3.so` for integration and diag
   *-switch-aarch64-*)
     platform="Nintendo Switch"
     install='Copy `bennugd64.nro` to `sdmc:/switch/bennugd64/` or send it with `nxlink`.'
-    data='A `main.dcb` in `sdmc:/switch/bennugd64/` replaces the RomFS game. Put the game assets in that folder too. Delete it to run the bundled demo. `key2joy.cfg` ships in the NRO; the same folder overrides it.'
+    data='A `main.dcb` in `sdmc:/switch/bennugd64/` replaces the RomFS game. Put the game assets in that folder too. Delete it to run the bundled demo. `key2joy.cfg` ships in the NRO; the same folder overrides it. To ship the game inside the NRO instead, run `python3 repack.py bennugd64.nro -o game.nro --title "Game" --dcb game.dcb images sounds`, or `--root` for a folder that already contains `main.dcb`. `key2joy.cfg` stays unless that tree includes one.'
     ;;
   *-dreamcast-sh4-*)
     platform="Sega Dreamcast"

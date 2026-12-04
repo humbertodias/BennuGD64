@@ -493,7 +493,7 @@ jobs:
           - **web-wasm32-static** — browser interpreter (`index.html`, `bgdi.js`, `bgdi.wasm`, `bgdi.data`) plus Web IDE (`ide/`, `bgdc.wasm`, `samples/`); serve the folder over HTTP
           - **wasi-wasm32-static** — WASI compiler (`bgdc.wasm`); run with `wasmtime --dir=. ./bgdc.wasm -- -o out.dcb in.prg`
           - **android-arm64-static** — debug APK (`bennugd64.apk`) plus `libmain.so` / `libSDL3.so`; install the APK (arm64-v8a, API 28+)
-          - **switch-aarch64-static** — homebrew NRO (`bennugd64.nro`); copy to `sdmc:/switch/` or send with `nxlink`
+          - **switch-aarch64-static** — homebrew NRO (`bennugd64.nro`) and `repack.py`; copy the NRO to `sdmc:/switch/` or send with `nxlink`
           - **dreamcast-sh4-static** — homebrew CDI (`bennugd64.cdi`); burn or emulate, or send `bgdi.elf` with `dc-tool`
           - **psp-mips-static** — homebrew PBP (`EBOOT.PBP`); copy the folder to `ms0:/PSP/GAME/bennugd64/`
           - **vita-arm-static** — homebrew VPK (`bennugd64.vpk`); install on a jailbroken Vita, extra data in `ux0:/data/bennugd64/`

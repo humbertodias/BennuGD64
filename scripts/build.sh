@@ -1070,9 +1070,11 @@ if [[ "${PLATFORM}" == "switch" ]]; then
       cmake --install "${NX_BUILD}" --prefix "${STAGE}"
       cp "${ELF}" "${STAGE}/bgdi.elf"
       cp "${ROMFS}/key2joy.cfg" "${STAGE}/key2joy.cfg"
+      cp /src/scripts/switch/repack.py "${STAGE}/repack.py"
       test -s "${STAGE}/bennugd64.nro"
       test -s "${STAGE}/bgdi.elf"
       test -s "${STAGE}/key2joy.cfg"
+      test -s "${STAGE}/repack.py"
     '
   exit 0
 fi

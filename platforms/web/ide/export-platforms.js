@@ -222,7 +222,9 @@ export const PLATFORMS = [
     steps: [
       'Copy switch/bennugd64/ from this ZIP to sdmc:/switch/bennugd64/, next to the NRO.',
       'Assets in that folder are on the search path.',
-      'The bundled NRO still starts romfs:/main.dcb. Booting this main.dcb needs an NRO built without a RomFS DCB, or a launch argument that names the SD file.'
+      'The bundled NRO still starts romfs:/main.dcb. Booting this main.dcb needs an NRO built without a RomFS DCB, or a launch argument that names the SD file.',
+      'Or pack that same folder into the NRO: python3 repack.py bennugd64.nro -o game.nro --title "Game" --root switch/bennugd64',
+      'Copy game.nro to sdmc:/switch/, or send it with nxlink. A main.dcb already in sdmc:/switch/bennugd64/ is loaded instead of the game inside the NRO.'
     ],
     contains: 'main.dcb and assets under switch/bennugd64/.'
   },

@@ -1,0 +1,7 @@
+[
+  {
+    "artifact": "windows-x86_64",
+    "timeout": 150,
+    "shared": true
+  }
+]

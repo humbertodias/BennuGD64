@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 Android (NDK)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.android",
-    "context": "../../docker",
+    "dockerfile": "../../ports/android/Dockerfile",
+    "context": "../../ports",
     "options": ["--platform=linux/amd64"],
     "args": {
       "ANDROID_NDK_VERSION": "27.0.12077973",

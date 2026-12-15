@@ -12,7 +12,7 @@
 
 extern int main( int argc, char * argv[] );
 
-/* Class exported by platforms/zeebo/bgdi.brx. */
+/* Class exported by ports/zeebo/assets/bgdi.brx. */
 #define ZEEBO_APPLET_CLSID 0x0100B6D1u
 #define ZEEBO_SUCCESS 0
 #define ZEEBO_ECLASSNOTSUPPORT 20

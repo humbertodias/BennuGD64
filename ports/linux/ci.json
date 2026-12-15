@@ -1,0 +1,9 @@
+[
+  {
+    "artifact": "linux-x86_64",
+    "timeout": 150,
+    "docker_target": "linux",
+    "shared": true,
+    "dist": "linux"
+  }
+]

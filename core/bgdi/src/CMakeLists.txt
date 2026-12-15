@@ -245,10 +245,10 @@ if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
     set (BENNUGD_BUNDLE_SUPPORTED_PLATFORM "AppleTVOS")
   endif ()
   if (CMAKE_GENERATOR STREQUAL "Xcode")
-    set (_tvos_plist "${CMAKE_SOURCE_DIR}/platforms/tvos/Info.plist")
+    set (_tvos_plist "${CMAKE_SOURCE_DIR}/ports/tvos/assets/Info.plist")
   else ()
     configure_file (
-      "${CMAKE_SOURCE_DIR}/platforms/tvos/Info.plist.in"
+      "${CMAKE_SOURCE_DIR}/ports/tvos/assets/Info.plist.in"
       "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
       @ONLY
     )
@@ -274,10 +274,10 @@ if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
   # fails on this brandassets set; Simulator does not need Assets.car.
   if (CMAKE_GENERATOR STREQUAL "Xcode" AND NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
     target_sources (bgdi PRIVATE
-      ${CMAKE_SOURCE_DIR}/platforms/tvos/Assets.xcassets
+      ${CMAKE_SOURCE_DIR}/ports/tvos/assets/Assets.xcassets
     )
     set_source_files_properties (
-      ${CMAKE_SOURCE_DIR}/platforms/tvos/Assets.xcassets
+      ${CMAKE_SOURCE_DIR}/ports/tvos/assets/Assets.xcassets
       PROPERTIES MACOSX_PACKAGE_LOCATION Resources
     )
     set_target_properties (bgdi PROPERTIES
@@ -299,14 +299,14 @@ if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
   add_custom_command (TARGET bgdi POST_BUILD
     COMMAND chmod +x "$<TARGET_FILE:bgdi>"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-      "${CMAKE_SOURCE_DIR}/platforms/tvos/contents"
+      "${CMAKE_SOURCE_DIR}/ports/tvos/assets/contents"
       "$<TARGET_BUNDLE_DIR:bgdi>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      "${CMAKE_SOURCE_DIR}/platforms/tvos/key2joy.cfg"
+      "${CMAKE_SOURCE_DIR}/ports/tvos/assets/key2joy.cfg"
       "$<TARGET_BUNDLE_DIR:bgdi>/key2joy.cfg"
     COMMAND ${CMAKE_COMMAND} -E remove -f
       "$<TARGET_BUNDLE_DIR:bgdi>/.gitkeep"
-    COMMENT "Copy platforms/tvos/contents into bgdi.app"
+    COMMENT "Copy ports/tvos/assets/contents into bgdi.app"
   )
 endif ()
 
@@ -325,10 +325,10 @@ if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set (BENNUGD_BUNDLE_SUPPORTED_PLATFORM "iPhoneOS")
   endif ()
   if (CMAKE_GENERATOR STREQUAL "Xcode")
-    set (_ios_plist "${CMAKE_SOURCE_DIR}/platforms/ios/Info.plist")
+    set (_ios_plist "${CMAKE_SOURCE_DIR}/ports/ios/assets/Info.plist")
   else ()
     configure_file (
-      "${CMAKE_SOURCE_DIR}/platforms/ios/Info.plist.in"
+      "${CMAKE_SOURCE_DIR}/ports/ios/assets/Info.plist.in"
       "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
       @ONLY
     )
@@ -354,10 +354,10 @@ if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
   # (ibtoold → CoreSimulator). Simulator does not need Assets.car.
   if (CMAKE_GENERATOR STREQUAL "Xcode" AND NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
     target_sources (bgdi PRIVATE
-      ${CMAKE_SOURCE_DIR}/platforms/ios/Assets.xcassets
+      ${CMAKE_SOURCE_DIR}/ports/ios/assets/Assets.xcassets
     )
     set_source_files_properties (
-      ${CMAKE_SOURCE_DIR}/platforms/ios/Assets.xcassets
+      ${CMAKE_SOURCE_DIR}/ports/ios/assets/Assets.xcassets
       PROPERTIES MACOSX_PACKAGE_LOCATION Resources
     )
     set_target_properties (bgdi PROPERTIES
@@ -379,14 +379,14 @@ if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
   add_custom_command (TARGET bgdi POST_BUILD
     COMMAND chmod +x "$<TARGET_FILE:bgdi>"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-      "${CMAKE_SOURCE_DIR}/platforms/ios/contents"
+      "${CMAKE_SOURCE_DIR}/ports/ios/assets/contents"
       "$<TARGET_BUNDLE_DIR:bgdi>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      "${CMAKE_SOURCE_DIR}/platforms/ios/key2joy.cfg"
+      "${CMAKE_SOURCE_DIR}/ports/ios/assets/key2joy.cfg"
       "$<TARGET_BUNDLE_DIR:bgdi>/key2joy.cfg"
     COMMAND ${CMAKE_COMMAND} -E remove -f
       "$<TARGET_BUNDLE_DIR:bgdi>/.gitkeep"
-    COMMENT "Copy platforms/ios/contents into bgdi.app"
+    COMMENT "Copy ports/ios/assets/contents into bgdi.app"
   )
 endif ()
 
@@ -564,6 +564,6 @@ if (EMSCRIPTEN)
   bennugd_emscripten_link (bgdi)
 endif ()
 if (BENNUGD_PS5_NATIVE_TITLE AND (PLATFORM_PS5 OR PS5))
-  include ("${CMAKE_CURRENT_SOURCE_DIR}/../../../cmake/PS5NativeTitle.cmake")
+  include ("${CMAKE_CURRENT_SOURCE_DIR}/../../../ports/ps5/cmake/native-title.cmake")
 endif ()
 endif ()

@@ -1,0 +1,6 @@
+[
+  {
+    "artifact": "android-arm64",
+    "timeout": 150
+  }
+]

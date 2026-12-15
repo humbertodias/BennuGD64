@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 PS4 (OpenOrbis)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.ps4",
-    "context": "../../docker",
+    "dockerfile": "../../ports/ps4/Dockerfile",
+    "context": "../../ports",
     "options": ["--platform=linux/amd64"],
     "args": {
       "OO_PS4_TOOLCHAIN_VERSION": "v0.5.4",

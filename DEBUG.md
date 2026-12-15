@@ -32,7 +32,7 @@ bgdi game.dcb
 After a local CMake static build:
 
 ```shell
-build-static/core/bgdc/src/bgdc -g -o debug.dcb platforms/web/demo/debug.prg
+build-static/core/bgdc/src/bgdc -g -o debug.dcb ports/shared/assets/demos/debug.prg
 build-static/core/bgdi/src/bgdi debug.dcb
 ```
 

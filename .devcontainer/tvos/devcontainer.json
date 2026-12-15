@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 tvOS (osxcross)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.tvos",
-    "context": "../.."
+    "dockerfile": "../../ports/tvos/Dockerfile",
+    "context": "../../ports"
   },
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",

@@ -56,37 +56,20 @@ retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\ga
 
 ## Build
 
-Only Docker is required. See [BUILDING.md](BUILDING.md).
+The Make targets use Docker toolchain images. See [BUILDING.md](BUILDING.md).
 
 <details>
 <summary>Platforms</summary>
 
-```shell
-bash scripts/build.sh android
-bash scripts/build.sh dreamcast
-bash scripts/build.sh ios
-bash scripts/build.sh linux
-bash scripts/build.sh macos
-bash scripts/build.sh macos arm64
-bash scripts/build.sh pandora
-bash scripts/build.sh zeebo
-bash scripts/build.sh ps2
-bash scripts/build.sh ps3
-bash scripts/build.sh ps4
-bash scripts/build.sh ps5
-bash scripts/build.sh psp
-bash scripts/build.sh switch
-bash scripts/build.sh tvos
-bash scripts/build.sh vita
-bash scripts/build.sh xbox
-bash scripts/build.sh xbox360
-bash scripts/build.sh wasm
-bash scripts/build.sh wii
-bash scripts/build.sh windows
-bash scripts/build.sh zeebo
+```bash
+make ports
+make switch
+make -C ports/wasm
+make macos VARIANT=arm64
+make windows LINKAGE=shared
 ```
 
-Add `libretro` after the platform to build the RetroArch core.
+Set `LINKAGE=libretro` to build the RetroArch core.
 
 </details>
 

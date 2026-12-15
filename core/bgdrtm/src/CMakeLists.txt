@@ -39,10 +39,10 @@ endif ()
 
 if (PLATFORM_ZEEBO OR ZEEBO)
   target_sources (bgdrtm PRIVATE
-    "${CMAKE_SOURCE_DIR}/platforms/zeebo/zeebo_dirent.c"
-    "${CMAKE_SOURCE_DIR}/platforms/zeebo/zeebo_posix.c"
-    "${CMAKE_SOURCE_DIR}/platforms/zeebo/zeebo_file.c"
-    "${CMAKE_SOURCE_DIR}/platforms/zeebo/zeebo_time.c"
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_dirent.c"
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_posix.c"
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_file.c"
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_time.c"
   )
 endif ()
 
@@ -91,7 +91,7 @@ endif ()
 
 if (PLATFORM_XBOX OR XBOX)
   target_sources (bgdrtm PRIVATE
-    "${CMAKE_SOURCE_DIR}/platforms/xbox/xbox_compat.c"
+    "${CMAKE_SOURCE_DIR}/ports/xbox/src/xbox_compat.c"
   )
 endif ()
 

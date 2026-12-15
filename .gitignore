@@ -25,6 +25,7 @@ CMakeUserPresets.json
 Makefile
 !**/Makefile.am
 !**/Makefile.in
+!/ports/*/Makefile
 
 # Object files and libraries
 *.o
@@ -53,8 +54,17 @@ Makefile
 
 .DS_Store
 
-# Generated demo bytecode for the wasm spike
-/platforms/web/demo/*.dcb
+# Keep bundled demo bytecode while ignoring newly generated demos.
+/ports/shared/assets/demos/*.dcb
+!/ports/shared/assets/demos/fire.dcb
+!/ports/shared/assets/demos/firework.dcb
+!/ports/shared/assets/demos/hanoi.dcb
+!/ports/shared/assets/demos/hello.dcb
+!/ports/shared/assets/demos/joystick.dcb
+!/ports/shared/assets/demos/keyboard.dcb
+!/ports/shared/assets/demos/rain.dcb
+!/ports/shared/assets/demos/starfield.dcb
+!/ports/shared/assets/demos/wpad.dcb
 
 # Doxygen (doc/generate.sh)
 /doc/.doxygen-extra
@@ -72,8 +82,8 @@ local.properties
 *.ap_
 *.aab
 *.dex
-/platforms/android/build/
-/platforms/android/app/build/
+/ports/android/packaging/gradle/build/
+/ports/android/packaging/gradle/app/build/
 
 # Nintendo Switch homebrew
 *.nro
@@ -92,7 +102,7 @@ local.properties
 *.dol
 
 # Apple tvOS demo bytecode copied into the bundle
-/platforms/tvos/contents/*.dcb
+/ports/tvos/assets/contents/*.dcb
 # Apple iOS demo bytecode copied into the bundle
-/platforms/ios/contents/*.dcb
-docker/__pycache__/
+/ports/ios/assets/contents/*.dcb
+/ports/**/__pycache__/

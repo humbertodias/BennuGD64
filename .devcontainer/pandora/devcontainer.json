@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 OpenPandora (Ångström)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.pandora",
-    "context": "../../docker",
+    "dockerfile": "../../ports/pandora/Dockerfile",
+    "context": "../../ports",
     "options": ["--platform=linux/amd64"]
   },
   "runArgs": ["--platform=linux/amd64"],

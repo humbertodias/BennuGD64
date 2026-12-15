@@ -10,10 +10,15 @@ PREFIX_STATIC ?= dist/linux-static
 PREFIX_SHARED ?= dist/linux-shared
 endif
 
-.PHONY: all static shared wasm wasi docker-linux docker-linux-shared \
+# A Docker port can be built here or from its own directory.
+PORT ?= linux
+PORTS := $(sort $(patsubst ports/%/Dockerfile,%,$(wildcard ports/*/Dockerfile)))
+BUILD_PORT = $(if $(filter $@,$(PORTS)),$@,$(PORT))
+
+.PHONY: all static shared wasi docker-linux docker-linux-shared \
 	docker-windows docker-windows-shared docker-android docker-switch \
 	docker-dreamcast docker-psp docker-ps2 docker-ps3 docker-pandora \
-	wasi/run wasm/server install/wasmtime clean format
+	wasi/run wasm/server install/wasmtime clean format ports build image shell port-matrix $(PORTS)
 
 all: static
 
@@ -29,8 +34,15 @@ shared:
 	cmake --install build-shared --prefix $(PREFIX_SHARED)
 	ctest --preset shared --output-on-failure
 
-wasm:
-	bash scripts/build.sh wasm
+ports:
+	@printf '%s\n' $(PORTS)
+
+build image shell $(PORTS):
+	@test -f "ports/$(BUILD_PORT)/Dockerfile" || { printf '%s\n' 'Unknown port: $(BUILD_PORT)' >&2; exit 1; }
+	+$(MAKE) --no-print-directory -C "ports/$(BUILD_PORT)" $(if $(filter $@,$(PORTS)),build,$@)
+
+port-matrix:
+	@python3 ports/shared/scripts/ci-matrix.py
 
 wasi:
 	cmake --preset wasi
@@ -38,41 +50,15 @@ wasi:
 	cmake --install build-wasi --prefix dist/wasi-wasm32-static
 	ctest --preset wasi --output-on-failure
 
-docker-linux:
-	bash scripts/build.sh linux
+docker-linux-shared docker-windows-shared:
+	+$(MAKE) --no-print-directory $(@:docker-%-shared=%) LINKAGE=shared
 
-docker-linux-shared:
-	bash scripts/build.sh linux shared
-
-docker-windows:
-	bash scripts/build.sh windows
-
-docker-windows-shared:
-	bash scripts/build.sh windows shared
-
-docker-android:
-	bash scripts/build.sh android
-
-docker-switch:
-	bash scripts/build.sh switch
-
-docker-dreamcast:
-	bash scripts/build.sh dreamcast
-
-docker-psp:
-	bash scripts/build.sh psp
-
-docker-ps2:
-	bash scripts/build.sh ps2
-
-docker-ps3:
-	bash scripts/build.sh ps3
-
-docker-pandora:
-	bash scripts/build.sh pandora
+docker-linux docker-windows docker-android docker-switch docker-dreamcast \
+docker-psp docker-ps2 docker-ps3 docker-pandora:
+	+$(MAKE) --no-print-directory $(@:docker-%=%)
 
 wasi/run:
-	wasmtime --dir=. dist/wasi-wasm32-static/bgdc.wasm -- -o platforms/web/demo/hello.dcb platforms/web/demo/hello.prg
+	wasmtime --dir=. dist/wasi-wasm32-static/bgdc.wasm -- -o ports/shared/assets/demos/hello.dcb ports/shared/assets/demos/hello.prg
 
 install/wasmtime:
 	curl https://wasmtime.dev/install.sh -sSf | bash

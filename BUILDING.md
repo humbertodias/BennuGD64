@@ -5,68 +5,54 @@
 | Path | Role |
 |------|------|
 | `core/`, `modules/`, `3rdparty/` | Engine sources |
-| `platforms/<target>/` | Packaging assets (Info.plist, Android project, web shell, SYSTEM.CNF, …) |
-| `cmake/platforms/` | Per-target CMake options |
-| `cmake/toolchains/` | Cross toolchains (osxcross, vitasdk, …) |
-| `docker/` | Toolchain images |
-| `scripts/` | `build.sh`, installers, and per-target helpers (`apple/`, `macos/`, `vita/`, `wii/`) |
+| `ports/<port>/` | Port Makefile, toolchain image, and CI variants (`ci.json`) |
+| `ports/<port>/cmake/` | Platform options and cross toolchain files |
+| `ports/<port>/scripts/` | Build and packaging recipes |
+| `ports/<port>/assets/`, `packaging/`, `src/` | Port-specific assets, packaging projects, and compatibility sources |
+| `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
+| `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
+| `scripts/build.sh` | Build dispatcher used by the port Makefiles |
 
 ## Docker (Linux, Windows, web, Android, Switch, Dreamcast, PSP, Vita, tvOS, iOS, PS2, PS3, PS4, Pandora, Zeebo, Wii, and macOS)
 
-No local compiler, CMake, MinGW, Emscripten, Android SDK, devkitPro, KallistiOS, pspdev, vitasdk, ps2dev, ps3dev, OpenOrbis, Ångström toolchain, Zeebo GCC, or osxcross. Only [Docker](https://www.docker.com/get-started/).
+The port Makefiles use GNU Make, Bash, and [Docker](https://www.docker.com/get-started/). The toolchain runs inside the container.
 
 ```shell
-bash scripts/build.sh linux
-bash scripts/build.sh linux shared
-bash scripts/build.sh linux libretro
-bash scripts/build.sh wasm
-bash scripts/build.sh android
-bash scripts/build.sh switch
-bash scripts/build.sh dreamcast
-bash scripts/build.sh psp
-bash scripts/build.sh vita
-bash scripts/build.sh tvos
-bash scripts/build.sh tvos simulator
-bash scripts/build.sh ios
-bash scripts/build.sh ios simulator
-bash scripts/build.sh ps2
-bash scripts/build.sh ps3
-bash scripts/build.sh ps4
-bash scripts/build.sh pandora
-bash scripts/build.sh zeebo
-bash scripts/build.sh wii
-bash scripts/build.sh macos
-bash scripts/build.sh macos arm64
-bash scripts/build.sh macos arm64 shared
-bash scripts/build.sh macos arm64 libretro
-bash scripts/build.sh windows
-bash scripts/build.sh windows shared
-bash scripts/build.sh windows libretro
+make ports
+make switch
+make -C ports/switch
+make build PORT=windows LINKAGE=shared
+make macos VARIANT=arm64 LINKAGE=libretro
+make ios VARIANT=simulator
+make image PORT=android
+make shell PORT=android
 ```
+
+The commands below also work through `bash scripts/build.sh <port> [variant] [linkage]`.
 
 | Command | Image | Output |
 |---------|-------|--------|
-| `linux` / `linux shared` / `linux libretro` | `docker/Dockerfile.linux` (`--target linux`) | `dist/linux-{static,shared,libretro}/` |
-| `wasm` / `wasm libretro` | `docker/Dockerfile.wasm` | `dist/web-wasm32-static/` or `dist/web-wasm32-libretro/` |
-| `android` / `android libretro` | `docker/Dockerfile.android` | `dist/android-arm64-static/` (`bennugd64.apk`) or `dist/android-arm64-libretro/` |
-| `switch` / `switch libretro` | `docker/Dockerfile.switch` | `dist/switch-aarch64-static/` (`bennugd64.nro`) or `dist/switch-aarch64-libretro/` |
-| `dreamcast` | `docker/Dockerfile.dreamcast` | `dist/dreamcast-sh4-static/` (`bennugd64.cdi`) |
-| `psp` | `docker/Dockerfile.psp` | `dist/psp-mips-static/` (`EBOOT.PBP`) |
-| `vita` | `docker/Dockerfile.vita` | `dist/vita-arm-static/` (`bennugd64.vpk`) |
-| `tvos` / `tvos device` | `docker/Dockerfile.tvos` | `dist/tvos-arm64-static/` (`bgdi.app`, unsigned **device**, osxcross) |
-| `tvos simulator` | `docker/Dockerfile.tvos` | `dist/tvos-simulator-arm64-static/` (`bgdi.app` for Simulator, osxcross; Xcode on a Mac still works) |
-| `ios` / `ios device` | `docker/Dockerfile.ios` | `dist/ios-arm64-static/` (`bgdi.app`, unsigned **device**, osxcross) |
-| `ios simulator` | `docker/Dockerfile.ios` | `dist/ios-simulator-arm64-static/` (`bgdi.app` for Simulator, osxcross; Xcode on a Mac still works) |
-| `ps2` | `docker/Dockerfile.ps2` | `dist/ps2-mips-static/` (`bgdi.elf`, `bennugd64.iso`) |
-| `ps3` | `docker/Dockerfile.ps3` | `dist/ps3-ppu-static/` (`bennugd64.pkg`) |
-| `ps4` | `docker/Dockerfile.ps4` | `dist/ps4-x86_64-static/` (`bennugd64.pkg`) |
-| `ps5` | `docker/Dockerfile.ps5` | `dist/ps5-x86_64-static/` (`bennugd64-ps5-title.zip`) |
-| `pandora` | `docker/Dockerfile.pandora` | `dist/pandora-arm-static/` (`bennugd64.pnd`) |
-| `zeebo` | `docker/Dockerfile.zeebo` (`hldtux/zeebo-sdk`) | `dist/zeebo-arm-static/` (`bgdi.elf`) |
-| `wii` | `docker/Dockerfile.wii` | `dist/wii-powerpc-static/` (`apps/bennugd64/boot.dol`) |
-| `macos` / `macos shared` / `macos libretro` | `docker/Dockerfile.macos` | `dist/macos-x86_64-{static,shared,libretro}/` |
-| `macos arm64` / `macos arm64 shared` / `macos arm64 libretro` | `docker/Dockerfile.macos` | `dist/macos-arm64-{static,shared,libretro}/` |
-| `windows` / `windows shared` / `windows libretro` | `docker/Dockerfile.windows` | `dist/windows-x86_64-{static,shared,libretro}/` |
+| `linux` / `linux shared` / `linux libretro` | `ports/linux/Dockerfile` (`--target linux`) | `dist/linux-{static,shared,libretro}/` |
+| `wasm` / `wasm libretro` | `ports/wasm/Dockerfile` | `dist/web-wasm32-static/` or `dist/web-wasm32-libretro/` |
+| `android` / `android libretro` | `ports/android/Dockerfile` | `dist/android-arm64-static/` (`bennugd64.apk`) or `dist/android-arm64-libretro/` |
+| `switch` / `switch libretro` | `ports/switch/Dockerfile` | `dist/switch-aarch64-static/` (`bennugd64.nro`) or `dist/switch-aarch64-libretro/` |
+| `dreamcast` | `ports/dreamcast/Dockerfile` | `dist/dreamcast-sh4-static/` (`bennugd64.cdi`) |
+| `psp` | `ports/psp/Dockerfile` | `dist/psp-mips-static/` (`EBOOT.PBP`) |
+| `vita` | `ports/vita/Dockerfile` | `dist/vita-arm-static/` (`bennugd64.vpk`) |
+| `tvos` / `tvos device` | `ports/tvos/Dockerfile` | `dist/tvos-arm64-static/` (`bgdi.app`, unsigned **device**, osxcross) |
+| `tvos simulator` | `ports/tvos/Dockerfile` | `dist/tvos-simulator-arm64-static/` (`bgdi.app` for Simulator, osxcross; Xcode on a Mac still works) |
+| `ios` / `ios device` | `ports/ios/Dockerfile` | `dist/ios-arm64-static/` (`bgdi.app`, unsigned **device**, osxcross) |
+| `ios simulator` | `ports/ios/Dockerfile` | `dist/ios-simulator-arm64-static/` (`bgdi.app` for Simulator, osxcross; Xcode on a Mac still works) |
+| `ps2` | `ports/ps2/Dockerfile` | `dist/ps2-mips-static/` (`bgdi.elf`, `bennugd64.iso`) |
+| `ps3` | `ports/ps3/Dockerfile` | `dist/ps3-ppu-static/` (`bennugd64.pkg`) |
+| `ps4` | `ports/ps4/Dockerfile` | `dist/ps4-x86_64-static/` (`bennugd64.pkg`) |
+| `ps5` | `ports/ps5/Dockerfile` | `dist/ps5-x86_64-static/` (`bennugd64-ps5-title.zip`) |
+| `pandora` | `ports/pandora/Dockerfile` | `dist/pandora-arm-static/` (`bennugd64.pnd`) |
+| `zeebo` | `ports/zeebo/Dockerfile` (`hldtux/zeebo-sdk`) | `dist/zeebo-arm-static/` (`bgdi.elf`) |
+| `wii` | `ports/wii/Dockerfile` | `dist/wii-powerpc-static/` (`apps/bennugd64/boot.dol`) |
+| `macos` / `macos shared` / `macos libretro` | `ports/macos/Dockerfile` | `dist/macos-x86_64-{static,shared,libretro}/` |
+| `macos arm64` / `macos arm64 shared` / `macos arm64 libretro` | `ports/macos/Dockerfile` | `dist/macos-arm64-{static,shared,libretro}/` |
+| `windows` / `windows shared` / `windows libretro` | `ports/windows/Dockerfile` | `dist/windows-x86_64-{static,shared,libretro}/` |
 
 The images are toolchains only. `scripts/build.sh` builds the image, then `docker run` with the repo mounted and `cmake --preset` / `ctest --preset` (wasm: native `bgdc` + `emcmake` for `bgdi`; Android: native `bgdc` + NDK `libmain.so` + Gradle APK; Switch: native `bgdc` + libnx `bgdi.elf` + `elf2nro`; Dreamcast: native `bgdc` + KallistiOS `bgdi.elf` + `mkdcdisc`; PSP: native `bgdc` + pspdev `bgdi.elf` + `pack-pbp`; Vita: native `bgdc` + vitasdk `bgdi` + `vita-pack-vpk`; tvOS: native `bgdc` + osxcross `bgdi.app`; iOS: native `bgdc` + osxcross `bgdi.app`; PS2: native `bgdc` + ps2dev `bgdi.elf`; PS3: native `bgdc` + PSL1GHT `bgdi.elf` + `make_self_npdrm` / `pkg.py`; PS4: native `bgdc` + OpenOrbis `bgdi.elf` + `create-fself` / `PkgTool`; PS5: native `bgdc` + ps5-payload-sdk `bgdi.elf` + title folder zip; Pandora: native `bgdc` + Ångström `bgdi` + `mksquashfs`; Zeebo: native `bgdc` + arm-none-eabi `bgdi.elf` + `elf2mod`; Wii: native `bgdc` + libogc `bgdi.elf` + `elf2dol`). GitHub Actions uses the same Dockerfiles (`docker/build-push-action` + the same wrapper). Wasm native `bgdc` is `COMPILER_ONLY`.
 
@@ -91,7 +77,7 @@ bash scripts/build.sh windows libretro
 retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\game\main.dcb
 ```
 
-Intel Mac: `dist/macos-x86_64-libretro/bennugd_libretro.dylib`. Optional: copy `platforms/libretro/bennugd_libretro.info` next to the core if you install it into RetroArch’s `cores/` folder.
+Intel Mac: `dist/macos-x86_64-libretro/bennugd_libretro.dylib`. Optional: copy `ports/libretro/src/bennugd_libretro.info` next to the core if you install it into RetroArch’s `cores/` folder.
 
 Android, iOS, and tvOS also produce a shared object/dylib. Consoles that cannot `dlopen` install a static `bennugd_libretro.a` for linking into a RetroArch build for that platform.
 
@@ -120,7 +106,7 @@ The first `macos` image build downloads a macOS SDK (Xcode license) and compiles
 
 Docker osxcross is the Linux → Mach-O path (`dist/macos-x86_64-*` or `dist/macos-arm64-*`). Shared macOS archives from the internet are quarantined; dyld then refuses `@rpath` dylibs. Run `./unquarantine.sh` from the extracted folder (it `xattr -cr`s the directory and execs `./bgdi`). On a copy that still fails: `codesign --force --sign - ./bgdi ./bgdc ./*.dylib ./modules/*.dylib`.
 
-Pinned dependency versions live in `versions.env`. Native Linux packages are listed in `docker/Dockerfile.linux`.
+Pinned dependency versions live in `versions.env`. Native Linux packages are listed in `ports/linux/Dockerfile`.
 
 With a local toolchain, `cmake --preset static` (or `make static`) configures, builds, installs, and runs CTest. On Darwin, `make` installs to `dist/macos-arm64-*`.
 
@@ -205,7 +191,7 @@ Binaries (static preset):
 | bgdc | `build-static/core/bgdc/src/bgdc` |
 | bgdi | `build-static/core/bgdi/src/bgdi` |
 
-CTest (`ctest --preset static`) checks the `bgdc`/`bgdi` banners and compiles `platforms/web/demo/hello.prg` to a `.dcb`. Shared presets skip the hello compile (modules live under `modules/` only after install). Windows cross-builds skip CTest (the `.exe` files cannot run on Linux).
+CTest (`ctest --preset static`) checks the `bgdc`/`bgdi` banners and compiles `ports/shared/assets/demos/hello.prg` to a `.dcb`. Shared presets skip the hello compile (modules live under `modules/` only after install). Windows cross-builds skip CTest (the `.exe` files cannot run on Linux).
 
 ## Version
 
@@ -276,7 +262,7 @@ The binary is `bgdc.wasm`. This build is compiler-only: zlib + bundled DES, no S
 Run it with [Wasmtime](https://wasmtime.dev/). `--dir=.` preopens the current directory so the module can read `.prg` files and write the `.dcb`. Paths must stay under a preopened directory (a host `/tmp` is not visible unless you also pass `--dir=/tmp`):
 
 ```shell
-wasmtime --dir=. ./dist/wasi-wasm32-static/bgdc.wasm -- -o platforms/web/demo/hello.dcb platforms/web/demo/hello.prg
+wasmtime --dir=. ./dist/wasi-wasm32-static/bgdc.wasm -- -o ports/shared/assets/demos/hello.dcb ports/shared/assets/demos/hello.prg
 ```
 
 You can also pass an existing toolchain without `BENNUGD_WASI`:
@@ -289,14 +275,14 @@ cmake -B build-wasi \
 
 ### Emscripten interpreter (`bgdi`)
 
-Needs Docker. `docker/Dockerfile.wasm` extends [`emscripten/emsdk`](https://hub.docker.com/r/emscripten/emsdk) with ninja (native `bgdc` is compiler-only; `emcmake` builds `bgdi`):
+Needs Docker. `ports/wasm/Dockerfile` extends [`emscripten/emsdk`](https://hub.docker.com/r/emscripten/emsdk) with ninja (native `bgdc` is compiler-only; `emcmake` builds `bgdi`):
 
 ```shell
 bash scripts/build.sh wasm
 python3 -m http.server 8080 --directory dist/web-wasm32-static
 ```
 
-Open `http://localhost:8080/`. Drop a `.dcb` plus assets (or a game folder) onto the page to run it. Every `platforms/web/demo/*.dcb` is preloaded and listed as a bundled demo. Asyncify lets `SDL_Delay` yield to the browser.
+Open `http://localhost:8080/`. Drop a `.dcb` plus assets (or a game folder) onto the page to run it. Every `ports/shared/assets/demos/*.dcb` is preloaded and listed as a bundled demo. Asyncify lets `SDL_Delay` yield to the browser.
 
 Pushes to `main` run CI, then `.github/workflows/pages.yml` publishes the `web-wasm32-static` artifact as the site root and Doxygen API docs under `/docs/` (see `doc/pages.yml`). In the repo set **Settings → Pages → Source** to **GitHub Actions**.
 
@@ -315,37 +301,37 @@ USE_DOCKER=1 bash doc/generate.sh
 
 ## Android
 
-Needs Docker. `docker/Dockerfile.android` is a toolchain image (JDK 17, Android SDK/NDK, CMake, Ninja, Gradle) built for **linux/amd64** (the NDK host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/android/Dockerfile` is a toolchain image (JDK 17, Android SDK/NDK, CMake, Ninja, Gradle) built for **linux/amd64** (the NDK host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 ```shell
 bash scripts/build.sh android
 ```
 
-That configures native `bgdc` (`android-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `libmain.so` with the NDK (`android-arm64`, API 28, arm64-v8a), copies SDL3 Java from FetchContent, and runs Gradle to produce `dist/android-arm64-static/bennugd64.apk`.
+That configures native `bgdc` (`android-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `libmain.so` with the NDK (`android-arm64`, API 28, arm64-v8a), copies SDL3 Java from FetchContent, and runs Gradle to produce `dist/android-arm64-static/bennugd64.apk`.
 
-Install the debug APK on an arm64 device or emulator (Android 9+). The APK ships `hello.dcb` as `assets/main.dcb`. On first launch it is copied to app-specific external storage (`/sdcard/Android/data/org.bennugd.player/files/main.dcb`) only if that file is missing. To ship your own game, replace `assets/main.dcb` (and any extra files) in a copy of `platforms/android/`, or drop `main.dcb` and assets into that `files/` directory after install:
+Install the debug APK on an arm64 device or emulator (Android 9+). The APK ships `hello.dcb` as `assets/main.dcb`. On first launch it is copied to app-specific external storage (`/sdcard/Android/data/org.bennugd.player/files/main.dcb`) only if that file is missing. To ship your own game, replace `assets/main.dcb` (and any extra files) in a copy of `ports/android/packaging/gradle/`, or drop `main.dcb` and assets into that `files/` directory after install:
 
 ```shell
-adb push platforms/web/demo/fire.dcb /sdcard/Android/data/org.bennugd.player/files/main.dcb
+adb push ports/shared/assets/demos/fire.dcb /sdcard/Android/data/org.bennugd.player/files/main.dcb
 ```
 
 SDL3 is a shared `libSDL3.so` because `SDLActivity` loads it next to `libmain.so`. Modules are linked into `libmain.so`.
 
 ## Nintendo Switch
 
-Needs Docker. `docker/Dockerfile.switch` is a toolchain image (`devkitpro/devkita64` plus host gcc, CMake, Ninja) built for **linux/amd64** (devkitA64 host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/switch/Dockerfile` is a toolchain image (`devkitpro/devkita64` plus host gcc, CMake, Ninja) built for **linux/amd64** (devkitA64 host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 ```shell
 bash scripts/build.sh switch
 ```
 
-That configures native `bgdc` (`switch-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with libnx (`switch-aarch64`), and runs `nacptool` / `elf2nro` to produce `dist/switch-aarch64-static/bennugd64.nro`. The NRO RomFS ships `hello.dcb` as `main.dcb`. Copy the `.nro` to `sdmc:/switch/` on a homebrew Switch, or send it with `nxlink`. A `main.dcb` in `sdmc:/switch/bennugd64/` (the Ryujinx SD card included) is loaded instead of the RomFS game; other files in that folder are searched first. Delete that `main.dcb` to run the bundled demo again. The NRO also ships `key2joy.cfg`. A copy in `sdmc:/switch/bennugd64/key2joy.cfg` replaces it. The release zip includes `repack.py` to replace that RomFS. Face names follow position: cross is B, circle is A, square is Y, triangle is X, Plus is Enter, Minus is Escape.
+That configures native `bgdc` (`switch-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with libnx (`switch-aarch64`), and runs `nacptool` / `elf2nro` to produce `dist/switch-aarch64-static/bennugd64.nro`. The NRO RomFS ships `hello.dcb` as `main.dcb`. Copy the `.nro` to `sdmc:/switch/` on a homebrew Switch, or send it with `nxlink`. A `main.dcb` in `sdmc:/switch/bennugd64/` (the Ryujinx SD card included) is loaded instead of the RomFS game; other files in that folder are searched first. Delete that `main.dcb` to run the bundled demo again. The NRO also ships `key2joy.cfg`. A copy in `sdmc:/switch/bennugd64/key2joy.cfg` replaces it. The release zip includes `repack.py` to replace that RomFS. Face names follow position: cross is B, circle is A, square is Y, triangle is X, Plus is Enter, Minus is Escape.
 
 SDL3 comes from the [devkitPro SDL `switch-sdl-3.4`](https://github.com/devkitPro/SDL/tree/switch-sdl-3.4) branch (homebrew video/audio). Modules are linked into `bgdi.elf`.
 
 ## Sega Dreamcast
 
-Needs Docker. `docker/Dockerfile.dreamcast` is a toolchain image built for **linux/amd64** (SH4 host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/dreamcast/Dockerfile` is a toolchain image built for **linux/amd64** (SH4 host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 The toolchain image is [`kallistios/dc-kos-toolchain`](https://hub.docker.com/r/kallistios/dc-kos-toolchain) (KallistiOS, `sh-elf` GCC 14, CMake, Ninja, `mkdcdisc`). `mkdcdisc` writes IP.BIN; the old `nold360/kallistios-sdk` Hub image is not used (Buildx cannot COPY layers from that 2021 image).
 
@@ -353,13 +339,13 @@ The toolchain image is [`kallistios/dc-kos-toolchain`](https://hub.docker.com/r/
 bash scripts/build.sh dreamcast
 ```
 
-That configures native `bgdc` (`dreamcast-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with KallistiOS (`dreamcast-sh4`), and runs `mkdcdisc` to produce `dist/dreamcast-sh4-static/bennugd64.cdi`. The ISO ships `hello.dcb` as `main.dcb` (loaded from `/cd/`). Burn or emulate the `.cdi`, or send `bgdi.elf` with `dc-tool`. Extra files can go on the ISO next to `main.dcb`.
+That configures native `bgdc` (`dreamcast-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with KallistiOS (`dreamcast-sh4`), and runs `mkdcdisc` to produce `dist/dreamcast-sh4-static/bennugd64.cdi`. The ISO ships `hello.dcb` as `main.dcb` (loaded from `/cd/`). Burn or emulate the `.cdi`, or send `bgdi.elf` with `dc-tool`. Extra files can go on the ISO next to `main.dcb`.
 
 SDL3 comes from the [GPF SDL `dreamcastSDL3`](https://github.com/GPF/SDL/tree/dreamcastSDL3) branch (KallistiOS video/audio). Modules are linked into `bgdi.elf`.
 
 ## PlayStation Portable
 
-Needs Docker. `docker/Dockerfile.psp` is a toolchain image built for **linux/amd64** (psp-gcc host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/psp/Dockerfile` is a toolchain image built for **linux/amd64** (psp-gcc host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 The toolchain image is [`pspdev/pspdev`](https://hub.docker.com/r/pspdev/pspdev) (`psp-gcc` GCC 15, pspsdk, CMake, packaged SDL3, `pack-pbp` / `mksfoex`). Host gcc and Ninja are installed for native `bgdc`.
 
@@ -367,7 +353,7 @@ The toolchain image is [`pspdev/pspdev`](https://hub.docker.com/r/pspdev/pspdev)
 bash scripts/build.sh psp
 ```
 
-That configures native `bgdc` (`psp-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with pspdev (`psp-mips`), and runs `pack-pbp` to produce `dist/psp-mips-static/EBOOT.PBP`. The game folder ships `hello.dcb` as `main.dcb`. Copy the folder to `ms0:/PSP/GAME/bennugd64/` on a homebrew PSP (or open `EBOOT.PBP` in PPSSPP). Put your game's `main.dcb` next to `EBOOT.PBP`.
+That configures native `bgdc` (`psp-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with pspdev (`psp-mips`), and runs `pack-pbp` to produce `dist/psp-mips-static/EBOOT.PBP`. The game folder ships `hello.dcb` as `main.dcb`. Copy the folder to `ms0:/PSP/GAME/bennugd64/` on a homebrew PSP (or open `EBOOT.PBP` in PPSSPP). Put your game's `main.dcb` next to `EBOOT.PBP`.
 
 For **Streets of Rage Remake**, copy the **entire** SoRR install folder (not just the DCB): `mod/`, `palettes/`, etc., plus `SorR.dat` or `main.dcb` beside `EBOOT.PBP`. In `mod/system.txt`, set the first line after the comments to `PSP` (not `PC`) so menus and controls match handheld ports. SoRR is a large game (~300 MB DCB); it may run in PPSSPP on a PC but can run out of memory on real PSP hardware.
 
@@ -375,18 +361,18 @@ SDL3 and SDL3_mixer come from the pspdev packages (Allegrex GU/audio). Modules a
 
 ## PlayStation Vita
 
-Needs Docker. `docker/Dockerfile.vita` is a toolchain image from [`vitasdk/vitasdk`](https://hub.docker.com/r/vitasdk/vitasdk) (Ubuntu 24.04, `arm-vita-eabi-gcc`, `vita-elf-create` / `vita-make-fself` / `vita-pack-vpk`). Host gcc and Ninja are installed for native `bgdc`. The image is linux/amd64 and linux/arm64.
+Needs Docker. `ports/vita/Dockerfile` is a toolchain image from [`vitasdk/vitasdk`](https://hub.docker.com/r/vitasdk/vitasdk) (Ubuntu 24.04, `arm-vita-eabi-gcc`, `vita-elf-create` / `vita-make-fself` / `vita-pack-vpk`). Host gcc and Ninja are installed for native `bgdc`. The image is linux/amd64 and linux/arm64.
 
 ```shell
 bash scripts/build.sh vita
 ```
 
-That configures native `bgdc` (`vita-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi` with vitasdk (`vita-arm`), and packs `dist/vita-arm-static/bennugd64.vpk` (title id `BGDV00001`). Install the VPK on a jailbroken Vita.
+That configures native `bgdc` (`vita-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi` with vitasdk (`vita-arm`), and packs `dist/vita-arm-static/bennugd64.vpk` (title id `BGDV00001`). Install the VPK on a jailbroken Vita.
 
 **Where `main.dcb` goes** (first match wins):
 
 1. `ux0:/data/bennugd64/main.dcb` — drop-in game (create the folder in VitaShell; name must be `main.dcb`)
-2. `app0:/main.dcb` — bundled in the VPK (`hello.dcb` from `platforms/web/demo/hello.prg`)
+2. `app0:/main.dcb` — bundled in the VPK (`hello.dcb` from `ports/shared/assets/demos/hello.prg`)
 3. `app0:/` cwd as `main.dcb`
 
 Other assets (FPG, WAV, palettes, …) also go in `ux0:/data/bennugd64/` or next to the DCB in the VPK. Compile with the matching `vita-host` `bgdc`, not a random desktop Bennu.
@@ -400,7 +386,7 @@ If none of those files exist, the screen lists the paths (same idea as the PS2 m
 Crashes write `ux0:/data/psp2core-*-eboot.bin.psp2dmp` (gzip ELF core). Copy it off the Vita and:
 
 ```shell
-python3 scripts/vita/parse-dmp.py ~/psp2core-….psp2dmp dist/vita-arm-static/bgdi.elf
+python3 ports/vita/scripts/parse-dmp.py ~/psp2core-….psp2dmp dist/vita-arm-static/bgdi.elf
 ```
 
 Use the unstripped `bgdi.elf` from the same build, not `eboot.bin`. For disassembly around PC: [vita-parse-core](https://github.com/xyzz/vita-parse-core) (`python2 main.py dump.psp2dmp bgdi.elf`) with `arm-vita-eabi-addr2line` on `PATH`.
@@ -415,7 +401,7 @@ Needs **Docker** (osxcross + an iPhoneOS.sdk retargeted at tvOS). The interprete
 bash scripts/build.sh tvos
 ```
 
-That configures Linux `bgdc` (`tvos-host`), compiles `platforms/web/demo/*.prg`, copies `hello.dcb` to `platforms/tvos/contents/main.dcb`, and builds `bgdi.app` (`tvos-arm64`) into `dist/tvos-arm64-static/`. Sign on a Mac before installing on an Apple TV (`codesign` / Xcode). **Do not install this `.app` in Simulator** — it is `appletvos`, so SpringBoard opens it and the process dies at once.
+That configures Linux `bgdc` (`tvos-host`), compiles `ports/shared/assets/demos/*.prg`, copies `hello.dcb` to `ports/tvos/assets/contents/main.dcb`, and builds `bgdi.app` (`tvos-arm64`) into `dist/tvos-arm64-static/`. Sign on a Mac before installing on an Apple TV (`codesign` / Xcode). **Do not install this `.app` in Simulator** — it is `appletvos`, so SpringBoard opens it and the process dies at once.
 
 For the tvOS Simulator:
 
@@ -433,7 +419,7 @@ bash sim-install.sh
 
 That runs `chmod +x`, `codesign --sign -`, and `xcrun simctl install booted` if a Simulator is already booted.
 
-**Where `main.dcb` goes:** files in `platforms/tvos/contents/` are copied to the `.app` root (flat bundle, same as PixTudio). `bgdi` looks for `main.dcb` in Documents (`SDL_GetPrefPath("bennugd64", "bgdi")`) first, then next to the executable via `SDL_GetBasePath()`. Put the **entire** game tree next to the DCB (not only `main.dcb`). Relative paths are resolved against that directory; absolute paths are unchanged. Compile with the matching `tvos-host` `bgdc`, not a random desktop Bennu.
+**Where `main.dcb` goes:** files in `ports/tvos/assets/contents/` are copied to the `.app` root (flat bundle, same as PixTudio). `bgdi` looks for `main.dcb` in Documents (`SDL_GetPrefPath("bennugd64", "bgdi")`) first, then next to the executable via `SDL_GetBasePath()`. Put the **entire** game tree next to the DCB (not only `main.dcb`). Relative paths are resolved against that directory; absolute paths are unchanged. Compile with the matching `tvos-host` `bgdc`, not a random desktop Bennu.
 
 Siri Remote / Game Controller: D-pad is arrows, click/A is Space, Play/Pause is Enter, Menu/B is Escape. Phantom SDL Escape is cleared so `hello.prg` does not exit immediately.
 
@@ -449,7 +435,7 @@ Needs **Docker** (osxcross + iPhoneOS.sdk). The interpreter is a flat unsigned `
 bash scripts/build.sh ios
 ```
 
-That configures Linux `bgdc` (`ios-host`), compiles `platforms/web/demo/*.prg`, copies `hello.dcb` to `platforms/ios/contents/main.dcb`, and builds `bgdi.app` (`ios-arm64`) into `dist/ios-arm64-static/`. Sign on a Mac before installing on a device (`codesign` / Xcode). **Do not install this `.app` in Simulator** — it is `iphoneos`.
+That configures Linux `bgdc` (`ios-host`), compiles `ports/shared/assets/demos/*.prg`, copies `hello.dcb` to `ports/ios/assets/contents/main.dcb`, and builds `bgdi.app` (`ios-arm64`) into `dist/ios-arm64-static/`. Sign on a Mac before installing on a device (`codesign` / Xcode). **Do not install this `.app` in Simulator** — it is `iphoneos`.
 
 For the iOS Simulator:
 
@@ -459,9 +445,9 @@ bash scripts/build.sh ios simulator
 
 That uses osxcross (`ios-simulator-arm64`) in the same Docker image and installs `dist/ios-simulator-arm64-static/bgdi.app`. On a Mac, `scripts/build.sh ios simulator` still uses the Xcode `ios-simulator` preset. Optional: `BENNUGD_BUNDLE_IDENTIFIER` (default `org.bennugd64.player`) and `BENNUGD_BUNDLE_NAME` (default `BennuGD64`).
 
-Same as tvOS: unzip on a Mac and run `bash sim-install.sh` from the extracted folder (or `bash scripts/apple/sim-install.sh /path/to/bgdi.app`). Do not install the **device** zip in Simulator.
+Same as tvOS: unzip on a Mac and run `bash sim-install.sh` from the extracted folder (or `bash ports/shared/scripts/apple/sim-install.sh /path/to/bgdi.app`). Do not install the **device** zip in Simulator.
 
-**Where `main.dcb` goes:** files in `platforms/ios/contents/` are copied to the `.app` root. `bgdi` looks for `main.dcb` in Documents (`SDL_GetPrefPath("bennugd64", "bgdi")`) first, then next to the executable via `SDL_GetBasePath()`. Put the **entire** game tree next to the DCB. Relative paths are resolved against that directory; absolute paths are unchanged. Finder file sharing is on (`UIFileSharingEnabled`), so you can drop a DCB plus its asset folders into the app's Documents folder. Compile with the matching `ios-host` `bgdc`, not a random desktop Bennu.
+**Where `main.dcb` goes:** files in `ports/ios/assets/contents/` are copied to the `.app` root. `bgdi` looks for `main.dcb` in Documents (`SDL_GetPrefPath("bennugd64", "bgdi")`) first, then next to the executable via `SDL_GetBasePath()`. Put the **entire** game tree next to the DCB. Relative paths are resolved against that directory; absolute paths are unchanged. Finder file sharing is on (`UIFileSharingEnabled`), so you can drop a DCB plus its asset folders into the app's Documents folder. Compile with the matching `ios-host` `bgdc`, not a random desktop Bennu.
 
 Gamepad / touch: D-pad and left-side stick are arrows, A / right-lower tap is Space, Start / right-upper tap is Enter, B is Escape. The system Home / Guide button is not mapped. Phantom SDL Escape is cleared so `hello.prg` does not exit immediately. Landscape only.
 
@@ -471,7 +457,7 @@ On a Mac with Xcode, `cmake --preset ios-simulator` still builds a Simulator `.a
 
 ## PlayStation 2
 
-Needs Docker. `docker/Dockerfile.ps2` is a toolchain image built for **linux/amd64** (Emotion Engine host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/ps2/Dockerfile` is a toolchain image built for **linux/amd64** (Emotion Engine host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 The toolchain image is [`ps2dev/ps2dev`](https://hub.docker.com/r/ps2dev/ps2dev) (`mips64r5900el-ps2-elf-gcc`, ps2sdk, gsKit, `bin2c`). Host gcc and Ninja are installed for native `bgdc`. USB `usbd.irx` / `usbhdfsd.irx` are embedded like the historical BennuGD PS2 port.
 
@@ -479,7 +465,7 @@ The toolchain image is [`ps2dev/ps2dev`](https://hub.docker.com/r/ps2dev/ps2dev)
 bash scripts/build.sh ps2
 ```
 
-That configures native `bgdc` (`ps2-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with ps2dev (`ps2-mips`), and stages `dist/ps2-mips-static/` (`bgdi.elf`, `main.dcb`, `SYSTEM.CNF`, `bennugd64.iso`).
+That configures native `bgdc` (`ps2-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with ps2dev (`ps2-mips`), and stages `dist/ps2-mips-static/` (`bgdi.elf`, `main.dcb`, `SYSTEM.CNF`, `bennugd64.iso`).
 
 **Where `main.dcb` goes:** always in the **same folder as `bgdi.elf`**. The Docker build already copies `hello.dcb` there as `main.dcb`. The ISO has the same files as ISO 9660 `MAIN.DCB` / `BGDI.ELF`.
 
@@ -500,7 +486,7 @@ SDL3 is the official PS2 gsKit backend (FetchContent). zlib and libpng come from
 
 ## PlayStation 3
 
-Needs Docker. `docker/Dockerfile.ps3` is a toolchain image built for **linux/amd64** (PPU host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/ps3/Dockerfile` is a toolchain image built for **linux/amd64** (PPU host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 The image copies [`hldtux/ps3dev`](https://hub.docker.com/r/hldtux/ps3dev) (`powerpc64-ps3-elf-gcc` / `ppu-gcc`, PSL1GHT, `sprxlinker`, `make_self_npdrm`, `sfo.py`, `pkg.py`) onto Ubuntu 24.04. Host gcc and Ninja are installed for native `bgdc`.
 
@@ -508,13 +494,13 @@ The image copies [`hldtux/ps3dev`](https://hub.docker.com/r/hldtux/ps3dev) (`pow
 bash scripts/build.sh ps3
 ```
 
-That configures native `bgdc` (`ps3-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with PSL1GHT (`ps3-ppu`), then packs `dist/ps3-ppu-static/bennugd64.pkg` (title id `BGD300001`, content id `UP0000-BGD300001_00-0000000000000000`). Install the PKG on a CFW PS3 (Package Manager / MMCM).
+That configures native `bgdc` (`ps3-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with PSL1GHT (`ps3-ppu`), then packs `dist/ps3-ppu-static/bennugd64.pkg` (title id `BGD300001`, content id `UP0000-BGD300001_00-0000000000000000`). Install the PKG on a CFW PS3 (Package Manager / MMCM).
 
 **Where `main.dcb` goes** (first match wins):
 
 1. `/dev_usb000/bennugd64/main.dcb` — USB drop-in
 2. `/dev_hdd0/tmp/bennugd64/main.dcb`
-3. `/dev_hdd0/game/BGD300001/USRDIR/main.dcb` — bundled in the PKG (`hello.dcb` from `platforms/web/demo/hello.prg`)
+3. `/dev_hdd0/game/BGD300001/USRDIR/main.dcb` — bundled in the PKG (`hello.dcb` from `ports/shared/assets/demos/hello.prg`)
 4. `/app_home/main.dcb` — ps3load / debugger
 5. cwd as `main.dcb`
 
@@ -526,7 +512,7 @@ SDL3 comes from the [onesixromcom/SDL](https://github.com/onesixromcom/SDL) `ps3
 
 ## PlayStation 4
 
-Needs Docker. `docker/Dockerfile.ps4` is a toolchain image built for **linux/amd64** (OpenOrbis host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/ps4/Dockerfile` is a toolchain image built for **linux/amd64** (OpenOrbis host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 The image unpacks [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) (`OO_PS4_TOOLCHAIN`, `create-fself`, `PkgTool.Core`, `create-gp4`) onto Ubuntu 24.04 with clang/lld. Host gcc and Ninja are installed for native `bgdc`.
 
@@ -534,13 +520,13 @@ The image unpacks [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrb
 bash scripts/build.sh ps4
 ```
 
-That configures native `bgdc` (`ps4-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with OpenOrbis (`ps4-x86_64`), then packs `dist/ps4-x86_64-static/bennugd64.pkg` (title id `BGDG00001`, content id `IV0000-BGDG00001_00-BENNUGD640000000`). Install the PKG on a jailbroken PS4.
+That configures native `bgdc` (`ps4-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with OpenOrbis (`ps4-x86_64`), then packs `dist/ps4-x86_64-static/bennugd64.pkg` (title id `BGDG00001`, content id `IV0000-BGDG00001_00-BENNUGD640000000`). Install the PKG on a jailbroken PS4.
 
 **Where `main.dcb` goes** (first match wins):
 
 1. `/mnt/usb0/bennugd64/main.dcb` — USB drop-in
 2. `/data/bennugd64/main.dcb`
-3. `/app0/main.dcb` — bundled in the PKG (`hello.dcb` from `platforms/web/demo/hello.prg`)
+3. `/app0/main.dcb` — bundled in the PKG (`hello.dcb` from `ports/shared/assets/demos/hello.prg`)
 4. cwd as `main.dcb`
 
 Other assets (FPG, WAV, …) also go in those search paths. Compile with the matching `ps4-host` `bgdc`, not a random desktop Bennu.
@@ -572,7 +558,7 @@ packaging step and is not copied from an OpenOrbis sample.
 
 ## PlayStation 5
 
-Needs Docker. `docker/Dockerfile.ps5` installs [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) and the native application tools from [ProsperoStore](https://github.com/darkxex/ProsperoStore/tree/22d5a44a053b4dad4f3a5867fe39d262a80a1b8c/tooling/native).
+Needs Docker. `ports/ps5/Dockerfile` installs [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) and the native application tools from [ProsperoStore](https://github.com/darkxex/ProsperoStore/tree/22d5a44a053b4dad4f3a5867fe39d262a80a1b8c/tooling/native).
 
 ```shell
 bash scripts/build.sh ps5
@@ -625,7 +611,7 @@ The port does not create an `SDL_Window`. Bennu draws into SDL surfaces and the 
 ## OpenPandora
 
 
-Needs Docker. `docker/Dockerfile.pandora` is a toolchain image built for **linux/amd64** (Ångström host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/pandora/Dockerfile` is a toolchain image built for **linux/amd64** (Ångström host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 The toolchain image is [`scummvm/dockerized-toolchains:openpandora`](https://hub.docker.com/r/scummvm/dockerized-toolchains) (`arm-angstrom-linux-gnueabi` GCC 8.3, glibc 2.9 sysroot, CMake, Ninja).
 
@@ -633,19 +619,19 @@ The toolchain image is [`scummvm/dockerized-toolchains:openpandora`](https://hub
 bash scripts/build.sh pandora
 ```
 
-That configures native `bgdc` (`pandora-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi` for Cortex-A8 (`pandora-arm`), and runs `mksquashfs` to produce `dist/pandora-arm-static/bennugd64.pnd`. The PND ships `hello.dcb` as `main.dcb`. Copy the `.pnd` to the Pandora SD card, or run `./bgdi` next to `main.dcb`. Extra files can go in the PND next to `main.dcb`.
+That configures native `bgdc` (`pandora-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi` for Cortex-A8 (`pandora-arm`), and runs `mksquashfs` to produce `dist/pandora-arm-static/bennugd64.pnd`. The PND ships `hello.dcb` as `main.dcb`. Copy the `.pnd` to the Pandora SD card, or run `./bgdi` next to `main.dcb`. Extra files can go in the PND next to `main.dcb`.
 
 SDL3 is the official Linux X11 software backend (the Ångström sysroot has no GLES). Modules are linked into `bgdi`.
 
 ## Zeebo
 
-Needs Docker. `docker/Dockerfile.zeebo` starts from [`hldtux/zeebo-sdk`](https://hub.docker.com/r/hldtux/zeebo-sdk), published from [humbertodias/docker-brew-sdk](https://github.com/humbertodias/docker-brew-sdk). That image provides a little-endian ARM11 compiler (`arm-none-eabi`, soft-float, newlib) and Wine/`elf2mod` for **linux/amd64**. Later runs reuse `bennugd64-zeebo`. It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/zeebo/Dockerfile` starts from [`hldtux/zeebo-sdk`](https://hub.docker.com/r/hldtux/zeebo-sdk), published from [humbertodias/docker-brew-sdk](https://github.com/humbertodias/docker-brew-sdk). That image provides a little-endian ARM11 compiler (`arm-none-eabi`, soft-float, newlib) and Wine/`elf2mod` for **linux/amd64**. Later runs reuse `bennugd64-zeebo`. It does not clone this repo or bake Bennu into the image.
 
 ```shell
 bash scripts/build.sh zeebo
 ```
 
-That configures native `bgdc` (`zeebo-host`), compiles `platforms/web/demo/*.prg`, and cross-compiles `bgdi.elf` (`zeebo-arm`) into `dist/zeebo-arm-static/`. The ELF is ARMv6, ARM state, soft-float, little-endian, and exports `AEEMod_Load`. The image includes Qualcomm `elf2mod.exe` and 32-bit Wine. The same command writes the SD card layout:
+That configures native `bgdc` (`zeebo-host`), compiles `ports/shared/assets/demos/*.prg`, and cross-compiles `bgdi.elf` (`zeebo-arm`) into `dist/zeebo-arm-static/`. The ELF is ARMv6, ARM state, soft-float, little-endian, and exports `AEEMod_Load`. The image includes Qualcomm `elf2mod.exe` and 32-bit Wine. The same command writes the SD card layout:
 
 ```text
 mif/bgdi.mif
@@ -654,19 +640,19 @@ mod/bgdi/main.dcb
 mod/bgdi/udata/
 ```
 
-Copy `mif/` and `mod/` to the root of the SD card. The `.mif` names the applet BennuGD64 (class `0x0100B6D1`) and comes from `platforms/zeebo/bgdi.brx`. Put this console's test signature at `mod/bgdi/bgdi.sig`. That signature is issued for the handset IMEI, so the build does not create it. `elf2mod` comes from the image. Set `ZEEBO_TOOLSET` only to mount a different copy over `/opt/brew-toolset`.
+Copy `mif/` and `mod/` to the root of the SD card. The `.mif` names the applet BennuGD64 (class `0x0100B6D1`) and comes from `ports/zeebo/assets/bgdi.brx`. Put this console's test signature at `mod/bgdi/bgdi.sig`. That signature is issued for the handset IMEI, so the build does not create it. `elf2mod` comes from the image. Set `ZEEBO_TOOLSET` only to mount a different copy over `/opt/brew-toolset`.
 
 SDL3 uses the dummy video driver and a software renderer at the console's VGA size, 640×480. There is no hardware FPU.
 
 ## Nintendo Wii
 
-Needs Docker. `docker/Dockerfile.wii` is a toolchain image (`devkitpro/devkitppc` plus host gcc, CMake, Ninja) built for **linux/amd64** (devkitPPC host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+Needs Docker. `ports/wii/Dockerfile` is a toolchain image (`devkitpro/devkitppc` plus host gcc, CMake, Ninja) built for **linux/amd64** (devkitPPC host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 ```shell
 bash scripts/build.sh wii
 ```
 
-That configures native `bgdc` (`wii-host`), compiles `platforms/web/demo/*.prg`, cross-compiles `bgdi.elf` with libogc (`wii-powerpc`), and runs `elf2dol` to produce `dist/wii-powerpc-static/apps/bennugd64/boot.dol`. The folder ships `hello.dcb` as `main.dcb`. Copy `apps/bennugd64/` to a real SD card and launch from the Homebrew Channel. Put your game's `main.dcb` next to `boot.dol`.
+That configures native `bgdc` (`wii-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with libogc (`wii-powerpc`), and runs `elf2dol` to produce `dist/wii-powerpc-static/apps/bennugd64/boot.dol`. The folder ships `hello.dcb` as `main.dcb`. Copy `apps/bennugd64/` to a real SD card and launch from the Homebrew Channel. Put your game's `main.dcb` next to `boot.dol`.
 
 In Dolphin, **File → Open** `dist/wii-powerpc-static/bgdi.elf` (not the game list, and not `boot.dol` from the SD). Opening a DOL/ELF that lives **on** the virtual SD is a black screen; the interpreter must stay on the host disk, and `main.dcb` must be on the SD image. Do **not** point **SD Card Path** at a folder — that path is the `.raw` file, and using a directory makes Dolphin report **Failed to init core**. Use **Options → Configuration → Wii**:
 
@@ -712,7 +698,7 @@ SDL3 comes from the [lucaspcamargo/SDL3-libogc2](https://github.com/lucaspcamarg
 
 GitHub Actions (`.github/workflows/ci.yml`):
 
-- Docker platforms share one `build` job keyed by `matrix.platform` (`linux`, `windows`, `macos`/osxcross, `wasm`, `android`, `switch`, `dreamcast`, `psp`, `vita`, `ps2`, `ps3`, `ps4`, `pandora`, `zeebo`, `wii`, `tvos`, `ios`): `docker/Dockerfile.$platform` then `scripts/build.sh`. Linux, Windows, and osxcross (x86_64 and arm64) also build shared modules. Pages deploys the `web-wasm32-static` artifact.
+- CI reads its build matrix from `ports/<port>/ci.json`. Each job builds `ports/<port>/Dockerfile` and invokes the port Makefile. Linux, Windows, and osxcross (x86_64 and arm64) also build shared modules. Pages deploys the `web-wasm32-static` artifact.
 - WASI — host `cmake --preset wasi` + CTest (Wasmtime) → `bennugd64-<tag>-wasi-wasm32-static.zip`
 
 On any git tag (for example `1.2.3`), that tag is the version in the `bgdc`/`bgdi` banners, `BUILD_INFO.txt`, and archive names (`bennugd64-<tag>-<os>-<arch>-static` or `-shared`; wasm zips for `web-wasm32-static` and `wasi-wasm32-static`; Android zip for `android-arm64-static`; Switch zip for `switch-aarch64-static`; Dreamcast zip for `dreamcast-sh4-static`; PSP zip for `psp-mips-static`; Vita zip for `vita-arm-static`; tvOS zips for `tvos-arm64-static` and `tvos-simulator-arm64-static`; iOS zips for `ios-arm64-static` and `ios-simulator-arm64-static`; PS2 zip for `ps2-mips-static`; PS3 zip for `ps3-ppu-static`; PS4 zip for `ps4-x86_64-static`; Pandora zip for `pandora-arm-static`; Zeebo zip for `zeebo-arm-static`; Wii zip for `wii-powerpc-static`). The workflow publishes a GitHub Release with archives that embed zlib, libpng, SDL3, SDL3_mixer and the bundled DES library statically (WASI archives embed only zlib and DES; the Android APK ships shared `libSDL3.so` + `libmain.so`; the Switch NRO links SDL3 statically from the devkitPro fork; the Dreamcast CDI links SDL3 statically from the GPF Dreamcast fork; the PSP PBP links SDL3 statically from the pspdev packages; the Vita VPK links official SDL3 statically from FetchContent; the tvOS `.app` links official SDL3 statically with Metal; the iOS `.app` links official SDL3 statically with Metal; the PS2 ISO links official SDL3 statically from FetchContent; the PS3 PKG links SDL3 statically from the onesixromcom PSL1GHT fork; the Pandora PND links official SDL3 statically against the Ångström sysroot; the Wii DOL links SDL3 statically from the libogc2 fork). OS graphics/audio libraries may still be required at runtime on native builds.

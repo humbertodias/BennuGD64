@@ -1,0 +1,6 @@
+[
+  {
+    "artifact": "web-wasm32",
+    "timeout": 120
+  }
+]

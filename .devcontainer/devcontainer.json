@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 Linux",
   "build": {
-    "dockerfile": "../docker/Dockerfile.linux",
-    "context": "../docker",
+    "dockerfile": "../ports/linux/Dockerfile",
+    "context": "../ports",
     "target": "linux"
   },
   "workspaceFolder": "/src",

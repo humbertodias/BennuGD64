@@ -1,0 +1,6 @@
+[
+  {
+    "artifact": "switch-aarch64",
+    "timeout": 150
+  }
+]

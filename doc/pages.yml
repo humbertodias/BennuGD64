@@ -27,7 +27,7 @@ sections:
     source: doxygen
     generator: doc/generate.sh
     docker_image: bennugd64-doxygen
-    dockerfile: docker/Dockerfile.doxygen
+    dockerfile: doc/Dockerfile
     doxyfile: doc/Doxyfile
     output_dir: doc/html
     dest: /docs/

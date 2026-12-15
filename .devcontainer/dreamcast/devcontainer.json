@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 Dreamcast (KallistiOS)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.dreamcast",
-    "context": "../../docker",
+    "dockerfile": "../../ports/dreamcast/Dockerfile",
+    "context": "../../ports",
     "options": ["--platform=linux/amd64"]
   },
   "runArgs": ["--platform=linux/amd64"],

@@ -4,12 +4,14 @@ import json
 from pathlib import Path
 
 
-def main():
-    ports = Path(__file__).resolve().parents[2]
+def build_rows(ports):
     rows = []
     for config in sorted(ports.glob("*/ci.json")):
         port = config.parent.name
-        for variant in json.loads(config.read_text(encoding="utf-8")):
+        variants = json.loads(config.read_text(encoding="utf-8"))
+        if not variants:
+            raise ValueError(f"{port}: ci.json has no build variants")
+        for variant in variants:
             shared = variant.get("shared", False)
             libretro = variant.get("libretro", True)
             dist = variant.pop("dist", variant["artifact"])
@@ -22,8 +24,9 @@ def main():
                 "dist_shared": f"dist/{dist}-shared" if shared else "",
                 "dist_libretro": f"dist/{dist}-libretro" if libretro else "",
             })
-    print(json.dumps({"include": rows}, separators=(",", ":")))
+    return rows
 
 
 if __name__ == "__main__":
-    main()
+    ports = Path(__file__).resolve().parents[2]
+    print(json.dumps({"include": build_rows(ports)}, separators=(",", ":")))

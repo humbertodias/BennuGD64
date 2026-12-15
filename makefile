@@ -18,7 +18,7 @@ BUILD_PORT = $(if $(filter $@,$(PORTS)),$@,$(PORT))
 .PHONY: all static shared wasi docker-linux docker-linux-shared \
 	docker-windows docker-windows-shared docker-android docker-switch \
 	docker-dreamcast docker-psp docker-ps2 docker-ps3 docker-pandora \
-	wasi/run wasm/server install/wasmtime clean format ports build image shell port-matrix $(PORTS)
+	wasi/run wasm/server install/wasmtime clean format ports build image shell port-matrix check-ports $(PORTS)
 
 all: static
 
@@ -42,7 +42,10 @@ build image shell $(PORTS):
 	+$(MAKE) --no-print-directory -C "ports/$(BUILD_PORT)" $(if $(filter $@,$(PORTS)),build,$@)
 
 port-matrix:
-	@python3 ports/shared/scripts/ci-matrix.py
+	@python3 ports/shared/scripts/ci_matrix.py
+
+check-ports:
+	@python3 -B ports/shared/scripts/check-ports.py
 
 wasi:
 	cmake --preset wasi

@@ -20,6 +20,8 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
+      - name: Check port configuration
+        run: make check-ports
       - name: Generate build matrix
         id: matrix
         run: |
@@ -72,33 +74,23 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Read toolchain image settings
+        id: image
+        env:
+          PORT: ${{ matrix.platform }}
+        run: bash scripts/build.sh "$PORT" image-config >> "$GITHUB_OUTPUT"
+
       - name: Build toolchain image
         uses: docker/build-push-action@v6
         with:
-          context: ports
-          file: ports/${{ matrix.platform }}/Dockerfile
-          target: ${{ matrix.docker_target }}
-          tags: bennugd64-${{ matrix.platform }}
-          platforms: linux/amd64
+          context: ${{ steps.image.outputs.context }}
+          file: ${{ steps.image.outputs.file }}
+          target: ${{ steps.image.outputs.target }}
+          tags: ${{ steps.image.outputs.tag }}
+          platforms: ${{ steps.image.outputs.platform }}
+          build-args: ${{ steps.image.outputs.args }}
           load: true
           provenance: false
-          build-args: |
-            MACOSX_SDK=${{ env.MACOSX_SDK }}
-            MACOSX_SDK_SHA256=${{ env.MACOSX_SDK_SHA256 }}
-            OSX_VERSION_MIN=${{ env.OSXCROSS_OSX_VERSION_MIN }}
-            CMAKE_VERSION=${{ env.CMAKE_VERSION }}
-            IPHONEOS_SDK_NAME=${{ env.IPHONEOS_SDK_NAME }}
-            IPHONEOS_SDK_REPO=${{ env.IPHONEOS_SDK_REPO }}
-            IPHONEOS_SDK_REF=${{ env.IPHONEOS_SDK_REF }}
-            EMSCRIPTEN_VERSION=${{ env.EMSCRIPTEN_VERSION }}
-            ANDROID_NDK_VERSION=${{ env.ANDROID_NDK_VERSION }}
-            ANDROID_CMDLINE_TOOLS=${{ env.ANDROID_CMDLINE_TOOLS }}
-            ANDROID_COMPILE_SDK=${{ env.ANDROID_COMPILE_SDK }}
-            ANDROID_BUILD_TOOLS=${{ env.ANDROID_BUILD_TOOLS }}
-            GRADLE_VERSION=${{ env.GRADLE_VERSION }}
-            OO_PS4_TOOLCHAIN_VERSION=${{ env.OO_PS4_TOOLCHAIN_VERSION }}
-            OO_PS4_TOOLCHAIN_ASSET=${{ env.OO_PS4_TOOLCHAIN_ASSET }}
-            PS5_PAYLOAD_SDK_VERSION=${{ env.PS5_PAYLOAD_SDK_VERSION }}
           cache-from: type=gha,scope=bennugd-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=bennugd-${{ matrix.platform }}
 

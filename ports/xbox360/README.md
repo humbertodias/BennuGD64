@@ -6,10 +6,10 @@ Microsoft XDK headers or generate an XEX.
 
 ## Build
 
-From the repository root:
+Run the commands below from the repository root. See the [common build guide](../../BUILDING.md) for prerequisites and build modes.
 
 ```sh
-bash scripts/build.sh xbox360
+make xbox360
 ```
 
 The package is written to `dist/xbox360-powerpc-static/`. The toolchain image

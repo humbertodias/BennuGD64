@@ -28,9 +28,41 @@ if [[ ! -f "${PORT_DIR}/Dockerfile" || ! -f "${PORT_DIR}/scripts/build.sh" ]]; t
   exit 1
 fi
 
+IS_LIBRETRO=0
+if [[ "${SECOND}" == "libretro" || "${3:-}" == "libretro" || "${4:-}" == "libretro" ]]; then
+  IS_LIBRETRO=1
+fi
+
+IMAGE="bennugd64-${PLATFORM}"
+DOCKER_PLATFORM=""
+DOCKER_TARGET=""
+DOCKER_BUILD_ARGS=()
+DOCKER_RUN=(docker run)
+if [[ -f "${PORT_DIR}/scripts/image.sh" ]]; then
+  source "${PORT_DIR}/scripts/image.sh"
+fi
+if [[ "${SECOND}" == "image-config" ]]; then
+  printf '%s\n' "context=ports" "file=ports/${PLATFORM}/Dockerfile" \
+    "tag=${IMAGE}" "target=${DOCKER_TARGET}" "platform=${DOCKER_PLATFORM:-linux/amd64}"
+  printf '%s\n' 'args<<BUILD_ARGS'
+  for arg in ${DOCKER_BUILD_ARGS[@]+"${DOCKER_BUILD_ARGS[@]}"}; do
+    printf '%s\n' "${arg}"
+  done
+  printf '%s\n' 'BUILD_ARGS'
+  exit 0
+fi
+
+if [[ "${IS_LIBRETRO}" == "1" || "${SECOND}" == "libretro-config" ]]; then
+  source "${ROOT}/ports/libretro/scripts/configure.sh" "${SECOND}" "${3:-}" "${4:-}"
+fi
+if [[ "${SECOND}" == "libretro-config" ]]; then
+  printf '%s\n' "${PRESET}" "${BUILD_DIR#/src/}" "${STAGE#/src/}"
+  exit 0
+fi
+
 NATIVE_APPLE_SIM=0
 if [[ "${PLATFORM}" == "tvos" || "${PLATFORM}" == "ios" ]] &&
-   [[ "${SECOND}" == "simulator" && "$(uname -s)" == "Darwin" ]]; then
+   [[ "${SECOND}" == "simulator" && "${IS_LIBRETRO}" == "0" && "$(uname -s)" == "Darwin" ]]; then
   NATIVE_APPLE_SIM=1
 fi
 
@@ -39,13 +71,13 @@ if [[ "${NATIVE_APPLE_SIM}" != "1" ]] && ! command -v docker >/dev/null 2>&1; th
   exit 1
 fi
 
-IMAGE="bennugd64-${PLATFORM}"
 DOCKER_BUILD=(docker build)
-DOCKER_RUN=(docker run)
-DOCKER_PLATFORM=""
-if [[ -f "${PORT_DIR}/scripts/image.sh" ]]; then
-  source "${PORT_DIR}/scripts/image.sh"
+if [[ -n "${DOCKER_TARGET}" ]]; then
+  DOCKER_BUILD+=(--target "${DOCKER_TARGET}")
 fi
+for arg in ${DOCKER_BUILD_ARGS[@]+"${DOCKER_BUILD_ARGS[@]}"}; do
+  DOCKER_BUILD+=(--build-arg "${arg}")
+done
 if [[ -n "${DOCKER_PLATFORM}" ]]; then
   DOCKER_BUILD+=(--platform "${DOCKER_PLATFORM}")
   DOCKER_RUN+=(--platform "${DOCKER_PLATFORM}")
@@ -71,7 +103,7 @@ if [[ -z "${BENNUGD_VERSION:-}" ]]; then
 fi
 
 source "${ROOT}/ports/shared/scripts/fetch-content.sh"
-if [[ "${2:-}" == "libretro" || "${3:-}" == "libretro" || "${4:-}" == "libretro" ]]; then
+if [[ "${IS_LIBRETRO}" == "1" ]]; then
   source "${ROOT}/ports/libretro/scripts/build.sh"
 else
   source "${PORT_DIR}/scripts/build.sh"

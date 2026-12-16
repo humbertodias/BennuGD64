@@ -20,13 +20,11 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check port configuration
-        run: make check-ports
-      - name: Generate build matrix
+      - name: Validate ports and generate build matrix
         id: matrix
         run: |
-          matrix="$(make --no-print-directory port-matrix)"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          matrix="$(cmake -P ports/shared/cmake/PortMatrix.cmake)"
+          printf 'matrix<<PORT_MATRIX\n%s\nPORT_MATRIX\n' "$matrix" >> "$GITHUB_OUTPUT"
 
   build:
     needs: ports
@@ -36,6 +34,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.ports.outputs.matrix) }}
+    env:
+      PORT: ${{ matrix.platform }}
+      VARIANT: ${{ matrix.extra || matrix.arch }}
+      SKIP_DOCKER_BUILD: "1"
 
     steps:
       - name: Checkout
@@ -45,19 +47,13 @@ jobs:
           fetch-tags: true
 
       - name: Load versions
-        run: grep -vE '^\s*(#|$)' versions.env >> "$GITHUB_ENV"
+        run: cmake -P ports/shared/cmake/Versions.cmake >> "$GITHUB_ENV"
 
       - name: Resolve version
         id: meta
         run: |
-          set -euo pipefail
-          if git describe --tags --exact-match HEAD >/dev/null 2>&1; then
-            VERSION="$(git describe --tags --exact-match HEAD)"
-          else
-            VERSION="$(git describe --tags --always --dirty)"
-          fi
-          [[ -n "$VERSION" ]] || VERSION="dev"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          version="$(cmake -P ports/shared/cmake/GitVersion.cmake)"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
       - name: Cache FetchContent
         uses: actions/cache@v6
@@ -76,8 +72,6 @@ jobs:
 
       - name: Read toolchain image settings
         id: image
-        env:
-          PORT: ${{ matrix.platform }}
         run: bash scripts/build.sh "$PORT" image-config >> "$GITHUB_OUTPUT"
 
       - name: Build toolchain image
@@ -94,35 +88,22 @@ jobs:
           cache-from: type=gha,scope=bennugd-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=bennugd-${{ matrix.platform }}
 
-      - name: Build
-        if: ${{ !matrix.shared }}
-        env:
-          SKIP_DOCKER_BUILD: "1"
-          BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: make ${{ matrix.platform }} VARIANT="${{ matrix.extra || matrix.arch }}"
-
       - name: Build static
-        if: ${{ matrix.shared }}
         env:
-          SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: make ${{ matrix.platform }} VARIANT="${{ matrix.arch }}" LINKAGE=static
+        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} static
 
       - name: Build shared
         if: ${{ matrix.shared }}
         env:
-          SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: make ${{ matrix.platform }} VARIANT="${{ matrix.arch }}" LINKAGE=shared
+        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} shared
 
       - name: Build libretro
         if: ${{ matrix.libretro }}
         env:
-          SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-          PORT: ${{ matrix.platform }}
-          VARIANT: ${{ matrix.extra || matrix.arch }}
-        run: make -f Makefile.libretro PORT="$PORT" VARIANT="$VARIANT"
+        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} libretro
 
       - name: Upload static
         uses: actions/upload-artifact@v7
@@ -161,20 +142,24 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Load versions
-        run: grep -vE '^\s*(#|$)' versions.env >> "$GITHUB_ENV"
-
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build curl zip
+
+      - name: Load versions
+        run: cmake -P ports/shared/cmake/Versions.cmake >> "$GITHUB_ENV"
+
+      - name: Resolve WASI preset paths
+        id: paths
+        run: cmake -DPRESET=wasi -P ports/shared/cmake/PresetPaths.cmake
 
       - name: Cache wasi-sdk and FetchContent
         uses: actions/cache@v6
         with:
           path: |
             .deps/wasi-sdk-${{ env.WASI_SDK_VERSION_FULL }}-x86_64-linux
-            build-wasi/_deps
+            ${{ steps.paths.outputs.build_dir }}/_deps
           key: fetch-wasi-${{ env.WASI_SDK_VERSION_FULL }}-${{ hashFiles('versions.env', 'CMakePresets.json') }}
           restore-keys: |
             fetch-wasi-${{ env.WASI_SDK_VERSION_FULL }}-
@@ -186,27 +171,19 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
-        run: |
-          cmake --preset wasi \
-            -DBENNUGD_ZLIB_VERSION="${ZLIB_VERSION}" \
-            -DBENNUGD_WASI_SDK_VERSION="${WASI_SDK_VERSION}" \
-            -DBENNUGD_WASI_SDK_VERSION_FULL="${WASI_SDK_VERSION_FULL}"
-          cmake --build --preset wasi
-          cmake --install build-wasi --prefix dist/wasi-wasm32-static
-          ctest --preset wasi --output-on-failure
+        run: cmake -DPRESET=wasi -DRUN_TESTS=ON -P ports/shared/cmake/BuildPreset.cmake
 
       - name: Resolve version
         id: meta
-        run: |
-          VERSION="$(tr -d '[:space:]' < build-wasi/generated/VERSION)"
-          [[ -n "$VERSION" ]] || VERSION="dev"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+        env:
+          BUILD_DIR: ${{ steps.paths.outputs.build_dir }}
+        run: cmake "-DBUILD_DIR=$BUILD_DIR" -P ports/shared/cmake/BuildVersion.cmake >> "$GITHUB_OUTPUT"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
           name: bennugd64-${{ steps.meta.outputs.version }}-wasi-wasm32-static
-          path: dist/wasi-wasm32-static/
+          path: ${{ steps.paths.outputs.install_dir }}/
           if-no-files-found: error
           retention-days: 14
 

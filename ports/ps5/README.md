@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 Needs Docker. `ports/ps5/Dockerfile` installs [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) and the native application tools from [ProsperoStore](https://github.com/darkxex/ProsperoStore/tree/22d5a44a053b4dad4f3a5867fe39d262a80a1b8c/tooling/native).
 
 ```shell
-make ps5
+bash scripts/build.sh ps5
 ```
 
 The build compiles the demos with host `bgdc` and writes these files to `dist/ps5-x86_64-static/`:

@@ -2,7 +2,7 @@
 #   docker build --platform linux/amd64 -t bennugd64-psp \
 #     -f ports/psp/Dockerfile ports
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
-#     bennugd64-psp cmake --preset psp-mips
+#     bennugd64-psp cmake --preset psp-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 # Compiler, pspsdk, CMake, packaged SDL3, pack-pbp, and mksfoex come from

@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 Needs Docker. `ports/zeebo/Dockerfile` starts from [`hldtux/zeebo-sdk`](https://hub.docker.com/r/hldtux/zeebo-sdk), published from [humbertodias/docker-brew-sdk](https://github.com/humbertodias/docker-brew-sdk). That image provides a little-endian ARM11 compiler (`arm-none-eabi`, soft-float, newlib) and Wine/`elf2mod` for **linux/amd64**. Later runs reuse `bennugd64-zeebo`. It does not clone this repo or bake Bennu into the image.
 
 ```shell
-make zeebo
+bash scripts/build.sh zeebo
 ```
 
 That configures native `bgdc` (`zeebo-host`), compiles `ports/shared/assets/demos/*.prg`, and cross-compiles `bgdi.elf` (`zeebo-arm`) into `dist/zeebo-arm-static/`. The ELF is ARMv6, ARM state, soft-float, little-endian, and exports `AEEMod_Load`. The image includes Qualcomm `elf2mod.exe` and 32-bit Wine. The same command writes the SD card layout:

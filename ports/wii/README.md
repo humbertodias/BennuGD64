@@ -2,13 +2,23 @@
 
 Run the commands below from the repository root. See the [common build guide](../../BUILDING.md) for prerequisites and build modes.
 
-Needs Docker. `ports/wii/Dockerfile` is a toolchain image (`devkitpro/devkitppc` plus host gcc, CMake, Ninja) built for **linux/amd64** (devkitPPC host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
+The [toolchain image](Dockerfile) provides devkitPPC, libogc, host GCC, CMake, Ninja, and Python 3 on **linux/amd64**.
 
 ```shell
-make wii
+bash scripts/build.sh wii
 ```
 
-That configures native `bgdc` (`wii-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with libogc (`wii-powerpc`), and runs `elf2dol` to produce `dist/wii-powerpc-static/apps/bennugd64/boot.dol`. The folder ships `hello.dcb` as `main.dcb`. Copy `apps/bennugd64/` to a real SD card and launch from the Homebrew Channel. Put your game's `main.dcb` next to `boot.dol`.
+Inside the toolchain container or a local devkitPPC environment, run the same CMake workflow directly:
+
+```shell
+cmake --preset wii-package
+cmake --build --preset wii-package
+cmake --install build-wii-package
+```
+
+CMake builds the native compiler with `wii-host`, compiles the demos in the build directory, and cross-compiles `bgdi.elf` with the settings from `wii-powerpc`. It converts the ELF to a padded DOL and prepares a separate ELF for Dolphin. The Homebrew Channel app is installed to `dist/wii-powerpc-static/apps/bennugd64/` with `hello.dcb` as `main.dcb`.
+
+Copy `apps/bennugd64/` to a real SD card and launch from the Homebrew Channel. Put your game's `main.dcb` next to `boot.dol`.
 
 In Dolphin, **File → Open** `dist/wii-powerpc-static/bgdi.elf` (not the game list, and not `boot.dol` from the SD). Opening a DOL/ELF that lives **on** the virtual SD is a black screen; the interpreter must stay on the host disk, and `main.dcb` must be on the SD image. Do **not** point **SD Card Path** at a folder — that path is the `.raw` file, and using a directory makes Dolphin report **Failed to init core**. Use **Options → Configuration → Wii**:
 

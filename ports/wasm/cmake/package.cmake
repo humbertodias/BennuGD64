@@ -1,0 +1,26 @@
+include (ExternalProject)
+set (BENNUGD_WASI_SDK_VERSION "33" CACHE STRING "WASI SDK version")
+set (BENNUGD_WASI_SDK_VERSION_FULL "${BENNUGD_WASI_SDK_VERSION}.0" CACHE STRING "WASI SDK release")
+set (_wasi_binary "${CMAKE_CURRENT_BINARY_DIR}/wasi")
+set (_wasi_bgdc "${_wasi_binary}/core/bgdc/src/bgdc.wasm")
+ExternalProject_Add (wasm_wasi_compiler
+  SOURCE_DIR "${CMAKE_SOURCE_DIR}" BINARY_DIR "${_wasi_binary}"
+  CONFIGURE_COMMAND "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX --unset=CFLAGS --unset=CXXFLAGS
+    --unset=CMAKE_TOOLCHAIN_FILE
+    "${CMAKE_COMMAND}" --preset wasi -S "<SOURCE_DIR>" -B "<BINARY_DIR>"
+    "-DBENNUGD_VERSION=${BENNUGD_PACKAGE_VERSION}"
+    "-DBENNUGD_WASI_SDK_VERSION=${BENNUGD_WASI_SDK_VERSION}"
+    "-DBENNUGD_WASI_SDK_VERSION_FULL=${BENNUGD_WASI_SDK_VERSION_FULL}"
+    "-DFETCHCONTENT_SOURCE_DIR_ZLIB=${zlib_SOURCE_DIR}"
+  BUILD_COMMAND "${CMAKE_COMMAND}" --build "<BINARY_DIR>" --target bgdc
+  BUILD_BYPRODUCTS "${_wasi_bgdc}"
+  BUILD_ALWAYS TRUE
+  INSTALL_COMMAND ""
+)
+add_custom_target (wasm_package ALL DEPENDS bgdi wasm_wasi_compiler)
+install (FILES "$<TARGET_FILE:bgdi>" DESTINATION . RENAME index.html)
+install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.js" "$<TARGET_FILE_DIR:bgdi>/bgdi.wasm"
+  "$<TARGET_FILE_DIR:bgdi>/bgdi.data" "${_wasi_bgdc}" DESTINATION .)
+install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.js.map" "$<TARGET_FILE_DIR:bgdi>/bgdi.wasm.map" DESTINATION . OPTIONAL)
+install (DIRECTORY "${CMAKE_SOURCE_DIR}/ports/wasm/ide/" DESTINATION ide)
+install (DIRECTORY "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/" DESTINATION samples FILES_MATCHING PATTERN "*.prg")

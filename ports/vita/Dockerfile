@@ -1,7 +1,7 @@
 # PlayStation Vita homebrew toolchain (linux/amd64 and linux/arm64).
 #   docker build -t bennugd64-vita -f ports/vita/Dockerfile ports
 #   docker run --rm -v "$PWD":/src -w /src \
-#     bennugd64-vita cmake --preset vita-arm
+#     bennugd64-vita cmake --preset vita-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 # Compiler, vitasdk, CMake, vita-elf-create / vita-make-fself / vita-pack-vpk

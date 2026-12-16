@@ -1,0 +1,46 @@
+include ("${CMAKE_SOURCE_DIR}/ports/shared/cmake/HostDemos.cmake")
+
+find_program (BENNUGD_ELF2DOL elf2dol HINTS "${DEVKITPRO}/tools/bin" REQUIRED)
+find_program (BENNUGD_WII_STRIP powerpc-eabi-strip HINTS "${DEVKITPRO}/devkitPPC/bin" REQUIRED)
+find_package (Python3 REQUIRED COMPONENTS Interpreter)
+
+set (_wii_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/wii-demos")
+bennugd_compile_demos (wii-host "${_wii_dcb_dir}" _wii_dcbs)
+
+set (_wii_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
+set (_wii_package "${CMAKE_CURRENT_BINARY_DIR}/wii-app")
+file (READ "${_wii_assets}/meta.xml" _wii_meta)
+set_property (DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_wii_assets}/meta.xml")
+string (REPLACE "<version>dev</version>" "<version>${BENNUGD_PACKAGE_VERSION}</version>"
+  _wii_meta "${_wii_meta}")
+file (GENERATE OUTPUT "${_wii_package}/meta.xml" CONTENT "${_wii_meta}")
+
+set (_wii_padding "${CMAKE_CURRENT_LIST_DIR}/../scripts/pad-wii-dol.py")
+set (_wii_dol "${_wii_package}/boot.dol")
+add_custom_command (OUTPUT "${_wii_dol}"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${_wii_package}"
+  COMMAND "${BENNUGD_ELF2DOL}" "$<TARGET_FILE:bgdi>" "${_wii_dol}.raw"
+  COMMAND "${Python3_EXECUTABLE}" "${_wii_padding}" "${_wii_dol}.raw" "${_wii_dol}.tmp"
+  COMMAND "${CMAKE_COMMAND}" -E rename "${_wii_dol}.tmp" "${_wii_dol}"
+  COMMAND "${CMAKE_COMMAND}" -E rm -f "${_wii_dol}.raw"
+  DEPENDS bgdi "${_wii_padding}" "${BENNUGD_ELF2DOL}"
+  COMMENT "Packaging Wii boot.dol"
+  VERBATIM
+)
+
+# Dolphin can map ELF debug sections over page zero. Strip the release copy.
+set (_wii_elf "${_wii_package}/bgdi.elf")
+add_custom_command (OUTPUT "${_wii_elf}"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${_wii_package}"
+  COMMAND "${BENNUGD_WII_STRIP}" -g -o "${_wii_elf}" "$<TARGET_FILE:bgdi>"
+  DEPENDS bgdi "${BENNUGD_WII_STRIP}"
+  COMMENT "Preparing the Wii ELF for Dolphin"
+  VERBATIM
+)
+
+add_custom_target (wii_package ALL DEPENDS "${_wii_dol}" "${_wii_elf}" ${_wii_dcbs})
+
+install (PROGRAMS "${_wii_elf}" DESTINATION .)
+install (FILES "${_wii_dol}" "${_wii_package}/meta.xml" "${_wii_assets}/key2joy.cfg"
+  ${_wii_dcbs} DESTINATION apps/bennugd64)
+install (FILES "${_wii_dcb_dir}/hello.dcb" DESTINATION apps/bennugd64 RENAME main.dcb)

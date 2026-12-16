@@ -2,7 +2,7 @@
 #   docker build --platform linux/amd64 -t bennugd64-dreamcast \
 #     -f ports/dreamcast/Dockerfile ports
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
-#     bennugd64-dreamcast cmake --preset dreamcast-sh4
+#     bennugd64-dreamcast cmake --preset dreamcast-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 # SH4 compiler, CMake, Ninja, and mkdcdisc come from

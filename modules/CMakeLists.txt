@@ -1,49 +1,65 @@
-add_subdirectory (libgrbase)
-add_subdirectory (libvideo)
-add_subdirectory (libblit)
-add_subdirectory (librender)
-add_subdirectory (libdraw)
-add_subdirectory (libfont)
-add_subdirectory (libtext)
-add_subdirectory (libsdlhandler)
-add_subdirectory (libwm)
-add_subdirectory (libkey)
-add_subdirectory (libmouse)
-add_subdirectory (libjoy)
-add_subdirectory (libscroll)
-add_subdirectory (libbgload)
-add_subdirectory (mod_scroll)
-add_subdirectory (mod_mouse)
-add_subdirectory (mod_map)
-add_subdirectory (mod_video)
-add_subdirectory (mod_screen)
-add_subdirectory (mod_blendop)
-add_subdirectory (mod_text)
-add_subdirectory (mod_draw)
-add_subdirectory (mod_grproc)
-add_subdirectory (mod_effects)
-add_subdirectory (mod_key)
-add_subdirectory (mod_cd)
-add_subdirectory (mod_dir)
-add_subdirectory (mod_file)
-add_subdirectory (mod_crypt)
-add_subdirectory (mod_joy)
-add_subdirectory (mod_math)
-add_subdirectory (mod_mathi)
-add_subdirectory (mod_mem)
-add_subdirectory (mod_proc)
-add_subdirectory (mod_rand)
-add_subdirectory (mod_regex)
-add_subdirectory (mod_say)
-add_subdirectory (mod_sort)
-add_subdirectory (mod_sound)
-add_subdirectory (mod_string)
-add_subdirectory (mod_sys)
-add_subdirectory (mod_time)
-add_subdirectory (mod_timers)
-add_subdirectory (mod_path)
-add_subdirectory (mod_wm)
-add_subdirectory (mod_debug)
-add_subdirectory (mod_flic)
-add_subdirectory (mod_m7)
-add_subdirectory (mod_wpad)
+# Each entry pairs the source directory with its CMake target.
+set (_module_entries
+  libgrbase:grbase
+  libvideo:video
+  libblit:blit
+  librender:render
+  libdraw:draw
+  libfont:font
+  libtext:text
+  libsdlhandler:sdlhandler
+  libwm:wm
+  libkey:key
+  libmouse:mouse
+  libjoy:joy
+  libscroll:scroll
+  libbgload:bgload
+  mod_scroll:mod_scroll
+  mod_mouse:mod_mouse
+  mod_map:mod_map
+  mod_video:mod_video
+  mod_screen:mod_screen
+  mod_blendop:mod_blendop
+  mod_text:mod_text
+  mod_draw:mod_draw
+  mod_grproc:mod_grproc
+  mod_effects:mod_effects
+  mod_key:mod_key
+  mod_cd:mod_cd
+  mod_dir:mod_dir
+  mod_file:mod_file
+  mod_crypt:mod_crypt
+  mod_joy:mod_joy
+  mod_math:mod_math
+  mod_mathi:mod_mathi
+  mod_mem:mod_mem
+  mod_proc:mod_proc
+  mod_rand:mod_rand
+  mod_regex:mod_regex
+  mod_say:mod_say
+  mod_sort:mod_sort
+  mod_sound:mod_sound
+  mod_string:mod_string
+  mod_sys:mod_sys
+  mod_time:mod_time
+  mod_timers:mod_timers
+  mod_path:mod_path
+  mod_wm:mod_wm
+  mod_debug:mod_debug
+  mod_flic:mod_flic
+  mod_m7:mod_m7
+  mod_wpad:mod_wpad
+)
+
+set (_module_targets)
+foreach (_entry IN LISTS _module_entries)
+  string (REPLACE ":" ";" _module "${_entry}")
+  list (GET _module 0 _module_dir)
+  list (GET _module 1 _module_target)
+  if (NO_SOUND AND NOT STATIC_MODULES AND _module_target STREQUAL "mod_sound")
+    continue ()
+  endif ()
+  add_subdirectory ("${_module_dir}")
+  list (APPEND _module_targets "${_module_target}")
+endforeach ()
+set (BENNUGD_MODULE_TARGETS "${_module_targets}" PARENT_SCOPE)

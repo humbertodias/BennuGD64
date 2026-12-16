@@ -5,32 +5,37 @@
 | Path | Role |
 |------|------|
 | `core/`, `modules/`, `3rdparty/` | Engine sources |
-| [`Makefile`](Makefile) | Standalone builds and port commands |
-| [`Makefile.libretro`](Makefile.libretro) | Native and Docker builds of the BennuGD64 Libretro core |
-| `ports/<port>/` | Port Makefile, toolchain image, and CI variants (`ci.json`) |
-| `ports/<port>/cmake/` | Platform options and cross toolchain files |
-| `ports/<port>/scripts/` | Build and packaging recipes |
+| `ports/<port>/` | Toolchain image and CI variants (`ci.json`) |
+| `ports/<port>/cmake/` | Platform options, cross toolchain files, and package recipes |
+| `ports/<port>/scripts/` | Setup needed by specific SDKs |
 | `ports/<port>/assets/`, `packaging/`, `src/` | Port-specific assets, packaging projects, and compatibility sources |
 | `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
-| `scripts/build.sh` | Build dispatcher used by the port Makefiles |
+| `scripts/build.sh` | Bash entry point for the CMake launcher |
+| `ports/shared/cmake/Launcher.cmake` | Build command dispatch and execution order |
+| `ports/shared/cmake/DockerConfig.cmake` | Docker image settings and image build arguments |
+| `ports/shared/cmake/DockerCommand.cmake` | Docker commands for images, shells, and builds |
+| `ports/shared/cmake/DockerPackage.cmake` | Package build commands and SDK settings |
+| `ports/shared/cmake/PrefetchSources.cmake` | FetchContent source reuse and prefetch |
+| `ports/shared/cmake/BuildConfig.cmake` | Preset selection and build and install directories |
 
 ## Docker
 
-The port Makefiles use GNU Make, Bash, and [Docker](https://www.docker.com/get-started/). The toolchain runs inside the container.
+Run the launcher from the repository root with Bash, CMake 3.19 or later, and [Docker](https://www.docker.com/get-started/). The host CMake resolves the Docker settings and reads build and install paths from `CMakePresets.json`. With a local toolchain or an SDK already configured, use the [CMake presets](#native-cmake) directly.
 
 ```shell
-make ports
-make switch
-make -C ports/switch
-make build PORT=windows LINKAGE=shared
-make libretro PORT=macos VARIANT=arm64
-make ios VARIANT=simulator
-make image PORT=android
-make shell PORT=android
+bash scripts/build.sh switch
+bash scripts/build.sh windows shared
+bash scripts/build.sh macos arm64 libretro
+bash scripts/build.sh ios simulator
+bash scripts/build.sh android image
+bash scripts/build.sh android shell
 ```
 
-The commands below also work through `bash scripts/build.sh <port> [variant] [linkage]`.
+Pass the arguments in the first column to `bash scripts/build.sh`.
+
+Use `bash scripts/build.sh --build-config <port> [variant] [linkage]` to print
+the selected preset and its `binaryDir` and `installDir` from `CMakePresets.json` without starting Docker.
 
 | Command | Port guide | Output |
 |---------|-------|--------|
@@ -58,38 +63,45 @@ The commands below also work through `bash scripts/build.sh <port> [variant] [li
 | `xbox` | [Xbox](ports/xbox/README.md) | `dist/xbox-i386-static/` |
 | `xbox360` | [Xbox 360](ports/xbox360/README.md) | `dist/xbox360-powerpc-static/` |
 
-The port Makefiles mount the repository into the toolchain image. The port guides cover the packaging and installation steps for each target.
+CMake assembles the Docker commands with the SDK options for the selected preset. Before launching standalone builds for Pandora, Xbox, Xbox 360, and Zeebo, CMake reuses cached dependency sources or fetches them with `curl`. The port guides cover the packaging and installation steps for each target.
 
 ## Libretro (RetroArch)
 
-`make -f Makefile.libretro` uses the local CMake toolchain and installs
-`bennugd_libretro` under `dist/`. Set `PREFIX_LIBRETRO` to choose a different
-install directory for a native build. Set `PORT` to select a Docker toolchain,
-with `VARIANT` for choices such as `arm64` on macOS or `simulator` on iOS.
+For a native build, use the `libretro` preset. The dedicated build directory
+lets the native core coexist with Docker builds. Use `--prefix` to pick the
+installation directory.
 
 ```shell
-make -f Makefile.libretro
-make -f Makefile.libretro PORT=switch
-make libretro PORT=ios VARIANT=simulator
+cmake --preset libretro -B build-libretro-native
+cmake --build build-libretro-native
+cmake --install build-libretro-native --prefix dist/libretro
+```
+
+CMake installs the core, its `.info` file, and `INSTALL.md`. For a Docker SDK,
+pass `libretro` after the port and any variant.
+
+```shell
+bash scripts/build.sh switch libretro
+bash scripts/build.sh ios simulator libretro
 ```
 
 On desktop, load the core with RetroArch `-L` and a `.dcb` or `.dat` as content.
 Keep game assets next to the DCB.
 
 ```shell
-make -f Makefile.libretro PORT=macos VARIANT=arm64
+bash scripts/build.sh macos arm64 libretro
 /Applications/RetroArch.app/Contents/MacOS/RetroArch \
   -L dist/macos-arm64-libretro/bennugd_libretro.dylib \
   /path/to/game/main.dcb
 ```
 
 ```shell
-make -f Makefile.libretro PORT=linux
+bash scripts/build.sh linux libretro
 retroarch -L dist/linux-libretro/bennugd_libretro.so /path/to/game/main.dcb
 ```
 
 ```shell
-make -f Makefile.libretro PORT=windows
+bash scripts/build.sh windows libretro
 retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\game\main.dcb
 ```
 
@@ -118,9 +130,7 @@ Android, iOS, and tvOS also produce a shared object/dylib. Consoles that cannot 
 
 Zed and VS Code can attach to the same images via [Dev Containers](https://containers.dev/) (`.devcontainer/`). The default is the Linux toolchain; pick **Web (Emscripten)**, **Windows (MinGW)**, **Android (NDK)**, **Switch (devkitA64)**, **Dreamcast (KallistiOS)**, **PSP (pspdev)**, **PS Vita (vitasdk)**, **PS2 (ps2dev)**, **PS3 (PSL1GHT)**, **PS4 (OpenOrbis)**, **PS5 (payload SDK)**, **OpenPandora (Ångström)**, **Zeebo (arm-none-eabi)**, **Wii (devkitPPC)**, **macOS (osxcross)**, **tvOS (osxcross)**, or **iOS (osxcross)** in the config picker. The repo is mounted at `/src`, same as `build.sh`.
 
-Pinned dependency versions live in `versions.env`. Native Linux packages are listed in `ports/linux/Dockerfile`.
-
-With a local toolchain, `cmake --preset static` (or `make static`) configures, builds, installs, and runs CTest. On Darwin, `make` installs to `dist/macos-arm64-*`.
+Pinned dependency versions live in `versions.env`. The launcher and CI use the same CMake reader for literal `NAME=VALUE` lines. Native Linux packages are listed in `ports/linux/Dockerfile`.
 
 ## Native CMake
 
@@ -135,6 +145,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 |--------|-----------|--------|
 | `static` / `shared` | `build-static` / `build-shared` | Host OS |
 | `libretro` | `build-libretro` | Host `bennugd_libretro` core (static modules, dummy SDL) |
+| `wasm-libretro` | `build-wasm-libretro` | [Emscripten static Libretro core](ports/wasm/README.md#libretro) |
 | `windows-libretro` | `build-windows-libretro` | MinGW-w64 `bennugd_libretro.dll` |
 | `macos-x86_64-libretro` / `macos-arm64-libretro` | `build-macos-*-libretro` | osxcross `bennugd_libretro.dylib` |
 | `windows-static` / `windows-shared` | `build-windows-*` | MinGW-w64 from Linux |
@@ -144,12 +155,16 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `android-arm64` | `build-android-arm64` | NDK `libmain.so` (needs `ANDROID_NDK`) |
 | `switch-host` | `build-switch-host` | Native `bgdc` for Switch demo DCBs |
 | `switch-aarch64` | `build-switch-aarch64` | libnx `bgdi.elf` (needs `DEVKITPRO`) |
+| `switch-package` | `build-switch-package` | [Switch NRO and RomFS](ports/switch/README.md) |
 | `dreamcast-host` | `build-dreamcast-host` | Native `bgdc` for Dreamcast demo DCBs |
 | `dreamcast-sh4` | `build-dreamcast-sh4` | KallistiOS `bgdi.elf` (needs `KOS_BASE`) |
+| `dreamcast-package` | `build-dreamcast-package` | [Dreamcast CDI and demos](ports/dreamcast/README.md) |
 | `psp-host` | `build-psp-host` | Native `bgdc` for PSP demo DCBs |
 | `psp-mips` | `build-psp-mips` | pspdev `bgdi.elf` (needs `PSPDEV`) |
+| `psp-package` | `build-psp-package` | [PSP EBOOT.PBP and demos](ports/psp/README.md) |
 | `vita-host` | `build-vita-host` | Native `bgdc` for Vita demo DCBs |
 | `vita-arm` | `build-vita-arm` | vitasdk `bgdi` (needs `VITASDK`) |
+| `vita-package` | `build-vita-package` | [Vita VPK and bundled demo](ports/vita/README.md) |
 | `tvos-host` | `build-tvos-host` | Native `bgdc` for tvOS demo DCBs |
 | `tvos-arm64` | `build-tvos-arm64` | osxcross `bgdi.app` (unsigned Apple TV) |
 | `tvos-simulator-arm64` | `build-tvos-simulator-arm64` | osxcross `bgdi.app` (tvOS Simulator) |
@@ -160,18 +175,22 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `ios-simulator` | `build-ios-simulator` | Xcode `bgdi.app` (iOS Simulator, macOS host) |
 | `ps2-host` | `build-ps2-host` | Native `bgdc` for PS2 demo DCBs |
 | `ps2-mips` | `build-ps2-mips` | ps2dev `bgdi.elf` (needs `PS2DEV`) |
+| `ps2-package` | `build-ps2-package` | [PS2 bootable ISO and demos](ports/ps2/README.md) |
 | `ps3-host` | `build-ps3-host` | Native `bgdc` for PS3 demo DCBs |
 | `ps3-ppu` | `build-ps3-ppu` | PSL1GHT `bgdi.elf` (needs `PS3DEV`) |
+| `ps3-package` | `build-ps3-package` | [PS3 homebrew PKG and demos](ports/ps3/README.md) |
 | `ps4-host` | `build-ps4-host` | Native `bgdc` for PS4 demo DCBs |
 | `ps4-x86_64` | `build-ps4-x86_64` | OpenOrbis `bgdi.elf` (needs `OO_PS4_TOOLCHAIN`) |
+| `ps4-package` | `build-ps4-package` | [PS4 homebrew PKG and demos](ports/ps4/README.md) |
 | `ps5-host` | `build-ps5-host` | Native `bgdc` for PS5 demo DCBs |
-| `ps5-x86_64` | `build-ps5-x86_64` | ps5-payload-sdk `bgdi.elf`, then `bennugd64-ps5-title.zip` (needs `PS5_PAYLOAD_SDK`) |
+| `ps5-x86_64` | `build-ps5-x86_64` | ps5-payload-sdk `bgdi.elf` (needs `PS5_PAYLOAD_SDK`) |
 | `pandora-host` | `build-pandora-host` | Native `bgdc` for Pandora demo DCBs |
 | `pandora-arm` | `build-pandora-arm` | Ångström `bgdi` (needs `TOOLCHAIN=/opt/openpandora`) |
 | `zeebo-host` | `build-zeebo-host` | Native `bgdc` for Zeebo demo DCBs |
 | `zeebo-arm` | `build-zeebo-arm` | arm-none-eabi `bgdi.elf` (needs `ZEEBO_TOOLCHAIN=/opt/zeebo`) |
 | `wii-host` | `build-wii-host` | Native `bgdc` for Wii demo DCBs |
 | `wii-powerpc` | `build-wii-powerpc` | libogc `bgdi.elf` (needs `DEVKITPRO`) |
+| `wii-package` | `build-wii-package` | [Wii Homebrew Channel package](ports/wii/README.md) |
 | `macos-x86_64-static` / `macos-x86_64-shared` | `build-macos-x86_64-*` | osxcross `o64-clang` |
 | `macos-arm64-static` / `macos-arm64-shared` | `build-macos-arm64-*` | osxcross `oa64-clang` |
 
@@ -187,7 +206,31 @@ cmake --install build-static --prefix dist/bennugd64
 ctest --preset static --output-on-failure
 ```
 
-Shared modules: `--preset shared` (install prefix `dist/linux-shared` or `dist/macos-arm64-shared`).
+Use `--preset shared` for shared modules. Its default install prefix is `dist/linux-shared`. Pass `--prefix` to `cmake --install` to choose a local destination.
+
+Standalone package presets build the host demo compiler when needed and install the
+finished package under `dist/`. The Docker launcher prepares the SDK environment
+and runs the corresponding CMake preset. With the SDK already
+configured, run the preset directly. For example, with the PS5 SDK image:
+
+```shell
+cmake --preset ps5-package
+cmake --build --preset ps5-package
+cmake --install build-ps5-package
+```
+
+| Package preset | Artifact |
+|----------------|----------|
+| `android-package` | `bennugd64.apk` (requires the NDK and Gradle) |
+| `ios-package` / `tvos-package` | Unsigned device `bgdi.app` (osxcross) |
+| `ios-simulator-cross-package` / `tvos-simulator-cross-package` | Simulator `bgdi.app` (osxcross) |
+| `ios-simulator-package` / `tvos-simulator-package` | Simulator `bgdi.app` (Xcode on macOS, install with `--config Debug`) |
+| `pandora-package` | `bennugd64.pnd` |
+| `ps5-package` | Payload `bgdi.elf` and `bennugd64-ps5-title.zip` |
+| `wasm-package` | Browser player, WASI compiler, and IDE (configure with `emcmake cmake --preset wasm-package`) |
+| `xbox-package` | `default.xbe` and XISO |
+| `xbox360-package` | `xenon.elf` and demos |
+| `zeebo-package` | BREW application directories with MIF and MOD files |
 
 Use system libraries instead of fetching them:
 
@@ -221,7 +264,7 @@ cmake --preset static -DBENNUGD_VERSION=1.2.3
 cmake --build --preset static
 ```
 
-`scripts/build.sh` passes `git describe` as `BENNUGD_VERSION` unless you set that variable yourself.
+The launcher and the Docker build matrix in CI use the same CMake Git version resolver. The launcher passes the result as `BENNUGD_VERSION` unless you set that variable yourself.
 
 ## Install / package
 
@@ -277,9 +320,9 @@ USE_DOCKER=1 bash doc/generate.sh
 
 ## CI/CD
 
-Run `make check-ports` to validate the port configuration locally. The check uses Python 3 and Bash.
+Run `cmake -P ports/shared/cmake/PortMatrix.cmake` to validate the port configuration and print the CI build matrix locally.
 
-- CI reads its build matrix from `ports/<port>/ci.json`. Each job builds `ports/<port>/Dockerfile` using the same `scripts/image.sh` settings as `make image`, then invokes the port Makefile. Linux, Windows, and osxcross (x86_64 and arm64) also build shared modules. Pages deploys the `web-wasm32-static` artifact.
-- WASI — host `cmake --preset wasi` + CTest (Wasmtime) → `bennugd64-<tag>-wasi-wasm32-static.zip`
+- CI reads its build matrix from `ports/<port>/ci.json`. Each job gets the Docker image settings from `scripts/build.sh <port> image-config`, builds the image with Buildx, and calls `scripts/build.sh` to run the CMake presets. Linux, Windows, and osxcross (x86_64 and arm64) also build shared modules. Pages deploys the `web-wasm32-static` artifact.
+- WASI — host `BuildPreset.cmake` with the `wasi` preset and CTest (Wasmtime) → `bennugd64-<tag>-wasi-wasm32-static.zip`
 
 On any git tag (for example `1.2.3`), that tag is the version in the `bgdc`/`bgdi` banners, `BUILD_INFO.txt`, and archive names (`bennugd64-<tag>-<os>-<arch>-static` or `-shared`; wasm zips for `web-wasm32-static` and `wasi-wasm32-static`; Android zip for `android-arm64-static`; Switch zip for `switch-aarch64-static`; Dreamcast zip for `dreamcast-sh4-static`; PSP zip for `psp-mips-static`; Vita zip for `vita-arm-static`; tvOS zips for `tvos-arm64-static` and `tvos-simulator-arm64-static`; iOS zips for `ios-arm64-static` and `ios-simulator-arm64-static`; PS2 zip for `ps2-mips-static`; PS3 zip for `ps3-ppu-static`; PS4 zip for `ps4-x86_64-static`; Pandora zip for `pandora-arm-static`; Zeebo zip for `zeebo-arm-static`; Wii zip for `wii-powerpc-static`). The workflow publishes a GitHub Release with archives that embed zlib, libpng, SDL3, SDL3_mixer and the bundled DES library statically (WASI archives embed only zlib and DES; the Android APK ships shared `libSDL3.so` + `libmain.so`; the Switch NRO links SDL3 statically from the devkitPro fork; the Dreamcast CDI links SDL3 statically from the GPF Dreamcast fork; the PSP PBP links SDL3 statically from the pspdev packages; the Vita VPK links official SDL3 statically from FetchContent; the tvOS `.app` links official SDL3 statically with Metal; the iOS `.app` links official SDL3 statically with Metal; the PS2 ISO links official SDL3 statically from FetchContent; the PS3 PKG links SDL3 statically from the onesixromcom PSL1GHT fork; the Pandora PND links official SDL3 statically against the Ångström sysroot; the Wii DOL links SDL3 statically from the libogc2 fork). OS graphics/audio libraries may still be required at runtime on native builds.

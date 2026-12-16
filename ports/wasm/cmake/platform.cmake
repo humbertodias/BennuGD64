@@ -21,18 +21,24 @@ function (bennugd_emscripten_link target)
     -sMIN_WEBGL_VERSION=1
     -sMAX_WEBGL_VERSION=2
     "SHELL:-sEXPORTED_RUNTIME_METHODS=['FS','callMain']"
-    "SHELL:--shell-file ${CMAKE_SOURCE_DIR}/ports/wasm/assets/shell.html"
+    "SHELL:--shell-file '${CMAKE_SOURCE_DIR}/ports/wasm/assets/shell.html'"
   )
   set_target_properties (${target} PROPERTIES SUFFIX ".html")
   set_property (TARGET ${target} APPEND PROPERTY
     LINK_DEPENDS "${CMAKE_SOURCE_DIR}/ports/wasm/assets/shell.html"
   )
 
-  file (GLOB _demo_dcbs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/*.dcb")
+  if (TARGET wasm_demo_bytecode)
+    add_dependencies (${target} wasm_demo_bytecode)
+    set (_demo_dcbs ${BENNUGD_WASM_DEMOS})
+    set_property (TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${_demo_dcbs})
+  else ()
+    file (GLOB _demo_dcbs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/*.dcb")
+  endif ()
   foreach (_demo_dcb IN LISTS _demo_dcbs)
     get_filename_component (_demo_name "${_demo_dcb}" NAME)
     target_link_options (${target} PRIVATE
-      "SHELL:--preload-file ${_demo_dcb}@demo/${_demo_name}"
+      "SHELL:--preload-file '${_demo_dcb}@demo/${_demo_name}'"
     )
   endforeach ()
 endfunction ()

@@ -57,6 +57,53 @@ set (SKIP_INSTALL_HEADERS ON CACHE BOOL "" FORCE)
 set (SKIP_INSTALL_FILES ON CACHE BOOL "" FORCE)
 
 # --- zlib ---
+# Prefer the selected zlib target when dependencies call find_package(ZLIB).
+function (bennugd_write_find_zlib)
+  set (_includes "")
+  math (EXPR _last "${ARGC} - 1")
+  foreach (_index RANGE "${_last}")
+    string (REPLACE "\\" "\\\\" _dir "${ARGV${_index}}")
+    string (REPLACE "\"" "\\\"" _dir "${_dir}")
+    string (REPLACE "$" "\\$" _dir "${_dir}")
+    string (APPEND _includes " \"${_dir}\"")
+  endforeach ()
+  set (_module_dir "${CMAKE_BINARY_DIR}/cmake-overrides")
+  file (WRITE "${_module_dir}/FindZLIB.cmake"
+"if (TARGET ZLIB::ZLIB)
+  set (ZLIB_FOUND TRUE)
+  set (ZLIB_INCLUDE_DIR${_includes})
+  set (ZLIB_INCLUDE_DIRS${_includes})
+  set (ZLIB_LIBRARIES ZLIB::ZLIB)
+  set (ZLIB_LIBRARY ZLIB::ZLIB)
+  return ()
+endif ()
+")
+  list (PREPEND CMAKE_MODULE_PATH "${_module_dir}")
+  set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH}" PARENT_SCOPE)
+endfunction ()
+
+function (bennugd_import_sdk_zlib_png zlib_library zlib_include png_library png_includes)
+  if (NOT TARGET ZLIB::ZLIB)
+    add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
+    set_target_properties (ZLIB::ZLIB PROPERTIES
+      IMPORTED_LOCATION "${zlib_library}"
+      INTERFACE_INCLUDE_DIRECTORIES "${zlib_include}"
+    )
+  endif ()
+  if (NOT TARGET PNG::PNG)
+    add_library (PNG::PNG STATIC IMPORTED GLOBAL)
+    set_target_properties (PNG::PNG PROPERTIES
+      IMPORTED_LOCATION "${png_library}"
+      INTERFACE_INCLUDE_DIRECTORIES "${png_includes}"
+      INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
+    )
+  endif ()
+  set (ZLIB_INCLUDE_DIRS "${zlib_include}" PARENT_SCOPE)
+  set (ZLIB_FOUND TRUE PARENT_SCOPE)
+  set (_bennugd_zlib_include_dirs "${zlib_include}" PARENT_SCOPE)
+  set (_bennugd_skip_fetch_zlib_png TRUE PARENT_SCOPE)
+endfunction ()
+
 set (_bennugd_skip_fetch_zlib_png FALSE)
 if (PLATFORM_XBOX360 OR XBOX360)
   set (_xbox360_ports "${DEVKITXENON}/usr")
@@ -69,25 +116,7 @@ if (PLATFORM_XBOX360 OR XBOX360)
       message (FATAL_ERROR "libXenon dependency missing: ${_xbox360_required}")
     endif ()
   endforeach ()
-  if (NOT TARGET ZLIB::ZLIB)
-    add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
-    set_target_properties (ZLIB::ZLIB PROPERTIES
-      IMPORTED_LOCATION "${ZLIB_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES "${ZLIB_INCLUDE_DIR}"
-    )
-  endif ()
-  if (NOT TARGET PNG::PNG)
-    add_library (PNG::PNG STATIC IMPORTED GLOBAL)
-    set_target_properties (PNG::PNG PROPERTIES
-      IMPORTED_LOCATION "${PNG_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES "${PNG_PNG_INCLUDE_DIR}"
-      INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
-    )
-  endif ()
-  set (ZLIB_INCLUDE_DIRS "${ZLIB_INCLUDE_DIR}")
-  set (ZLIB_FOUND TRUE)
-  set (_bennugd_zlib_include_dirs "${ZLIB_INCLUDE_DIR}")
-  set (_bennugd_skip_fetch_zlib_png TRUE)
+  bennugd_import_sdk_zlib_png ("${ZLIB_LIBRARY}" "${ZLIB_INCLUDE_DIR}" "${PNG_LIBRARY}" "${PNG_PNG_INCLUDE_DIR}")
   message (STATUS "Xbox 360: zlib/libpng from ${_xbox360_ports}")
 elseif (PLATFORM_PS2 OR PS2)
   # ps2sdk-ports already has zlib/libpng on the EE include path. FetchContent
@@ -105,26 +134,8 @@ elseif (PLATFORM_PS2 OR PS2)
   find_library (ZLIB_LIBRARY z HINTS "${_ps2_ports}/lib" NO_DEFAULT_PATH REQUIRED)
   find_path (PNG_PNG_INCLUDE_DIR png.h HINTS "${_ps2_ports}/include" NO_DEFAULT_PATH REQUIRED)
   find_library (PNG_LIBRARY png HINTS "${_ps2_ports}/lib" NO_DEFAULT_PATH REQUIRED)
-  if (NOT TARGET ZLIB::ZLIB)
-    add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
-    set_target_properties (ZLIB::ZLIB PROPERTIES
-      IMPORTED_LOCATION "${ZLIB_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES "${ZLIB_INCLUDE_DIR}"
-    )
-  endif ()
-  set (ZLIB_INCLUDE_DIRS "${ZLIB_INCLUDE_DIR}")
-  set (ZLIB_FOUND TRUE)
-  set (_bennugd_zlib_include_dirs "${ZLIB_INCLUDE_DIR}")
-  if (NOT TARGET PNG::PNG)
-    add_library (PNG::PNG STATIC IMPORTED GLOBAL)
-    set_target_properties (PNG::PNG PROPERTIES
-      IMPORTED_LOCATION "${PNG_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES "${PNG_PNG_INCLUDE_DIR}"
-      INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
-    )
-  endif ()
+  bennugd_import_sdk_zlib_png ("${ZLIB_LIBRARY}" "${ZLIB_INCLUDE_DIR}" "${PNG_LIBRARY}" "${PNG_PNG_INCLUDE_DIR}")
   message (STATUS "PS2: zlib/libpng from ${_ps2_ports}")
-  set (_bennugd_skip_fetch_zlib_png TRUE)
 elseif (PLATFORM_PS3 OR PS3)
   # Same mismatch: ps3dev portlibs zlib is 1.2.x, FetchContent libpng 1.6
   # wants 1.3.1. Prefer a matching portlibs pair when both are installed.
@@ -172,37 +183,9 @@ elseif (PLATFORM_PS3 OR PS3)
     set (ZLIB_LIBRARY "${_ps3_zlib_a}")
     set (PNG_PNG_INCLUDE_DIR "${_ps3_png_h}")
     set (PNG_LIBRARY "${_ps3_png_a}")
-    if (NOT TARGET ZLIB::ZLIB)
-      add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
-      set_target_properties (ZLIB::ZLIB PROPERTIES
-        IMPORTED_LOCATION "${ZLIB_LIBRARY}"
-        INTERFACE_INCLUDE_DIRECTORIES "${ZLIB_INCLUDE_DIR}"
-      )
-    endif ()
-    set (ZLIB_INCLUDE_DIRS "${ZLIB_INCLUDE_DIR}")
-    set (ZLIB_FOUND TRUE)
-    set (_bennugd_zlib_include_dirs "${ZLIB_INCLUDE_DIR}")
-    if (NOT TARGET PNG::PNG)
-      add_library (PNG::PNG STATIC IMPORTED GLOBAL)
-      set_target_properties (PNG::PNG PROPERTIES
-        IMPORTED_LOCATION "${PNG_LIBRARY}"
-        INTERFACE_INCLUDE_DIRECTORIES "${PNG_PNG_INCLUDE_DIR}"
-        INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
-      )
-    endif ()
+    bennugd_import_sdk_zlib_png ("${ZLIB_LIBRARY}" "${ZLIB_INCLUDE_DIR}" "${PNG_LIBRARY}" "${PNG_PNG_INCLUDE_DIR}")
     message (STATUS "PS3: zlib/libpng from ${_ps3_ports}")
-    set (_bennugd_skip_fetch_zlib_png TRUE)
-    file (WRITE "${CMAKE_BINARY_DIR}/cmake-overrides/FindZLIB.cmake"
-"if (TARGET ZLIB::ZLIB)
-  set (ZLIB_FOUND TRUE)
-  set (ZLIB_INCLUDE_DIR \"${ZLIB_INCLUDE_DIR}\")
-  set (ZLIB_INCLUDE_DIRS \"${ZLIB_INCLUDE_DIR}\")
-  set (ZLIB_LIBRARIES ZLIB::ZLIB)
-  set (ZLIB_LIBRARY ZLIB::ZLIB)
-  return ()
-endif ()
-")
-    list (PREPEND CMAKE_MODULE_PATH "${CMAKE_BINARY_DIR}/cmake-overrides")
+    bennugd_write_find_zlib ("${ZLIB_INCLUDE_DIR}")
   endif ()
 endif ()
 if (PLATFORM_XBOX OR XBOX)
@@ -218,29 +201,12 @@ if (PLATFORM_XBOX OR XBOX)
   if (NOT EXISTS "${_xbox_lib}/libzlib.lib" OR NOT EXISTS "${_xbox_lib}/libpng.lib")
     message (FATAL_ERROR "nxdk zlib/libpng not found under ${NXDK_DIR}/lib")
   endif ()
-  if (NOT TARGET ZLIB::ZLIB)
-    add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
-    set_target_properties (ZLIB::ZLIB PROPERTIES
-      IMPORTED_LOCATION "${_xbox_lib}/libzlib.lib"
-      INTERFACE_INCLUDE_DIRECTORIES "${_xbox_inc}/zlib/zlib"
-    )
-  endif ()
   set (ZLIB_INCLUDE_DIR "${_xbox_inc}/zlib/zlib")
-  set (ZLIB_INCLUDE_DIRS "${_xbox_inc}/zlib/zlib")
-  set (ZLIB_FOUND TRUE)
-  set (_bennugd_zlib_include_dirs "${_xbox_inc}/zlib/zlib")
-  if (NOT TARGET PNG::PNG)
-    add_library (PNG::PNG STATIC IMPORTED GLOBAL)
-    set_target_properties (PNG::PNG PROPERTIES
-      IMPORTED_LOCATION "${_xbox_lib}/libpng.lib"
-      INTERFACE_INCLUDE_DIRECTORIES "${_xbox_inc}/libpng/libpng;${_xbox_inc}/libpng"
-      INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
-    )
-  endif ()
+  bennugd_import_sdk_zlib_png ("${_xbox_lib}/libzlib.lib" "${ZLIB_INCLUDE_DIR}"
+    "${_xbox_lib}/libpng.lib" "${_xbox_inc}/libpng/libpng;${_xbox_inc}/libpng")
   # nxdk zlib is Z_SOLO (no gzopen); skip gzip FILE* wrappers in files.c.
   add_compile_definitions (NO_ZLIB=1)
   message (STATUS "Xbox: zlib/libpng from ${NXDK_DIR} (Z_SOLO / NO_ZLIB)")
-  set (_bennugd_skip_fetch_zlib_png TRUE)
 endif ()
 if (NOT _bennugd_skip_fetch_zlib_png)
 set (ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -268,18 +234,7 @@ set (ZLIB_INCLUDE_DIRS "${zlib_SOURCE_DIR}" "${zlib_BINARY_DIR}")
 set (_bennugd_zlib_include_dirs "${zlib_SOURCE_DIR}" "${zlib_BINARY_DIR}")
 set (ZLIB_FOUND TRUE)
 
-# libpng calls find_package(ZLIB); prefer our in-tree target over the module.
-file (WRITE "${CMAKE_BINARY_DIR}/cmake-overrides/FindZLIB.cmake"
-"if (TARGET ZLIB::ZLIB)
-  set (ZLIB_FOUND TRUE)
-  set (ZLIB_INCLUDE_DIR \"${zlib_SOURCE_DIR}\" \"${zlib_BINARY_DIR}\")
-  set (ZLIB_INCLUDE_DIRS \"${zlib_SOURCE_DIR}\" \"${zlib_BINARY_DIR}\")
-  set (ZLIB_LIBRARIES ZLIB::ZLIB)
-  set (ZLIB_LIBRARY ZLIB::ZLIB)
-  return ()
-endif ()
-")
-list (PREPEND CMAKE_MODULE_PATH "${CMAKE_BINARY_DIR}/cmake-overrides")
+bennugd_write_find_zlib ("${zlib_SOURCE_DIR}" "${zlib_BINARY_DIR}")
 endif ()
 
 if (COMPILER_ONLY)
@@ -391,40 +346,6 @@ if (PLATFORM_PS3 OR PS3)
   set (HAVE_GETHOSTNAME OFF CACHE BOOL "" FORCE)
   # try_compile is STATIC_LIBRARY; unistd.h declares sysconf but PSL1GHT
   # libc has no symbol (SDL_cpuinfo then fails at bgdi link).
-  set (HAVE_SYSCONF OFF CACHE BOOL "" FORCE)
-  set (HAVE_GETPAGESIZE OFF CACHE BOOL "" FORCE)
-endif ()
-if (PLATFORM_PS4 OR PS4)
-  set (SDL_SYSTEM_ICONV OFF CACHE BOOL "" FORCE)
-  set (SDL_DLOPEN_NOTES OFF CACHE BOOL "" FORCE)
-  set (SDL_DEPS_SHARED OFF CACHE BOOL "" FORCE)
-  set (SDL_OPENGL OFF CACHE BOOL "" FORCE)
-  set (SDL_OPENGLES OFF CACHE BOOL "" FORCE)
-  set (SDL_RENDER_GPU OFF CACHE BOOL "" FORCE)
-  set (SDL_GPU OFF CACHE BOOL "" FORCE)
-  set (SDL_HIDAPI OFF CACHE BOOL "" FORCE)
-  set (SDL_VIRTUAL_JOYSTICK OFF CACHE BOOL "" FORCE)
-  set (SDL_CAMERA OFF CACHE BOOL "" FORCE)
-  set (SDL_HAPTIC OFF CACHE BOOL "" FORCE)
-  set (SDL_SENSOR OFF CACHE BOOL "" FORCE)
-  set (SDL_X11 OFF CACHE BOOL "" FORCE)
-  set (SDL_WAYLAND OFF CACHE BOOL "" FORCE)
-  set (SDL_KMSDRM OFF CACHE BOOL "" FORCE)
-  set (SDL_VULKAN OFF CACHE BOOL "" FORCE)
-  set (SDL_OSS OFF CACHE BOOL "" FORCE)
-  set (SDL_ALSA OFF CACHE BOOL "" FORCE)
-  set (SDL_JACK OFF CACHE BOOL "" FORCE)
-  set (SDL_PIPEWIRE OFF CACHE BOOL "" FORCE)
-  set (SDL_PULSEAUDIO OFF CACHE BOOL "" FORCE)
-  set (SDL_SNDIO OFF CACHE BOOL "" FORCE)
-  set (SDL_DBUS OFF CACHE BOOL "" FORCE)
-  set (SDL_IBUS OFF CACHE BOOL "" FORCE)
-  set (SDL_LIBUDEV OFF CACHE BOOL "" FORCE)
-  set (SDL_PTHREADS ON CACHE BOOL "" FORCE)
-  # Upstream SDL3 has no Orbis video; allow dummy/offscreen without X11/Wayland.
-  set (SDL_UNIX_CONSOLE_BUILD ON CACHE BOOL "" FORCE)
-  set (HAVE_FDATASYNC OFF CACHE BOOL "" FORCE)
-  set (HAVE_GETHOSTNAME OFF CACHE BOOL "" FORCE)
   set (HAVE_SYSCONF OFF CACHE BOOL "" FORCE)
   set (HAVE_GETPAGESIZE OFF CACHE BOOL "" FORCE)
 endif ()
@@ -614,6 +535,12 @@ FetchContent_Declare (
   GIT_TAG "${BENNUGD_SDL3_REF}"
   GIT_SHALLOW TRUE
 )
+if (PLATFORM_XBOX OR XBOX)
+  include ("${CMAKE_SOURCE_DIR}/ports/xbox/cmake/sdl-patches.cmake")
+endif ()
+if (PLATFORM_PS4 OR PS4)
+  include ("${CMAKE_SOURCE_DIR}/ports/ps4/cmake/sdl-patches.cmake")
+endif ()
 FetchContent_GetProperties (sdl3)
 if (NOT sdl3_POPULATED)
   FetchContent_Populate (sdl3)
@@ -717,156 +644,10 @@ if (NOT sdl3_POPULATED)
     endif ()
   endif ()
   if (PLATFORM_XBOX OR XBOX)
-    # SDL forces UNICODE before windows.h; nxdk only ships ANSI WinAPI aliases.
-    set (_xbox_sdl_windows "${sdl3_SOURCE_DIR}/src/core/windows/SDL_windows.h")
-    if (EXISTS "${_xbox_sdl_windows}")
-      # Replace the full Windows core header/helpers with nxdk-safe stubs.
-      file (COPY "${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows.h"
-            DESTINATION "${sdl3_SOURCE_DIR}/src/core/windows")
-      file (COPY "${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows.c"
-            DESTINATION "${sdl3_SOURCE_DIR}/src/core/windows")
-    endif ()
-    # Stub subsystems that hardcode desktop WinAPI / Unicode.
-    set (_xbox_sdl_copies
-      "src/filesystem/windows/SDL_sysfsops.c|ports/xbox/src/sdl/SDL_sysfsops.c"
-      "src/filesystem/windows/SDL_sysfilesystem.c|ports/xbox/src/sdl/SDL_sysfilesystem.c"
-      "src/timer/windows/SDL_systimer.c|ports/xbox/src/sdl/SDL_systimer.c"
-      "src/time/windows/SDL_systime.c|ports/xbox/src/sdl/SDL_systime.c"
-      "src/locale/windows/SDL_syslocale.c|ports/xbox/src/sdl/SDL_syslocale.c"
-      "src/power/windows/SDL_syspower.c|ports/xbox/src/sdl/SDL_syspower.c"
-      "src/loadso/windows/SDL_sysloadso.c|ports/xbox/src/sdl/SDL_sysloadso.c"
-      "src/misc/windows/SDL_sysurl.c|ports/xbox/src/sdl/SDL_sysurl.c"
-    )
-    foreach (_xbox_pair ${_xbox_sdl_copies})
-      string (REPLACE "|" ";" _xbox_pair_list "${_xbox_pair}")
-      list (GET _xbox_pair_list 0 _xbox_dst_rel)
-      list (GET _xbox_pair_list 1 _xbox_src_rel)
-      set (_xbox_dst "${sdl3_SOURCE_DIR}/${_xbox_dst_rel}")
-      set (_xbox_src "${CMAKE_SOURCE_DIR}/${_xbox_src_rel}")
-      if (EXISTS "${_xbox_src}" AND EXISTS "${_xbox_dst}")
-        configure_file ("${_xbox_src}" "${_xbox_dst}" COPYONLY)
-      endif ()
-    endforeach ()
-    # Silence unused desktop-only core sources pulled by sdl_glob_sources.
-    foreach (_xbox_empty SDL_hid.c SDL_immdevice.c SDL_xinput.c pch.c)
-      if (EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty}")
-        configure_file ("${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows_empty.c"
-          "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty}" COPYONLY)
-      endif ()
-    endforeach ()
-    foreach (_xbox_empty_cpp SDL_gameinput.cpp pch_cpp.cpp)
-      if (EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty_cpp}")
-        file (WRITE "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty_cpp}"
-          "// Empty stub for nxdk\n")
-      endif ()
-    endforeach ()
-    # Do not link desktop Win32 import libs that nxdk does not provide.
-    set (_xbox_sdl_cmake "${sdl3_SOURCE_DIR}/CMakeLists.txt")
-    if (EXISTS "${_xbox_sdl_cmake}")
-      file (READ "${_xbox_sdl_cmake}" _xbox_sdl_cmake_txt)
-      if (NOT _xbox_sdl_cmake_txt MATCHES "BENNUGD_XBOX_NO_WIN32_LIBS")
-        string (REPLACE
-"  sdl_link_dependency(base LIBS kernel32 user32 gdi32 winmm imm32 ole32 oleaut32 version uuid advapi32 setupapi shell32)"
-"  # BENNUGD_XBOX_NO_WIN32_LIBS
-  if(NOT NXDK)
-    sdl_link_dependency(base LIBS kernel32 user32 gdi32 winmm imm32 ole32 oleaut32 version uuid advapi32 setupapi shell32)
-  endif()"
-          _xbox_sdl_cmake_txt "${_xbox_sdl_cmake_txt}")
-        file (WRITE "${_xbox_sdl_cmake}" "${_xbox_sdl_cmake_txt}")
-      endif ()
-    endif ()
+    bennugd_prepare_nxdk_sdl ("${sdl3_SOURCE_DIR}")
   endif ()
   if (PLATFORM_PS4 OR PS4)
-    # SDL's hint/property store locks an SDL pthread mutex. OpenOrbis cannot
-    # safely use that Linux pthread path yet, so select plain malloc at build
-    # time and avoid SDL_GetHintBoolean() during every surface allocation.
-    set (_ps4_surface "${sdl3_SOURCE_DIR}/src/video/SDL_surface.c")
-    file (READ "${_ps4_surface}" _ps4_surface_text)
-    set (_ps4_surface_old
-"        if (SDL_GetHintBoolean(\"SDL_SURFACE_MALLOC\", false)) {
-            surface->pixels = SDL_malloc(size);
-        } else {
-            surface->flags |= SDL_SURFACE_SIMD_ALIGNED;
-            surface->pixels = SDL_aligned_alloc(SDL_GetSIMDAlignment(), size);
-        }")
-    set (_ps4_surface_new
-"#ifdef __ORBIS__
-        surface->pixels = SDL_malloc(size);
-#else
-        if (SDL_GetHintBoolean(\"SDL_SURFACE_MALLOC\", false)) {
-            surface->pixels = SDL_malloc(size);
-        } else {
-            surface->flags |= SDL_SURFACE_SIMD_ALIGNED;
-            surface->pixels = SDL_aligned_alloc(SDL_GetSIMDAlignment(), size);
-        }
-#endif")
-    if (_ps4_surface_text MATCHES "SDL_GetHintBoolean\\(\"SDL_SURFACE_MALLOC\"")
-      string (REPLACE "${_ps4_surface_old}" "${_ps4_surface_new}"
-        _ps4_surface_text "${_ps4_surface_text}")
-      file (WRITE "${_ps4_surface}" "${_ps4_surface_text}")
-    endif ()
-
-    # OpenOrbis exposes pthread-shaped types, but the generic mutex lock path
-    # faults when SDL initializes its first audio stream. Keep SDL's ownership
-    # logic and route only the primitive operations to libkernel.
-    set (_ps4_mutex "${sdl3_SOURCE_DIR}/src/thread/pthread/SDL_sysmutex.c")
-    file (READ "${_ps4_mutex}" _ps4_mutex_text)
-    if (NOT _ps4_mutex_text MATCHES "BENNUGD_PS4_MUTEX_BACKEND")
-      string (REPLACE
-"#include \"SDL_sysmutex_c.h\""
-"#include \"SDL_sysmutex_c.h\"
-
-#ifdef __ORBIS__
-#include <orbis/libkernel.h>
-#define BENNUGD_PS4_MUTEX_BACKEND 1
-static int SDL_PS4_InitMutex(pthread_mutex_t *mutex)
-{
-    void *attr_storage = NULL;
-    OrbisPthreadMutexattr *attr = (OrbisPthreadMutexattr *)&attr_storage;
-    int rc = scePthreadMutexattrInit(attr);
-    if (rc == 0) {
-        rc = scePthreadMutexattrSettype(attr, PTHREAD_MUTEX_RECURSIVE);
-    }
-    if (rc == 0) {
-        rc = scePthreadMutexInit((OrbisPthreadMutex *)mutex, attr, \"SDL mutex\");
-    }
-    if (attr_storage) {
-        scePthreadMutexattrDestroy(attr);
-    }
-    return rc;
-}
-#define pthread_mutexattr_init(a) 0
-#define pthread_mutexattr_destroy(a) 0
-#define pthread_mutexattr_settype(a, t) 0
-#define pthread_mutex_init(m, a) SDL_PS4_InitMutex(m)
-#define pthread_mutex_destroy(m) scePthreadMutexDestroy((OrbisPthreadMutex *)(m))
-#define pthread_mutex_lock(m) scePthreadMutexLock((OrbisPthreadMutex *)(m))
-#define pthread_mutex_unlock(m) scePthreadMutexUnlock((OrbisPthreadMutex *)(m))
-static int SDL_PS4_TryLockMutex(pthread_mutex_t *mutex)
-{
-    return scePthreadMutexTrylock((OrbisPthreadMutex *)mutex) == 0 ? 0 : EBUSY;
-}
-#define pthread_mutex_trylock(m) SDL_PS4_TryLockMutex(m)
-#endif"
-        _ps4_mutex_text "${_ps4_mutex_text}")
-      file (WRITE "${_ps4_mutex}" "${_ps4_mutex_text}")
-    endif ()
-
-    # The thread-safe global property registry creates a pthread RWLock that
-    # stalls on OpenOrbis. Property values retain their own working mutexes.
-    # Registry objects are created and published by the game thread before
-    # the audio worker can observe them, so the registry itself can be plain.
-    set (_ps4_properties "${sdl3_SOURCE_DIR}/src/SDL_properties.c")
-    file (READ "${_ps4_properties}" _ps4_properties_text)
-    if (_ps4_properties_text MATCHES
-        "SDL_CreateHashTable\\(0, true, SDL_HashID")
-      string (REPLACE
-        "SDL_CreateHashTable(0, true, SDL_HashID"
-        "SDL_CreateHashTable(0, false, SDL_HashID"
-        _ps4_properties_text "${_ps4_properties_text}")
-      file (WRITE "${_ps4_properties}" "${_ps4_properties_text}")
-    endif ()
-
+    bennugd_prepare_ps4_sdl ("${sdl3_SOURCE_DIR}")
   endif ()
   add_subdirectory (${sdl3_SOURCE_DIR} ${sdl3_BINARY_DIR} EXCLUDE_FROM_ALL)
 endif ()
@@ -887,212 +668,8 @@ if (PLATFORM_ZEEBO OR ZEEBO)
 endif ()
 
 # Always refresh nxdk SDL stubs (FetchContent may already be populated).
-  if ((PLATFORM_XBOX OR XBOX) AND DEFINED sdl3_SOURCE_DIR AND EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/SDL_windows.h")
-  file (COPY "${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows.h"
-        DESTINATION "${sdl3_SOURCE_DIR}/src/core/windows")
-  file (COPY "${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows.c"
-        DESTINATION "${sdl3_SOURCE_DIR}/src/core/windows")
-  # Static XBE: disable SDL dynamic API jump table.
-  set (_xbox_dynapi "${sdl3_SOURCE_DIR}/src/dynapi/SDL_dynapi.h")
-  if (EXISTS "${_xbox_dynapi}")
-    file (READ "${_xbox_dynapi}" _xbox_dynapi_txt)
-    if (NOT _xbox_dynapi_txt MATCHES "BENNUGD_XBOX_NO_DYNAPI")
-      string (REPLACE
-"elif defined(SDL_PLATFORM_VITA)
-#define SDL_DYNAMIC_API 0 // vitasdk doesn't support dynamic linking
-#elif defined(SDL_PLATFORM_3DS)"
-"elif defined(SDL_PLATFORM_VITA)
-#define SDL_DYNAMIC_API 0 // vitasdk doesn't support dynamic linking
-#elif defined(NXDK) || defined(__XBOX__) || defined(TARGET_XBOX)
-#define SDL_DYNAMIC_API 0 /* BENNUGD_XBOX_NO_DYNAPI */
-#elif defined(SDL_PLATFORM_3DS)"
-        _xbox_dynapi_txt "${_xbox_dynapi_txt}")
-      file (WRITE "${_xbox_dynapi}" "${_xbox_dynapi_txt}")
-    endif ()
-  endif ()
-  # Avoid desktop WinAPI RAM/mouse queries that nxdk does not provide.
-  set (_xbox_cpuinfo "${sdl3_SOURCE_DIR}/src/cpuinfo/SDL_cpuinfo.c")
-  if (EXISTS "${_xbox_cpuinfo}")
-    file (READ "${_xbox_cpuinfo}" _xbox_cpuinfo_txt)
-    if (NOT _xbox_cpuinfo_txt MATCHES "BENNUGD_XBOX_SYSTEM_RAM")
-      string (REPLACE
-"#if defined(SDL_PLATFORM_WINDOWS)
-        if (SDL_SystemRAM <= 0) {
-            MEMORYSTATUSEX stat;
-            stat.dwLength = sizeof(stat);
-            if (GlobalMemoryStatusEx(&stat)) {
-                SDL_SystemRAM = (int)(stat.ullTotalPhys / (1024 * 1024));
-            }
-        }
-#endif"
-"#if defined(SDL_PLATFORM_WINDOWS) && !defined(NXDK)
-        if (SDL_SystemRAM <= 0) {
-            MEMORYSTATUSEX stat;
-            stat.dwLength = sizeof(stat);
-            if (GlobalMemoryStatusEx(&stat)) {
-                SDL_SystemRAM = (int)(stat.ullTotalPhys / (1024 * 1024));
-            }
-        }
-#elif defined(NXDK)
-        if (SDL_SystemRAM <= 0) {
-            SDL_SystemRAM = 64; /* BENNUGD_XBOX_SYSTEM_RAM */
-        }
-#endif"
-        _xbox_cpuinfo_txt "${_xbox_cpuinfo_txt}")
-      file (WRITE "${_xbox_cpuinfo}" "${_xbox_cpuinfo_txt}")
-    endif ()
-  endif ()
-  set (_xbox_mouse "${sdl3_SOURCE_DIR}/src/events/SDL_mouse.c")
-  if (EXISTS "${_xbox_mouse}")
-    file (READ "${_xbox_mouse}" _xbox_mouse_txt)
-    if (NOT _xbox_mouse_txt MATCHES "BENNUGD_XBOX_MOUSE_CLICK")
-      string (REPLACE
-"#if defined(SDL_PLATFORM_WIN32) || defined(SDL_PLATFORM_WINGDK)
-        mouse->double_click_time = GetDoubleClickTime();
-#else
-        mouse->double_click_time = 500;
-#endif"
-"#if (defined(SDL_PLATFORM_WIN32) || defined(SDL_PLATFORM_WINGDK)) && !defined(NXDK)
-        mouse->double_click_time = GetDoubleClickTime();
-#else
-        mouse->double_click_time = 500; /* BENNUGD_XBOX_MOUSE_CLICK */
-#endif"
-        _xbox_mouse_txt "${_xbox_mouse_txt}")
-      file (WRITE "${_xbox_mouse}" "${_xbox_mouse_txt}")
-    endif ()
-  endif ()
-  # Skip desktop process/console WinAPI on nxdk.
-  set (_xbox_sdl_c "${sdl3_SOURCE_DIR}/src/SDL.c")
-  if (EXISTS "${_xbox_sdl_c}")
-    file (READ "${_xbox_sdl_c}" _xbox_sdl_c_txt)
-    if (NOT _xbox_sdl_c_txt MATCHES "BENNUGD_XBOX_EXIT_PROCESS")
-      string (REPLACE
-"#if defined(SDL_PLATFORM_WINDOWS)
-    /* \"if you do not know the state of all threads in your process, it is
-       better to call TerminateProcess than ExitProcess\"
-       https://msdn.microsoft.com/en-us/library/windows/desktop/ms682658(v=vs.85).aspx */
-    TerminateProcess(GetCurrentProcess(), exitcode);
-    /* MingW doesn't have TerminateProcess marked as noreturn, so add an
-       ExitProcess here that will never be reached but make MingW happy. */
-    ExitProcess(exitcode);
-#elif defined(SDL_PLATFORM_EMSCRIPTEN)"
-"#if defined(SDL_PLATFORM_WINDOWS) && !defined(NXDK) /* BENNUGD_XBOX_EXIT_PROCESS */
-    /* \"if you do not know the state of all threads in your process, it is
-       better to call TerminateProcess than ExitProcess\"
-       https://msdn.microsoft.com/en-us/library/windows/desktop/ms682658(v=vs.85).aspx */
-    TerminateProcess(GetCurrentProcess(), exitcode);
-    /* MingW doesn't have TerminateProcess marked as noreturn, so add an
-       ExitProcess here that will never be reached but make MingW happy. */
-    ExitProcess(exitcode);
-#elif defined(SDL_PLATFORM_EMSCRIPTEN)"
-        _xbox_sdl_c_txt "${_xbox_sdl_c_txt}")
-      file (WRITE "${_xbox_sdl_c}" "${_xbox_sdl_c_txt}")
-    endif ()
-    if (NOT _xbox_sdl_c_txt MATCHES "BENNUGD_XBOX_HELPER_WINDOW")
-      file (READ "${_xbox_sdl_c}" _xbox_sdl_c_txt)
-      string (REPLACE
-"#ifdef SDL_PLATFORM_WINDOWS
-extern bool SDL_HelperWindowCreate(void);
-extern void SDL_HelperWindowDestroy(void);
-#endif"
-"#if defined(SDL_PLATFORM_WINDOWS) && !defined(NXDK) /* BENNUGD_XBOX_HELPER_WINDOW */
-extern bool SDL_HelperWindowCreate(void);
-extern void SDL_HelperWindowDestroy(void);
-#endif"
-        _xbox_sdl_c_txt "${_xbox_sdl_c_txt}")
-      string (REPLACE
-"#ifdef SDL_PLATFORM_WINDOWS
-    if (flags & (SDL_INIT_HAPTIC | SDL_INIT_JOYSTICK)) {
-        if (!SDL_HelperWindowCreate()) {
-            goto quit_and_error;
-        }
-    }
-#endif"
-"#if defined(SDL_PLATFORM_WINDOWS) && !defined(NXDK) /* BENNUGD_XBOX_HELPER_WINDOW */
-    if (flags & (SDL_INIT_HAPTIC | SDL_INIT_JOYSTICK)) {
-        if (!SDL_HelperWindowCreate()) {
-            goto quit_and_error;
-        }
-    }
-#endif"
-        _xbox_sdl_c_txt "${_xbox_sdl_c_txt}")
-      string (REPLACE
-"#ifdef SDL_PLATFORM_WINDOWS
-    SDL_HelperWindowDestroy();
-#endif"
-"#if defined(SDL_PLATFORM_WINDOWS) && !defined(NXDK) /* BENNUGD_XBOX_HELPER_WINDOW */
-    SDL_HelperWindowDestroy();
-#endif"
-        _xbox_sdl_c_txt "${_xbox_sdl_c_txt}")
-      file (WRITE "${_xbox_sdl_c}" "${_xbox_sdl_c_txt}")
-    endif ()
-  endif ()
-  set (_xbox_sdl_log "${sdl3_SOURCE_DIR}/src/SDL_log.c")
-  if (EXISTS "${_xbox_sdl_log}")
-    file (READ "${_xbox_sdl_log}" _xbox_sdl_log_txt)
-    if (NOT _xbox_sdl_log_txt MATCHES "BENNUGD_XBOX_LOG")
-      string (REPLACE
-"#if defined(SDL_PLATFORM_WINDOWS)
-    // Way too many allocations here, urgh"
-"#if defined(SDL_PLATFORM_WINDOWS) && !defined(NXDK) /* BENNUGD_XBOX_LOG */
-    // Way too many allocations here, urgh"
-        _xbox_sdl_log_txt "${_xbox_sdl_log_txt}")
-      string (REPLACE
-"#if defined(SDL_PLATFORM_WIN32) && !defined(SDL_PLATFORM_GDK)"
-"#if defined(SDL_PLATFORM_WIN32) && !defined(SDL_PLATFORM_GDK) && !defined(NXDK)"
-        _xbox_sdl_log_txt "${_xbox_sdl_log_txt}")
-      file (WRITE "${_xbox_sdl_log}" "${_xbox_sdl_log_txt}")
-    endif ()
-  endif ()
-  set (_xbox_sdl_copies
-    "src/filesystem/windows/SDL_sysfsops.c|ports/xbox/src/sdl/SDL_sysfsops.c"
-    "src/filesystem/windows/SDL_sysfilesystem.c|ports/xbox/src/sdl/SDL_sysfilesystem.c"
-    "src/timer/windows/SDL_systimer.c|ports/xbox/src/sdl/SDL_systimer.c"
-    "src/time/windows/SDL_systime.c|ports/xbox/src/sdl/SDL_systime.c"
-    "src/locale/windows/SDL_syslocale.c|ports/xbox/src/sdl/SDL_syslocale.c"
-    "src/power/windows/SDL_syspower.c|ports/xbox/src/sdl/SDL_syspower.c"
-    "src/loadso/windows/SDL_sysloadso.c|ports/xbox/src/sdl/SDL_sysloadso.c"
-    "src/misc/windows/SDL_sysurl.c|ports/xbox/src/sdl/SDL_sysurl.c"
-    "src/process/windows/SDL_windowsprocess.c|ports/xbox/src/sdl/SDL_windowsprocess.c"
-    "src/main/windows/SDL_sysmain_runapp.c|ports/xbox/src/sdl/SDL_sysmain_runapp.c"
-    "src/thread/windows/SDL_systhread.c|ports/xbox/src/sdl/SDL_systhread.c"
-  )
-  foreach (_xbox_pair ${_xbox_sdl_copies})
-    string (REPLACE "|" ";" _xbox_pair_list "${_xbox_pair}")
-    list (GET _xbox_pair_list 0 _xbox_dst_rel)
-    list (GET _xbox_pair_list 1 _xbox_src_rel)
-    set (_xbox_dst "${sdl3_SOURCE_DIR}/${_xbox_dst_rel}")
-    set (_xbox_src "${CMAKE_SOURCE_DIR}/${_xbox_src_rel}")
-    if (EXISTS "${_xbox_src}" AND EXISTS "${_xbox_dst}")
-      configure_file ("${_xbox_src}" "${_xbox_dst}" COPYONLY)
-    endif ()
-  endforeach ()
-  foreach (_xbox_empty SDL_hid.c SDL_immdevice.c SDL_xinput.c pch.c)
-    if (EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty}")
-      configure_file ("${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows_empty.c"
-        "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty}" COPYONLY)
-    endif ()
-  endforeach ()
-  foreach (_xbox_empty_cpp SDL_gameinput.cpp pch_cpp.cpp)
-    if (EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty_cpp}")
-      file (WRITE "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty_cpp}"
-        "// Empty stub for nxdk\n")
-    endif ()
-  endforeach ()
-  set (_xbox_sdl_cmake "${sdl3_SOURCE_DIR}/CMakeLists.txt")
-  if (EXISTS "${_xbox_sdl_cmake}")
-    file (READ "${_xbox_sdl_cmake}" _xbox_sdl_cmake_txt)
-    if (NOT _xbox_sdl_cmake_txt MATCHES "BENNUGD_XBOX_NO_WIN32_LIBS")
-      string (REPLACE
-"  sdl_link_dependency(base LIBS kernel32 user32 gdi32 winmm imm32 ole32 oleaut32 version uuid advapi32 setupapi shell32)"
-"  # BENNUGD_XBOX_NO_WIN32_LIBS
-  if(NOT NXDK)
-    sdl_link_dependency(base LIBS kernel32 user32 gdi32 winmm imm32 ole32 oleaut32 version uuid advapi32 setupapi shell32)
-  endif()"
-        _xbox_sdl_cmake_txt "${_xbox_sdl_cmake_txt}")
-      file (WRITE "${_xbox_sdl_cmake}" "${_xbox_sdl_cmake_txt}")
-    endif ()
-  endif ()
+if ((PLATFORM_XBOX OR XBOX) AND DEFINED sdl3_SOURCE_DIR AND EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/SDL_windows.h")
+  bennugd_refresh_nxdk_sdl ("${sdl3_SOURCE_DIR}")
 endif ()
 
 if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
@@ -1186,17 +763,7 @@ if (PLATFORM_PS3 OR PS3)
 endif ()
 
 if (PLATFORM_PS4 OR PS4)
-  # SDL records INTERFACE_LINK_OPTIONS "-pthread" (clang). OpenOrbis links with
-  # ld.lld + -lpthread; strip the clang flag from every SDL target we use.
-  foreach (_ps4_sdl_tgt SDL3-static SDL3_test SDL3-shared)
-    if (TARGET ${_ps4_sdl_tgt})
-      get_target_property (_ps4_lo ${_ps4_sdl_tgt} INTERFACE_LINK_OPTIONS)
-      if (_ps4_lo AND NOT _ps4_lo STREQUAL "NOTFOUND")
-        list (REMOVE_ITEM _ps4_lo "-pthread")
-        set_property (TARGET ${_ps4_sdl_tgt} PROPERTY INTERFACE_LINK_OPTIONS "${_ps4_lo}")
-      endif ()
-    endif ()
-  endforeach ()
+  bennugd_ps4_strip_pthread (SDL3-static SDL3_test SDL3-shared)
 endif ()
 
 if (PLATFORM_DREAMCAST OR DREAMCAST)
@@ -1368,15 +935,7 @@ if (NOT NO_SOUND)
     add_subdirectory (${sdl3_mixer_SOURCE_DIR} ${sdl3_mixer_BINARY_DIR} EXCLUDE_FROM_ALL)
   endif ()
   if (PLATFORM_PS4 OR PS4)
-    foreach (_ps4_mix_tgt SDL3_mixer-static SDL3_mixer-shared)
-      if (TARGET ${_ps4_mix_tgt})
-        get_target_property (_ps4_lo ${_ps4_mix_tgt} INTERFACE_LINK_OPTIONS)
-        if (_ps4_lo AND NOT _ps4_lo STREQUAL "NOTFOUND")
-          list (REMOVE_ITEM _ps4_lo "-pthread")
-          set_property (TARGET ${_ps4_mix_tgt} PROPERTY INTERFACE_LINK_OPTIONS "${_ps4_lo}")
-        endif ()
-      endif ()
-    endforeach ()
+    bennugd_ps4_strip_pthread (SDL3_mixer-static SDL3_mixer-shared)
   endif ()
   if (NINTENDO_WII OR PLATFORM_WII)
     # libogc has u8, not uint8. Keep SDL_mixer's aliases (undo a prior Wii patch

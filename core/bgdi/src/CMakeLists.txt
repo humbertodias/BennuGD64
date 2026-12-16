@@ -221,7 +221,7 @@ if (PLATFORM_VITA OR VITA)
     SceCtrl_stub
     m
   )
-  if (COMMAND vita_create_self)
+  if (COMMAND vita_create_self AND NOT BENNUGD_VITA_PACKAGE)
     vita_create_self (bgdi.self bgdi UNSAFE)
     vita_create_vpk (bennugd64.vpk BGDV00001 bgdi.self
       VERSION 01.00

@@ -7,7 +7,7 @@ CMake fetches [wasi-sdk](https://github.com/WebAssembly/wasi-sdk) into `.deps/` 
 ```shell
 cmake --preset wasi
 cmake --build --preset wasi
-cmake --install build-wasi --prefix dist/wasi-wasm32-static
+cmake --install build-wasi
 ctest --preset wasi --output-on-failure
 ```
 

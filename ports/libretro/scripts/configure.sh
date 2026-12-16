@@ -15,14 +15,41 @@ for arg in "$@"; do
       ;;
   esac
 done
-if [[ ! -f "${PORT_DIR}/scripts/libretro.sh" ]]; then
-  echo "Libretro is unavailable for ${PLATFORM}." >&2
-  exit 1
-fi
-
+PRESET=""
+TARGET_ARCH=""
 LIBRETRO_DIST=""
-LIBRETRO_SDK_ENV=""
-LIBRETRO_SDK_NAME=""
-source "${PORT_DIR}/scripts/libretro.sh"
+SDK_ENV=""
+SDK_PATH=""
+
+case "${PLATFORM}" in
+  linux) PRESET=libretro; LIBRETRO_DIST=linux-libretro ;;
+  windows) PRESET=windows-libretro; LIBRETRO_DIST=windows-x86_64-libretro ;;
+  wasm) PRESET=wasm-libretro; LIBRETRO_DIST=web-wasm32-libretro ;;
+  android) TARGET_ARCH=arm64 ;;
+  macos) TARGET_ARCH="${LIBRETRO_ARCH:-x86_64}" ;;
+  ios|tvos)
+    if [[ "${LIBRETRO_SIM}" == "1" ]]; then
+      TARGET_ARCH=simulator-arm64
+      configure_apple_sdk simulator
+    else
+      TARGET_ARCH=arm64
+      configure_apple_sdk device
+    fi
+    ;;
+  dreamcast) TARGET_ARCH=sh4 ;;
+  pandora|vita|zeebo) TARGET_ARCH=arm ;;
+  ps2|psp) TARGET_ARCH=mips ;;
+  ps3) TARGET_ARCH=ppu ;;
+  ps4|ps5) TARGET_ARCH=x86_64 ;;
+  switch) TARGET_ARCH=aarch64 ;;
+  wii|xbox360) TARGET_ARCH=powerpc ;;
+  xbox) TARGET_ARCH=i386 ;;
+  *)
+    echo "Libretro is unavailable for ${PLATFORM}." >&2
+    exit 1
+    ;;
+esac
+
+PRESET="${PRESET:-${PLATFORM}-${TARGET_ARCH}-libretro}"
 BUILD_DIR="/src/build-${PRESET}"
 STAGE="/src/dist/${LIBRETRO_DIST:-${PRESET}}"

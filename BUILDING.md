@@ -12,6 +12,8 @@
 | `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
 | `scripts/build.sh` | Launcher for Docker images, SDKs, and CMake builds |
+| `ports/shared/scripts/docker-config.sh` | Docker platforms, build arguments, and Apple SDK paths |
+| `ports/libretro/scripts/configure.sh` | Libretro presets and artifact directories |
 
 ## Docker
 

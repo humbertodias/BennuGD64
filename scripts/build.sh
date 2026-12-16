@@ -33,14 +33,7 @@ if [[ "${SECOND}" == "libretro" || "${3:-}" == "libretro" || "${4:-}" == "libret
   IS_LIBRETRO=1
 fi
 
-IMAGE="bennugd64-${PLATFORM}"
-DOCKER_PLATFORM=""
-DOCKER_TARGET=""
-DOCKER_BUILD_ARGS=()
-DOCKER_RUN=(docker run)
-if [[ -f "${PORT_DIR}/scripts/image.sh" ]]; then
-  source "${PORT_DIR}/scripts/image.sh"
-fi
+source "${ROOT}/ports/shared/scripts/docker-config.sh"
 if [[ "${SECOND}" == "image-config" ]]; then
   printf '%s\n' "context=ports" "file=ports/${PLATFORM}/Dockerfile" \
     "tag=${IMAGE}" "target=${DOCKER_TARGET}" "platform=${DOCKER_PLATFORM:-linux/amd64}"
@@ -71,20 +64,23 @@ if [[ "${NATIVE_APPLE_SIM}" != "1" ]] && ! command -v docker >/dev/null 2>&1; th
   exit 1
 fi
 
-DOCKER_BUILD=(docker build)
-if [[ -n "${DOCKER_TARGET}" ]]; then
-  DOCKER_BUILD+=(--target "${DOCKER_TARGET}")
-fi
-for arg in ${DOCKER_BUILD_ARGS[@]+"${DOCKER_BUILD_ARGS[@]}"}; do
-  DOCKER_BUILD+=(--build-arg "${arg}")
-done
+DOCKER_RUN=(docker run --rm -v "${ROOT}:/src" -w /src -e HOME=/tmp)
 if [[ -n "${DOCKER_PLATFORM}" ]]; then
-  DOCKER_BUILD+=(--platform "${DOCKER_PLATFORM}")
   DOCKER_RUN+=(--platform "${DOCKER_PLATFORM}")
 fi
 
 if [[ "${SECOND}" == "image" ]] ||
    [[ "${SKIP_DOCKER_BUILD:-}" != "1" && "${NATIVE_APPLE_SIM}" != "1" ]]; then
+  DOCKER_BUILD=(docker build)
+  if [[ -n "${DOCKER_TARGET}" ]]; then
+    DOCKER_BUILD+=(--target "${DOCKER_TARGET}")
+  fi
+  for arg in ${DOCKER_BUILD_ARGS[@]+"${DOCKER_BUILD_ARGS[@]}"}; do
+    DOCKER_BUILD+=(--build-arg "${arg}")
+  done
+  if [[ -n "${DOCKER_PLATFORM}" ]]; then
+    DOCKER_BUILD+=(--platform "${DOCKER_PLATFORM}")
+  fi
   "${DOCKER_BUILD[@]}" \
     -t "${IMAGE}" -f "${PORT_DIR}/Dockerfile" "${ROOT}/ports"
 fi
@@ -92,8 +88,7 @@ if [[ "${SECOND}" == "image" ]]; then
   exit 0
 fi
 if [[ "${SECOND}" == "shell" ]]; then
-  exec "${DOCKER_RUN[@]}" --rm -it \
-    -v "${ROOT}:/src" -w /src -e HOME=/tmp "${IMAGE}" bash
+  exec "${DOCKER_RUN[@]}" -it "${IMAGE}" bash
 fi
 
 if [[ -z "${BENNUGD_VERSION:-}" ]]; then
@@ -103,9 +98,9 @@ if [[ -z "${BENNUGD_VERSION:-}" ]]; then
 fi
 export BENNUGD_VERSION
 
-source "${ROOT}/ports/shared/scripts/fetch-content.sh"
 if [[ "${IS_LIBRETRO}" == "1" ]]; then
   source "${ROOT}/ports/libretro/scripts/build.sh"
 else
+  source "${ROOT}/ports/shared/scripts/fetch-content.sh"
   source "${PORT_DIR}/scripts/build.sh"
 fi

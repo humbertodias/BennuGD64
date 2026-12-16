@@ -22,12 +22,11 @@ mkdir -p "${STAGE_HOST}" 2>/dev/null || true
 if [[ -d "${STAGE_HOST}" && -w "${STAGE_HOST}" ]]; then
   PACKAGE_DOCKER_ARGS+=(-u "$(id -u):$(id -g)")
 fi
-if [[ -n "${LIBRETRO_SDK_ENV}" ]]; then
-  SDK_ROOT="/opt/apple/${LIBRETRO_SDK_NAME}.sdk"
-  PACKAGE_DOCKER_ARGS+=(-e "${LIBRETRO_SDK_ENV}=${SDK_ROOT}" -e "CROSS_SDKROOT=${SDK_ROOT}" -e "SDKROOT=${SDK_ROOT}")
+if [[ -n "${SDK_ENV}" ]]; then
+  PACKAGE_DOCKER_ARGS+=(-e "${SDK_ENV}=${SDK_PATH}" -e "CROSS_SDKROOT=${SDK_PATH}" -e "SDKROOT=${SDK_PATH}")
 fi
 
-"${DOCKER_RUN[@]}" --rm -v "${ROOT}:/src" -w /src -e HOME=/tmp \
+"${DOCKER_RUN[@]}" \
   -e PLATFORM="${PLATFORM}" -e BENNUGD_VERSION -e ZLIB_VERSION -e LIBPNG_VERSION \
   -e SDL3_REF -e SDL3_SWITCH_REF -e SDL3_MIXER_REF \
   ${PACKAGE_DOCKER_ARGS[@]+"${PACKAGE_DOCKER_ARGS[@]}"} \

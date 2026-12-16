@@ -5,6 +5,8 @@
 #
 # Override with -DBENNUGD_VERSION=1.2.3 (empty = detect from git).
 
+include ("${CMAKE_CURRENT_LIST_DIR}/GitDescribe.cmake")
+
 if (NOT DEFINED GIT_DIR OR NOT DEFINED OUT)
   message (FATAL_ERROR "git_id.cmake requires -DGIT_DIR= and -DOUT=")
 endif ()
@@ -44,27 +46,7 @@ if (GIT_EXECUTABLE)
     set (BRANCH "")
   endif ()
 
-  execute_process (
-    COMMAND "${GIT_EXECUTABLE}" -C "${GIT_DIR}" describe --tags --exact-match HEAD
-    OUTPUT_VARIABLE _exact_tag
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    ERROR_QUIET
-    RESULT_VARIABLE _exact_rv
-  )
-  if (_exact_rv EQUAL 0 AND NOT _exact_tag STREQUAL "")
-    set (DISPLAY "${_exact_tag}")
-  else ()
-    execute_process (
-      COMMAND "${GIT_EXECUTABLE}" -C "${GIT_DIR}" describe --tags --always --dirty
-      OUTPUT_VARIABLE _describe
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      ERROR_QUIET
-      RESULT_VARIABLE _describe_rv
-    )
-    if (_describe_rv EQUAL 0 AND NOT _describe STREQUAL "")
-      set (DISPLAY "${_describe}")
-    endif ()
-  endif ()
+  git_describe_version ("${GIT_EXECUTABLE}" "${GIT_DIR}" DISPLAY)
 endif ()
 
 # CI checkouts are often detached HEAD; GitHub Actions exposes the ref name.

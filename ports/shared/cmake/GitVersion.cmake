@@ -1,20 +1,11 @@
 cmake_minimum_required (VERSION 3.19)
 
+include ("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/GitDescribe.cmake")
+
 function (resolve_git_version source output)
-  execute_process (
-    COMMAND git describe --tags --exact-match HEAD
-    WORKING_DIRECTORY "${source}" RESULT_VARIABLE _status ERROR_QUIET
-    OUTPUT_VARIABLE _version OUTPUT_STRIP_TRAILING_WHITESPACE
-  )
-  if (NOT _status STREQUAL "0" OR _version STREQUAL "")
-    execute_process (
-      COMMAND git describe --tags --always --dirty
-      WORKING_DIRECTORY "${source}" RESULT_VARIABLE _status ERROR_QUIET
-      OUTPUT_VARIABLE _version OUTPUT_STRIP_TRAILING_WHITESPACE
-    )
-    if (NOT _status STREQUAL "0" OR _version STREQUAL "")
-      set (_version dev)
-    endif ()
+  git_describe_version (git "${source}" _version)
+  if (_version STREQUAL "")
+    set (_version dev)
   endif ()
   set ("${output}" "${_version}" PARENT_SCOPE)
 endfunction ()

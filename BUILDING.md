@@ -316,7 +316,7 @@ USE_DOCKER=1 bash doc/generate.sh
 
 ## CI/CD
 
-Run `python3 -B ports/shared/scripts/check-ports.py` to validate the port configuration locally.
+Run `cmake -P ports/shared/cmake/PortMatrix.cmake` to validate the port configuration and print the CI build matrix locally.
 
 - CI reads its build matrix from `ports/<port>/ci.json`. Each job gets the Docker image settings from `scripts/build.sh <port> image-config`, builds the image with Buildx, and calls `scripts/build.sh` to run the CMake presets. Linux, Windows, and osxcross (x86_64 and arm64) also build shared modules. Pages deploys the `web-wasm32-static` artifact.
 - WASI — host `cmake --preset wasi` + CTest (Wasmtime) → `bennugd64-<tag>-wasi-wasm32-static.zip`

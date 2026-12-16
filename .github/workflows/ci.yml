@@ -20,13 +20,11 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check port configuration
-        run: python3 -B ports/shared/scripts/check-ports.py
-      - name: Generate build matrix
+      - name: Validate ports and generate build matrix
         id: matrix
         run: |
-          matrix="$(python3 ports/shared/scripts/ci_matrix.py)"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          matrix="$(cmake -P ports/shared/cmake/PortMatrix.cmake)"
+          printf 'matrix<<PORT_MATRIX\n%s\nPORT_MATRIX\n' "$matrix" >> "$GITHUB_OUTPUT"
 
   build:
     needs: ports

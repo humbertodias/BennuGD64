@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 
-from ci_matrix import build_rows
+from ci_matrix import build_configs, port_variants
 
 
 def check_presets(root):
@@ -21,7 +21,7 @@ def check_presets(root):
     for preset in (*build.values(), *presets["testPresets"]):
         if preset["configurePreset"] not in configure:
             raise ValueError(f"{preset['name']}: missing configure preset {preset['configurePreset']}")
-    return configure, build
+    return build
 
 
 def check_devcontainers(root):
@@ -35,8 +35,8 @@ def check_devcontainers(root):
             raise ValueError(f"{file.relative_to(root)}: missing build context")
 
 
-def check_matrix(root, ports, configure, build):
-    rows = build_rows(ports)
+def check_matrix(root, ports, build):
+    rows = list(port_variants(ports))
     artifacts = set()
     destinations = set()
     for row in rows:
@@ -46,32 +46,12 @@ def check_matrix(root, ports, configure, build):
             raise ValueError(f"{port}: invalid or duplicate artifact name {artifact}")
         artifacts.add(artifact)
 
-        variant = row.get("extra") or row.get("arch", "")
-        for linkage in ("static", "shared", "libretro"):
-            destination = row[f"dist_{linkage}"]
-            if not destination:
-                continue
-            if not re.fullmatch(rf"dist/[a-z0-9][a-z0-9_-]*-{linkage}", destination):
-                raise ValueError(f"{artifact}: invalid output path {destination}")
+        for linkage, preset, destination in build_configs(root, row):
             if destination in destinations:
                 raise ValueError(f"{artifact}: duplicate output path {destination}")
             destinations.add(destination)
-
-            command = ["bash", "scripts/build.sh", "--build-config", port]
-            if variant:
-                command.append(variant)
-            command.append(linkage)
-            config = subprocess.check_output(command, cwd=root, text=True)
-            preset, binary_dir, install_path = config.splitlines()
-            if install_path != destination:
-                raise ValueError(f"{artifact}: CI expects {destination}, {linkage} writes {install_path}")
-            if preset not in configure or preset not in build:
+            if preset not in build or build[preset]["configurePreset"] != preset:
                 raise ValueError(f"{artifact}: missing {linkage} preset {preset}")
-            if configure[preset].get("binaryDir") != f"${{sourceDir}}/{binary_dir}":
-                raise ValueError(f"{artifact}: {preset} does not build in {binary_dir}")
-            install_dir = configure[preset].get("installDir")
-            if install_dir and install_dir != f"${{sourceDir}}/{destination}":
-                raise ValueError(f"{artifact}: {preset} does not install in {destination}")
     return len(rows)
 
 
@@ -91,8 +71,8 @@ def main():
     for script in scripts:
         subprocess.run(["bash", "-n", script.relative_to(root)], cwd=root, check=True)
     check_devcontainers(root)
-    configure, build = check_presets(root)
-    count = check_matrix(root, ports, configure, build)
+    build = check_presets(root)
+    count = check_matrix(root, ports, build)
     print(f"Checked {len(docker_ports)} Docker ports, {count} CI variants, and {len(scripts)} shell scripts.")
 
 

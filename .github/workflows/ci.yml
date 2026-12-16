@@ -158,12 +158,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build curl zip
 
+      - name: Resolve WASI preset paths
+        id: paths
+        run: |
+          paths="$(python3 ports/shared/scripts/preset-paths.py wasi)"
+          mapfile -t dirs <<< "$paths"
+          printf 'build_dir=%s\ninstall_dir=%s\n' "${dirs[0]}" "${dirs[1]}" >> "$GITHUB_OUTPUT"
+
       - name: Cache wasi-sdk and FetchContent
         uses: actions/cache@v6
         with:
           path: |
             .deps/wasi-sdk-${{ env.WASI_SDK_VERSION_FULL }}-x86_64-linux
-            build-wasi/_deps
+            ${{ steps.paths.outputs.build_dir }}/_deps
           key: fetch-wasi-${{ env.WASI_SDK_VERSION_FULL }}-${{ hashFiles('versions.env', 'CMakePresets.json') }}
           restore-keys: |
             fetch-wasi-${{ env.WASI_SDK_VERSION_FULL }}-
@@ -175,19 +182,23 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
+        env:
+          BUILD_DIR: ${{ steps.paths.outputs.build_dir }}
         run: |
           cmake --preset wasi \
             -DBENNUGD_ZLIB_VERSION="${ZLIB_VERSION}" \
             -DBENNUGD_WASI_SDK_VERSION="${WASI_SDK_VERSION}" \
             -DBENNUGD_WASI_SDK_VERSION_FULL="${WASI_SDK_VERSION_FULL}"
           cmake --build --preset wasi
-          cmake --install build-wasi --prefix dist/wasi-wasm32-static
+          cmake --install "$BUILD_DIR"
           ctest --preset wasi --output-on-failure
 
       - name: Resolve version
         id: meta
+        env:
+          BUILD_DIR: ${{ steps.paths.outputs.build_dir }}
         run: |
-          VERSION="$(tr -d '[:space:]' < build-wasi/generated/VERSION)"
+          VERSION="$(tr -d '[:space:]' < "$BUILD_DIR/generated/VERSION")"
           [[ -n "$VERSION" ]] || VERSION="dev"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
@@ -195,7 +206,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bennugd64-${{ steps.meta.outputs.version }}-wasi-wasm32-static
-          path: dist/wasi-wasm32-static/
+          path: ${{ steps.paths.outputs.install_dir }}/
           if-no-files-found: error
           retention-days: 14
 

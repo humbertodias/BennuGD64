@@ -59,6 +59,13 @@ jobs:
           [[ -n "$RUN_ID" ]]
           echo "run_id=${RUN_ID}" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve wasm install directory
+        id: paths
+        run: |
+          config="$(bash scripts/build.sh --build-config wasm)"
+          mapfile -t fields <<< "$config"
+          printf 'install_dir=%s\n' "${fields[2]}" >> "$GITHUB_OUTPUT"
+
       - name: Download wasm artifact
         uses: actions/download-artifact@v8
         with:
@@ -66,15 +73,16 @@ jobs:
           run-id: ${{ steps.ci.outputs.run_id }}
           pattern: "*-web-wasm32-static"
           merge-multiple: true
-          path: dist/web-wasm32-static
+          path: ${{ steps.paths.outputs.install_dir }}
 
       - name: Stage Pages site
         env:
           USE_DOCKER: "1"
           SKIP_DOCKER_BUILD: "1"
+          WASM_DIR: ${{ steps.paths.outputs.install_dir }}
         run: |
           set -euo pipefail
-          bash doc/stage-site.sh dist/web-wasm32-static dist/pages
+          bash doc/stage-site.sh "$WASM_DIR" dist/pages
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

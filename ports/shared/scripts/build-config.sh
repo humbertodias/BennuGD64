@@ -90,5 +90,8 @@ case "${PLATFORM}:${PACKAGE_LINKAGE}" in
   *) PACKAGE_PRESET="${PLATFORM}-package" ;;
 esac
 
-PACKAGE_BUILD_DIR="build-${PACKAGE_PRESET}"
-PACKAGE_INSTALL_DIR="dist/${PACKAGE_TARGET}-${PACKAGE_LINKAGE}"
+package_paths="$(python3 "${ROOT}/ports/shared/scripts/preset-paths.py" "${PACKAGE_PRESET}")"
+{
+  IFS= read -r PACKAGE_BUILD_DIR
+  IFS= read -r PACKAGE_INSTALL_DIR
+} <<< "${package_paths}"

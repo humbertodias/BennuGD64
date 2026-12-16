@@ -17,7 +17,7 @@
 
 ## Docker
 
-Run the launcher from the repository root with Bash and [Docker](https://www.docker.com/get-started/). With a local toolchain or an SDK already configured, use the [CMake presets](#native-cmake) directly.
+Run the launcher from the repository root with Bash, Python 3, and [Docker](https://www.docker.com/get-started/). With a local toolchain or an SDK already configured, use the [CMake presets](#native-cmake) directly.
 
 ```shell
 bash scripts/build.sh switch
@@ -31,7 +31,7 @@ bash scripts/build.sh android shell
 Pass the arguments in the first column to `bash scripts/build.sh`.
 
 Use `bash scripts/build.sh --build-config <port> [variant] [linkage]` to print
-the selected preset and the build and install directories without starting Docker.
+the selected preset and its `binaryDir` and `installDir` from `CMakePresets.json` without starting Docker.
 
 | Command | Port guide | Output |
 |---------|-------|--------|
@@ -202,7 +202,7 @@ cmake --install build-static --prefix dist/bennugd64
 ctest --preset static --output-on-failure
 ```
 
-Shared modules: `--preset shared` (install prefix `dist/linux-shared` or `dist/macos-arm64-shared`).
+Use `--preset shared` for shared modules. Its default install prefix is `dist/linux-shared`. Pass `--prefix` to `cmake --install` to choose a local destination.
 
 Standalone package presets build the host demo compiler when needed and install the
 finished package under `dist/`. The Docker launcher prepares the SDK environment

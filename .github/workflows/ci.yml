@@ -174,16 +174,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
-        env:
-          BUILD_DIR: ${{ steps.paths.outputs.build_dir }}
-        run: |
-          cmake --preset wasi \
-            -DBENNUGD_ZLIB_VERSION="${ZLIB_VERSION}" \
-            -DBENNUGD_WASI_SDK_VERSION="${WASI_SDK_VERSION}" \
-            -DBENNUGD_WASI_SDK_VERSION_FULL="${WASI_SDK_VERSION_FULL}"
-          cmake --build --preset wasi
-          cmake --install "$BUILD_DIR"
-          ctest --preset wasi --output-on-failure
+        run: cmake -DPRESET=wasi -DRUN_TESTS=ON -P ports/shared/cmake/BuildPreset.cmake
 
       - name: Resolve version
         id: meta

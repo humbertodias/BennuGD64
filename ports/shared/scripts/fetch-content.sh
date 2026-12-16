@@ -54,3 +54,21 @@ prefetch_github_archive() {
   rm -rf "${tmp}"
 }
 
+# Register the prefetched sources at their paths inside the Docker mount.
+prefetch_package_sources() {
+  local deps_dir="build-${PACKAGE_PRESET:-${PLATFORM}-package}/_deps"
+  local dependency name repo ref source_dir options=""
+  for dependency in "$@"; do
+    case "${dependency}" in
+      SDL3) name=sdl3; repo=libsdl-org/SDL; ref="${SDL3_REF}" ;;
+      SDL3_MIXER) name=sdl3_mixer; repo=libsdl-org/SDL_mixer; ref="${SDL3_MIXER_REF}" ;;
+      LIBPNG) name=libpng; repo=pnggroup/libpng; ref="v${LIBPNG_VERSION}" ;;
+      *) printf 'Unknown prefetch dependency: %s\n' "${dependency}" >&2; return 1 ;;
+    esac
+    source_dir="${deps_dir}/${name}-src"
+    prefetch_github_archive "${ROOT}/${source_dir}" "https://github.com/${repo}/archive/refs/tags/${ref}.tar.gz"
+    options+="${options:+;}-DFETCHCONTENT_SOURCE_DIR_${dependency}=/src/${source_dir}"
+  done
+  PACKAGE_CMAKE_ARGS+=("-DCONFIGURE_OPTIONS=${options}")
+}
+

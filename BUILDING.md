@@ -167,6 +167,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `ps2-package` | `build-ps2-package` | [PS2 bootable ISO and demos](ports/ps2/README.md) |
 | `ps3-host` | `build-ps3-host` | Native `bgdc` for PS3 demo DCBs |
 | `ps3-ppu` | `build-ps3-ppu` | PSL1GHT `bgdi.elf` (needs `PS3DEV`) |
+| `ps3-package` | `build-ps3-package` | [PS3 homebrew PKG and demos](ports/ps3/README.md) |
 | `ps4-host` | `build-ps4-host` | Native `bgdc` for PS4 demo DCBs |
 | `ps4-x86_64` | `build-ps4-x86_64` | OpenOrbis `bgdi.elf` (needs `OO_PS4_TOOLCHAIN`) |
 | `ps5-host` | `build-ps5-host` | Native `bgdc` for PS5 demo DCBs |

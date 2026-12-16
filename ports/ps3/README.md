@@ -2,15 +2,21 @@
 
 Run the commands below from the repository root. See the [common build guide](../../BUILDING.md) for prerequisites and build modes.
 
-Needs Docker. `ports/ps3/Dockerfile` is a toolchain image built for **linux/amd64** (PPU host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
-
-The image copies [`hldtux/ps3dev`](https://hub.docker.com/r/hldtux/ps3dev) (`powerpc64-ps3-elf-gcc` / `ppu-gcc`, PSL1GHT, `sprxlinker`, `make_self_npdrm`, `sfo.py`, `pkg.py`) onto Ubuntu 24.04. Host gcc and Ninja are installed for native `bgdc`.
+The [toolchain image](Dockerfile) adds the [`hldtux/ps3dev`](https://hub.docker.com/r/hldtux/ps3dev) SDK to Ubuntu 24.04 on **linux/amd64**. It provides PSL1GHT, the PPU compiler, and the tools for building `EBOOT.BIN` and packaging a PKG.
 
 ```shell
 make ps3
 ```
 
-That configures native `bgdc` (`ps3-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi.elf` with PSL1GHT (`ps3-ppu`), then packs `dist/ps3-ppu-static/bennugd64.pkg` (title id `BGD300001`, content id `UP0000-BGD300001_00-0000000000000000`). Install the PKG on a CFW PS3 (Package Manager / MMCM).
+Inside the toolchain container or a shell configured with PSL1GHT, run the same CMake workflow directly:
+
+```shell
+cmake --preset ps3-package
+cmake --build --preset ps3-package
+cmake --install build-ps3-package
+```
+
+CMake builds the native compiler with `ps3-host`, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `ps3-ppu`. It prepares the ELF and `EBOOT.BIN`, then packages the demos and metadata under title ID `BGD300001` and content ID `UP0000-BGD300001_00-0000000000000000`. Installation puts `bennugd64.pkg`, `bgdi.elf`, `EBOOT.BIN`, and `main.dcb` in `dist/ps3-ppu-static/`. Install the PKG on a CFW PS3 using Package Manager or MMCM.
 
 **Where `main.dcb` goes** (first match wins):
 

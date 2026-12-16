@@ -374,6 +374,16 @@
       }
     },
     {
+      "name": "ps3-package",
+      "inherits": "ps3-ppu",
+      "displayName": "PlayStation 3 homebrew package (bennugd64.pkg)",
+      "binaryDir": "${sourceDir}/build-ps3-package",
+      "installDir": "${sourceDir}/dist/ps3-ppu-static",
+      "cacheVariables": {
+        "BENNUGD_PS3_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "ps4-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile PS4 demo DCBs",
@@ -974,6 +984,13 @@
       "configurePreset": "ps3-ppu",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "ps3-package",
+      "configurePreset": "ps3-package",
+      "targets": [
+        "ps3_package"
       ]
     },
     {

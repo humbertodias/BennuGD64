@@ -2,7 +2,7 @@
 #   docker build --platform linux/amd64 -t bennugd64-ps3 \
 #     -f ports/ps3/Dockerfile ports
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
-#     bennugd64-ps3 cmake --preset ps3-ppu
+#     bennugd64-ps3 cmake --preset ps3-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 # Compiler and PSL1GHT (sprxlinker, make_self_npdrm, sfo.py, pkg.py) come from

@@ -245,7 +245,7 @@ configure_file (
 set (_bennugd_bins)
 # These package targets install ELF copies prepared for their loaders.
 if (TARGET bgdi AND NOT BENNUGD_LIBRETRO AND NOT TARGET wii_package AND NOT TARGET psp_package
-    AND NOT TARGET ps2_package)
+    AND NOT TARGET ps2_package AND NOT TARGET ps3_package)
   list (APPEND _bennugd_bins bgdi)
 endif ()
 if (TARGET bgdc)

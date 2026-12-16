@@ -2,7 +2,7 @@
 #   docker build --platform linux/amd64 -t bennugd64-switch \
 #     -f ports/switch/Dockerfile ports
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
-#     bennugd64-switch cmake --preset switch-aarch64
+#     bennugd64-switch cmake --preset switch-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 

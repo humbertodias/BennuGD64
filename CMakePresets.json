@@ -130,6 +130,16 @@
       }
     },
     {
+      "name": "switch-package",
+      "inherits": "switch-aarch64",
+      "displayName": "Nintendo Switch homebrew package (bennugd64.nro)",
+      "binaryDir": "${sourceDir}/build-switch-package",
+      "installDir": "${sourceDir}/dist/switch-aarch64-static",
+      "cacheVariables": {
+        "BENNUGD_SWITCH_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "dreamcast-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile Dreamcast demo DCBs",
@@ -751,6 +761,13 @@
       "configurePreset": "switch-aarch64",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "switch-package",
+      "configurePreset": "switch-package",
+      "targets": [
+        "switch_nro"
       ]
     },
     {

@@ -144,6 +144,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `android-arm64` | `build-android-arm64` | NDK `libmain.so` (needs `ANDROID_NDK`) |
 | `switch-host` | `build-switch-host` | Native `bgdc` for Switch demo DCBs |
 | `switch-aarch64` | `build-switch-aarch64` | libnx `bgdi.elf` (needs `DEVKITPRO`) |
+| `switch-package` | `build-switch-package` | [Switch NRO and RomFS](ports/switch/README.md) |
 | `dreamcast-host` | `build-dreamcast-host` | Native `bgdc` for Dreamcast demo DCBs |
 | `dreamcast-sh4` | `build-dreamcast-sh4` | KallistiOS `bgdi.elf` (needs `KOS_BASE`) |
 | `psp-host` | `build-psp-host` | Native `bgdc` for PSP demo DCBs |

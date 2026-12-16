@@ -263,7 +263,7 @@ cmake --preset static -DBENNUGD_VERSION=1.2.3
 cmake --build --preset static
 ```
 
-`scripts/build.sh` passes `git describe` as `BENNUGD_VERSION` unless you set that variable yourself.
+The launcher and the Docker build matrix in CI use the same CMake Git version resolver. The launcher passes the result as `BENNUGD_VERSION` unless you set that variable yourself.
 
 ## Install / package
 

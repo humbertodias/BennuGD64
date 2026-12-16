@@ -52,14 +52,8 @@ jobs:
       - name: Resolve version
         id: meta
         run: |
-          set -euo pipefail
-          if git describe --tags --exact-match HEAD >/dev/null 2>&1; then
-            VERSION="$(git describe --tags --exact-match HEAD)"
-          else
-            VERSION="$(git describe --tags --always --dirty)"
-          fi
-          [[ -n "$VERSION" ]] || VERSION="dev"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          version="$(cmake -P ports/shared/cmake/GitVersion.cmake)"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
       - name: Cache FetchContent
         uses: actions/cache@v6

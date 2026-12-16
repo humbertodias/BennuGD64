@@ -1,6 +1,7 @@
 cmake_minimum_required (VERSION 3.19)
 
 include ("${CMAKE_CURRENT_LIST_DIR}/DockerCommand.cmake")
+include ("${CMAKE_CURRENT_LIST_DIR}/GitVersion.cmake")
 include ("${CMAKE_CURRENT_LIST_DIR}/Versions.cmake")
 get_filename_component (_source "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 
@@ -84,21 +85,7 @@ else ()
   else ()
     set (_version "$ENV{BENNUGD_VERSION}")
     if (_version STREQUAL "")
-      execute_process (
-        COMMAND git describe --tags --exact-match HEAD
-        WORKING_DIRECTORY "${_source}" RESULT_VARIABLE _status ERROR_QUIET
-        OUTPUT_VARIABLE _version OUTPUT_STRIP_TRAILING_WHITESPACE
-      )
-      if (NOT _status STREQUAL "0")
-        execute_process (
-          COMMAND git describe --tags --always --dirty
-          WORKING_DIRECTORY "${_source}" RESULT_VARIABLE _status ERROR_QUIET
-          OUTPUT_VARIABLE _version OUTPUT_STRIP_TRAILING_WHITESPACE
-        )
-        if (NOT _status STREQUAL "0")
-          set (_version dev)
-        endif ()
-      endif ()
+      resolve_git_version ("${_source}" _version)
     endif ()
     append_args (_command "BENNUGD_VERSION=${_version}")
     if (NATIVE_APPLE_SIM)

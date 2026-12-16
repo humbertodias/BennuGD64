@@ -20,10 +20,9 @@ if [[ ! -f "${PORT_DIR}/scripts/libretro.sh" ]]; then
   exit 1
 fi
 
-LIBRETRO_BUILD=""
 LIBRETRO_DIST=""
 LIBRETRO_SDK_ENV=""
 LIBRETRO_SDK_NAME=""
 source "${PORT_DIR}/scripts/libretro.sh"
-BUILD_DIR="/src/build-${LIBRETRO_BUILD:-${PRESET}}"
+BUILD_DIR="/src/build-${PRESET}"
 STAGE="/src/dist/${LIBRETRO_DIST:-${PRESET}}"

@@ -1,16 +1,6 @@
 # shellcheck shell=bash
 # Sourced by scripts/build.sh.
 
-# FetchContent *-subbuild embeds the configure-time absolute path. A cache
-# from the GitHub runner or a host configure will not work at /src in Docker.
-scrub_fetchcontent() {
-  local d="$1"
-  [[ -d "${d}" ]] || return 0
-  find "${d}" -mindepth 1 -maxdepth 1 -type d \
-    \( -name '*-subbuild' -o -name '*-build' -o -name '*-tmp' \) \
-    -exec rm -rf {} +
-}
-
 # GitHub archive tarball with retries (FetchContent's one-shot curl hits 429).
 # Prefer a copy already fetched by another local/CI build of the same versions.
 reuse_fetchcontent_src() {

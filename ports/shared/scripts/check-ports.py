@@ -66,11 +66,13 @@ def check_matrix(root, ports, configure, build):
             preset, binary_dir, destination = config.splitlines()
             if destination != row["dist_libretro"]:
                 raise ValueError(f"{artifact}: CI expects {row['dist_libretro']}, Libretro writes {destination}")
-            if preset:
-                if preset not in configure or preset not in build:
-                    raise ValueError(f"{artifact}: missing Libretro preset {preset}")
-                if configure[preset].get("binaryDir") != f"${{sourceDir}}/{binary_dir}":
-                    raise ValueError(f"{artifact}: {preset} does not build in {binary_dir}")
+            if preset not in configure or preset not in build:
+                raise ValueError(f"{artifact}: missing Libretro preset {preset}")
+            if configure[preset].get("binaryDir") != f"${{sourceDir}}/{binary_dir}":
+                raise ValueError(f"{artifact}: {preset} does not build in {binary_dir}")
+            install_dir = configure[preset].get("installDir")
+            if install_dir and install_dir != f"${{sourceDir}}/{destination}":
+                raise ValueError(f"{artifact}: {preset} does not install in {destination}")
     return len(rows)
 
 

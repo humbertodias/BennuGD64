@@ -97,6 +97,13 @@
       }
     },
     {
+      "name": "wasm-libretro",
+      "inherits": "libretro",
+      "displayName": "Emscripten Libretro core",
+      "binaryDir": "${sourceDir}/build-wasm-libretro",
+      "installDir": "${sourceDir}/dist/web-wasm32-libretro"
+    },
+    {
       "name": "android-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile Android demo DCBs",
@@ -931,6 +938,10 @@
       "targets": [
         "wasm_package"
       ]
+    },
+    {
+      "name": "wasm-libretro",
+      "configurePreset": "wasm-libretro"
     },
     {
       "name": "android-host",

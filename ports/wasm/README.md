@@ -10,3 +10,17 @@ python3 -m http.server 8080 --directory dist/web-wasm32-static
 ```
 
 Open `http://localhost:8080/`. Drop a `.dcb` plus assets (or a game folder) onto the page to run it. Every `ports/shared/assets/demos/*.dcb` is preloaded and listed as a bundled demo. Asyncify lets `SDL_Delay` yield to the browser.
+
+## Libretro
+
+`make -f Makefile.libretro PORT=wasm` builds the static core in Docker. With
+Emscripten already active, use the preset directly.
+
+```shell
+emcmake cmake --preset wasm-libretro
+cmake --build --preset wasm-libretro
+cmake --install build-wasm-libretro
+```
+
+CMake installs the archive `bennugd_libretro.a`, its core info file and the
+installation guide under `dist/web-wasm32-libretro/`.

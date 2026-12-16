@@ -164,4 +164,4 @@ install ( TARGETS bennugd_libretro
   RUNTIME DESTINATION .
   ARCHIVE DESTINATION .
 )
-install ( FILES bennugd_libretro.info DESTINATION . OPTIONAL )
+install ( FILES bennugd_libretro.info INSTALL.md DESTINATION . )

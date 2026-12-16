@@ -62,7 +62,8 @@ The build dispatcher mounts the repository into the toolchain image. The port gu
 ## Libretro (RetroArch)
 
 `make -f Makefile.libretro` uses the local CMake toolchain and installs
-`bennugd_libretro` under `dist/`. Set `PREFIX_LIBRETRO` to choose a different
+`bennugd_libretro`, its core info file and `INSTALL.md` under `dist/`.
+Set `PREFIX_LIBRETRO` to choose a different
 install directory for a native build. Set `PORT` to select a Docker toolchain,
 with `VARIANT` for choices such as `arm64` on macOS or `simulator` on iOS.
 
@@ -134,6 +135,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 |--------|-----------|--------|
 | `static` / `shared` | `build-static` / `build-shared` | Host OS |
 | `libretro` | `build-libretro` | Host `bennugd_libretro` core (static modules, dummy SDL) |
+| `wasm-libretro` | `build-wasm-libretro` | [Emscripten static Libretro core](ports/wasm/README.md#libretro) |
 | `windows-libretro` | `build-windows-libretro` | MinGW-w64 `bennugd_libretro.dll` |
 | `macos-x86_64-libretro` / `macos-arm64-libretro` | `build-macos-*-libretro` | osxcross `bennugd_libretro.dylib` |
 | `windows-static` / `windows-shared` | `build-windows-*` | MinGW-w64 from Linux |

@@ -170,6 +170,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `ps3-package` | `build-ps3-package` | [PS3 homebrew PKG and demos](ports/ps3/README.md) |
 | `ps4-host` | `build-ps4-host` | Native `bgdc` for PS4 demo DCBs |
 | `ps4-x86_64` | `build-ps4-x86_64` | OpenOrbis `bgdi.elf` (needs `OO_PS4_TOOLCHAIN`) |
+| `ps4-package` | `build-ps4-package` | [PS4 homebrew PKG and demos](ports/ps4/README.md) |
 | `ps5-host` | `build-ps5-host` | Native `bgdc` for PS5 demo DCBs |
 | `ps5-x86_64` | `build-ps5-x86_64` | ps5-payload-sdk `bgdi.elf`, then `bennugd64-ps5-title.zip` (needs `PS5_PAYLOAD_SDK`) |
 | `pandora-host` | `build-pandora-host` | Native `bgdc` for Pandora demo DCBs |

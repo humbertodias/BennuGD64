@@ -2,7 +2,7 @@
 #   docker build --platform linux/amd64 -t bennugd64-ps4 \
 #     -f ports/ps4/Dockerfile ports
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
-#     bennugd64-ps4 cmake --preset ps4-x86_64
+#     bennugd64-ps4 cmake --preset ps4-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 # OpenOrbis headers/stubs/tools come from the release asset; host clang/lld,

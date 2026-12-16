@@ -404,6 +404,16 @@
       }
     },
     {
+      "name": "ps4-package",
+      "inherits": "ps4-x86_64",
+      "displayName": "PlayStation 4 homebrew package (bennugd64.pkg)",
+      "binaryDir": "${sourceDir}/build-ps4-package",
+      "installDir": "${sourceDir}/dist/ps4-x86_64-static",
+      "cacheVariables": {
+        "BENNUGD_PS4_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "ps5-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile PS5 demo DCBs",
@@ -1005,6 +1015,13 @@
       "configurePreset": "ps4-x86_64",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "ps4-package",
+      "configurePreset": "ps4-package",
+      "targets": [
+        "ps4_package"
       ]
     },
     {

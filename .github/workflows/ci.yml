@@ -21,11 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check port configuration
-        run: make check-ports
+        run: python3 -B ports/shared/scripts/check-ports.py
       - name: Generate build matrix
         id: matrix
         run: |
-          matrix="$(make --no-print-directory port-matrix)"
+          matrix="$(python3 ports/shared/scripts/ci_matrix.py)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build:
@@ -36,6 +36,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.ports.outputs.matrix) }}
+    env:
+      PORT: ${{ matrix.platform }}
+      VARIANT: ${{ matrix.extra || matrix.arch }}
+      SKIP_DOCKER_BUILD: "1"
 
     steps:
       - name: Checkout
@@ -76,8 +80,6 @@ jobs:
 
       - name: Read toolchain image settings
         id: image
-        env:
-          PORT: ${{ matrix.platform }}
         run: bash scripts/build.sh "$PORT" image-config >> "$GITHUB_OUTPUT"
 
       - name: Build toolchain image
@@ -94,35 +96,22 @@ jobs:
           cache-from: type=gha,scope=bennugd-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=bennugd-${{ matrix.platform }}
 
-      - name: Build
-        if: ${{ !matrix.shared }}
-        env:
-          SKIP_DOCKER_BUILD: "1"
-          BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: make ${{ matrix.platform }} VARIANT="${{ matrix.extra || matrix.arch }}"
-
       - name: Build static
-        if: ${{ matrix.shared }}
         env:
-          SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: make ${{ matrix.platform }} VARIANT="${{ matrix.arch }}" LINKAGE=static
+        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} static
 
       - name: Build shared
         if: ${{ matrix.shared }}
         env:
-          SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: make ${{ matrix.platform }} VARIANT="${{ matrix.arch }}" LINKAGE=shared
+        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} shared
 
       - name: Build libretro
         if: ${{ matrix.libretro }}
         env:
-          SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-          PORT: ${{ matrix.platform }}
-          VARIANT: ${{ matrix.extra || matrix.arch }}
-        run: make -f Makefile.libretro PORT="$PORT" VARIANT="$VARIANT"
+        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} libretro
 
       - name: Upload static
         uses: actions/upload-artifact@v7

@@ -51,6 +51,7 @@ option (INTERPRETER_ONLY "Generate only the bgdi executable" OFF)
 option (COMPILER_ONLY "Generate only the bgdc executable" OFF)
 option (USE_LIBDES "Use bundled DES instead of OpenSSL" OFF)
 option (NO_SOUND "Disable sound support" OFF)
+option (BENNUGD_BUNDLE_DEPS "Download and build zlib, libpng, SDL3 and SDL3_mixer via CMake FetchContent" ON)
 
 include ("${CMAKE_CURRENT_LIST_DIR}/cmake/TargetPlatform.cmake")
 if (NOT BENNUGD_TARGET_PLATFORM MATCHES "^(linux|macos|windows|wasi)$")
@@ -81,7 +82,6 @@ option (BENNUGD_LIBRETRO "Build the libretro core (bennugd_libretro) instead of 
 if (BENNUGD_LIBRETRO)
   include (${CMAKE_SOURCE_DIR}/ports/libretro/cmake/platform.cmake)
 endif ()
-option (BENNUGD_BUNDLE_DEPS "Download and build zlib, libpng, SDL3 and SDL3_mixer via CMake FetchContent" ON)
 option (BENNUGD_STATIC_DEPS "Prefer statically linked third-party libraries" OFF)
 set (BENNUGD_VERSION "" CACHE STRING "Release version (empty = git tag such as 1.2.3, else git describe)")
 

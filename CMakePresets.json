@@ -210,6 +210,16 @@
       }
     },
     {
+      "name": "psp-package",
+      "inherits": "psp-mips",
+      "displayName": "PlayStation Portable homebrew package (EBOOT.PBP)",
+      "binaryDir": "${sourceDir}/build-psp-package",
+      "installDir": "${sourceDir}/dist/psp-mips-static",
+      "cacheVariables": {
+        "BENNUGD_PSP_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "vita-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile Vita demo DCBs",
@@ -837,6 +847,13 @@
       "configurePreset": "psp-mips",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "psp-package",
+      "configurePreset": "psp-package",
+      "targets": [
+        "psp_package"
       ]
     },
     {

@@ -150,6 +150,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `dreamcast-package` | `build-dreamcast-package` | [Dreamcast CDI and demos](ports/dreamcast/README.md) |
 | `psp-host` | `build-psp-host` | Native `bgdc` for PSP demo DCBs |
 | `psp-mips` | `build-psp-mips` | pspdev `bgdi.elf` (needs `PSPDEV`) |
+| `psp-package` | `build-psp-package` | [PSP EBOOT.PBP and demos](ports/psp/README.md) |
 | `vita-host` | `build-vita-host` | Native `bgdc` for Vita demo DCBs |
 | `vita-arm` | `build-vita-arm` | vitasdk `bgdi` (needs `VITASDK`) |
 | `tvos-host` | `build-tvos-host` | Native `bgdc` for tvOS demo DCBs |

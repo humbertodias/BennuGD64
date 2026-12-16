@@ -243,8 +243,8 @@ configure_file (
 )
 
 set (_bennugd_bins)
-# The Wii package installs a separate ELF with debug sections removed.
-if (TARGET bgdi AND NOT BENNUGD_LIBRETRO AND NOT TARGET wii_package)
+# The Wii and PSP packages install ELF copies prepared for their respective loaders.
+if (TARGET bgdi AND NOT BENNUGD_LIBRETRO AND NOT TARGET wii_package AND NOT TARGET psp_package)
   list (APPEND _bennugd_bins bgdi)
 endif ()
 if (TARGET bgdc)

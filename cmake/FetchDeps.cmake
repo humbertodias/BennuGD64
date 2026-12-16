@@ -57,6 +57,28 @@ set (SKIP_INSTALL_HEADERS ON CACHE BOOL "" FORCE)
 set (SKIP_INSTALL_FILES ON CACHE BOOL "" FORCE)
 
 # --- zlib ---
+function (bennugd_import_sdk_zlib_png zlib_library zlib_include png_library png_includes)
+  if (NOT TARGET ZLIB::ZLIB)
+    add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
+    set_target_properties (ZLIB::ZLIB PROPERTIES
+      IMPORTED_LOCATION "${zlib_library}"
+      INTERFACE_INCLUDE_DIRECTORIES "${zlib_include}"
+    )
+  endif ()
+  if (NOT TARGET PNG::PNG)
+    add_library (PNG::PNG STATIC IMPORTED GLOBAL)
+    set_target_properties (PNG::PNG PROPERTIES
+      IMPORTED_LOCATION "${png_library}"
+      INTERFACE_INCLUDE_DIRECTORIES "${png_includes}"
+      INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
+    )
+  endif ()
+  set (ZLIB_INCLUDE_DIRS "${zlib_include}" PARENT_SCOPE)
+  set (ZLIB_FOUND TRUE PARENT_SCOPE)
+  set (_bennugd_zlib_include_dirs "${zlib_include}" PARENT_SCOPE)
+  set (_bennugd_skip_fetch_zlib_png TRUE PARENT_SCOPE)
+endfunction ()
+
 set (_bennugd_skip_fetch_zlib_png FALSE)
 if (PLATFORM_XBOX360 OR XBOX360)
   set (_xbox360_ports "${DEVKITXENON}/usr")
@@ -69,25 +91,7 @@ if (PLATFORM_XBOX360 OR XBOX360)
       message (FATAL_ERROR "libXenon dependency missing: ${_xbox360_required}")
     endif ()
   endforeach ()
-  if (NOT TARGET ZLIB::ZLIB)
-    add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
-    set_target_properties (ZLIB::ZLIB PROPERTIES
-      IMPORTED_LOCATION "${ZLIB_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES "${ZLIB_INCLUDE_DIR}"
-    )
-  endif ()
-  if (NOT TARGET PNG::PNG)
-    add_library (PNG::PNG STATIC IMPORTED GLOBAL)
-    set_target_properties (PNG::PNG PROPERTIES
-      IMPORTED_LOCATION "${PNG_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES "${PNG_PNG_INCLUDE_DIR}"
-      INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
-    )
-  endif ()
-  set (ZLIB_INCLUDE_DIRS "${ZLIB_INCLUDE_DIR}")
-  set (ZLIB_FOUND TRUE)
-  set (_bennugd_zlib_include_dirs "${ZLIB_INCLUDE_DIR}")
-  set (_bennugd_skip_fetch_zlib_png TRUE)
+  bennugd_import_sdk_zlib_png ("${ZLIB_LIBRARY}" "${ZLIB_INCLUDE_DIR}" "${PNG_LIBRARY}" "${PNG_PNG_INCLUDE_DIR}")
   message (STATUS "Xbox 360: zlib/libpng from ${_xbox360_ports}")
 elseif (PLATFORM_PS2 OR PS2)
   # ps2sdk-ports already has zlib/libpng on the EE include path. FetchContent
@@ -105,26 +109,8 @@ elseif (PLATFORM_PS2 OR PS2)
   find_library (ZLIB_LIBRARY z HINTS "${_ps2_ports}/lib" NO_DEFAULT_PATH REQUIRED)
   find_path (PNG_PNG_INCLUDE_DIR png.h HINTS "${_ps2_ports}/include" NO_DEFAULT_PATH REQUIRED)
   find_library (PNG_LIBRARY png HINTS "${_ps2_ports}/lib" NO_DEFAULT_PATH REQUIRED)
-  if (NOT TARGET ZLIB::ZLIB)
-    add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
-    set_target_properties (ZLIB::ZLIB PROPERTIES
-      IMPORTED_LOCATION "${ZLIB_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES "${ZLIB_INCLUDE_DIR}"
-    )
-  endif ()
-  set (ZLIB_INCLUDE_DIRS "${ZLIB_INCLUDE_DIR}")
-  set (ZLIB_FOUND TRUE)
-  set (_bennugd_zlib_include_dirs "${ZLIB_INCLUDE_DIR}")
-  if (NOT TARGET PNG::PNG)
-    add_library (PNG::PNG STATIC IMPORTED GLOBAL)
-    set_target_properties (PNG::PNG PROPERTIES
-      IMPORTED_LOCATION "${PNG_LIBRARY}"
-      INTERFACE_INCLUDE_DIRECTORIES "${PNG_PNG_INCLUDE_DIR}"
-      INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
-    )
-  endif ()
+  bennugd_import_sdk_zlib_png ("${ZLIB_LIBRARY}" "${ZLIB_INCLUDE_DIR}" "${PNG_LIBRARY}" "${PNG_PNG_INCLUDE_DIR}")
   message (STATUS "PS2: zlib/libpng from ${_ps2_ports}")
-  set (_bennugd_skip_fetch_zlib_png TRUE)
 elseif (PLATFORM_PS3 OR PS3)
   # Same mismatch: ps3dev portlibs zlib is 1.2.x, FetchContent libpng 1.6
   # wants 1.3.1. Prefer a matching portlibs pair when both are installed.
@@ -172,26 +158,8 @@ elseif (PLATFORM_PS3 OR PS3)
     set (ZLIB_LIBRARY "${_ps3_zlib_a}")
     set (PNG_PNG_INCLUDE_DIR "${_ps3_png_h}")
     set (PNG_LIBRARY "${_ps3_png_a}")
-    if (NOT TARGET ZLIB::ZLIB)
-      add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
-      set_target_properties (ZLIB::ZLIB PROPERTIES
-        IMPORTED_LOCATION "${ZLIB_LIBRARY}"
-        INTERFACE_INCLUDE_DIRECTORIES "${ZLIB_INCLUDE_DIR}"
-      )
-    endif ()
-    set (ZLIB_INCLUDE_DIRS "${ZLIB_INCLUDE_DIR}")
-    set (ZLIB_FOUND TRUE)
-    set (_bennugd_zlib_include_dirs "${ZLIB_INCLUDE_DIR}")
-    if (NOT TARGET PNG::PNG)
-      add_library (PNG::PNG STATIC IMPORTED GLOBAL)
-      set_target_properties (PNG::PNG PROPERTIES
-        IMPORTED_LOCATION "${PNG_LIBRARY}"
-        INTERFACE_INCLUDE_DIRECTORIES "${PNG_PNG_INCLUDE_DIR}"
-        INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
-      )
-    endif ()
+    bennugd_import_sdk_zlib_png ("${ZLIB_LIBRARY}" "${ZLIB_INCLUDE_DIR}" "${PNG_LIBRARY}" "${PNG_PNG_INCLUDE_DIR}")
     message (STATUS "PS3: zlib/libpng from ${_ps3_ports}")
-    set (_bennugd_skip_fetch_zlib_png TRUE)
     file (WRITE "${CMAKE_BINARY_DIR}/cmake-overrides/FindZLIB.cmake"
 "if (TARGET ZLIB::ZLIB)
   set (ZLIB_FOUND TRUE)
@@ -218,29 +186,12 @@ if (PLATFORM_XBOX OR XBOX)
   if (NOT EXISTS "${_xbox_lib}/libzlib.lib" OR NOT EXISTS "${_xbox_lib}/libpng.lib")
     message (FATAL_ERROR "nxdk zlib/libpng not found under ${NXDK_DIR}/lib")
   endif ()
-  if (NOT TARGET ZLIB::ZLIB)
-    add_library (ZLIB::ZLIB STATIC IMPORTED GLOBAL)
-    set_target_properties (ZLIB::ZLIB PROPERTIES
-      IMPORTED_LOCATION "${_xbox_lib}/libzlib.lib"
-      INTERFACE_INCLUDE_DIRECTORIES "${_xbox_inc}/zlib/zlib"
-    )
-  endif ()
   set (ZLIB_INCLUDE_DIR "${_xbox_inc}/zlib/zlib")
-  set (ZLIB_INCLUDE_DIRS "${_xbox_inc}/zlib/zlib")
-  set (ZLIB_FOUND TRUE)
-  set (_bennugd_zlib_include_dirs "${_xbox_inc}/zlib/zlib")
-  if (NOT TARGET PNG::PNG)
-    add_library (PNG::PNG STATIC IMPORTED GLOBAL)
-    set_target_properties (PNG::PNG PROPERTIES
-      IMPORTED_LOCATION "${_xbox_lib}/libpng.lib"
-      INTERFACE_INCLUDE_DIRECTORIES "${_xbox_inc}/libpng/libpng;${_xbox_inc}/libpng"
-      INTERFACE_LINK_LIBRARIES ZLIB::ZLIB
-    )
-  endif ()
+  bennugd_import_sdk_zlib_png ("${_xbox_lib}/libzlib.lib" "${ZLIB_INCLUDE_DIR}"
+    "${_xbox_lib}/libpng.lib" "${_xbox_inc}/libpng/libpng;${_xbox_inc}/libpng")
   # nxdk zlib is Z_SOLO (no gzopen); skip gzip FILE* wrappers in files.c.
   add_compile_definitions (NO_ZLIB=1)
   message (STATUS "Xbox: zlib/libpng from ${NXDK_DIR} (Z_SOLO / NO_ZLIB)")
-  set (_bennugd_skip_fetch_zlib_png TRUE)
 endif ()
 if (NOT _bennugd_skip_fetch_zlib_png)
 set (ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)

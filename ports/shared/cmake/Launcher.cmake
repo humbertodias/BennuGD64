@@ -47,6 +47,7 @@ endif ()
 
 set (NATIVE_APPLE_SIM OFF)
 if (NOT ARG2 MATCHES "^(image|image-config|shell)$")
+  load_preset_index ("${_source}")
   resolve_build_config ("${PLATFORM}" "${ARG2}" "${ARG3}" "${ARG4}")
 endif ()
 

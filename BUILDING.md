@@ -147,6 +147,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `switch-package` | `build-switch-package` | [Switch NRO and RomFS](ports/switch/README.md) |
 | `dreamcast-host` | `build-dreamcast-host` | Native `bgdc` for Dreamcast demo DCBs |
 | `dreamcast-sh4` | `build-dreamcast-sh4` | KallistiOS `bgdi.elf` (needs `KOS_BASE`) |
+| `dreamcast-package` | `build-dreamcast-package` | [Dreamcast CDI and demos](ports/dreamcast/README.md) |
 | `psp-host` | `build-psp-host` | Native `bgdc` for PSP demo DCBs |
 | `psp-mips` | `build-psp-mips` | pspdev `bgdi.elf` (needs `PSPDEV`) |
 | `vita-host` | `build-vita-host` | Native `bgdc` for Vita demo DCBs |

@@ -160,6 +160,16 @@
       }
     },
     {
+      "name": "dreamcast-package",
+      "inherits": "dreamcast-sh4",
+      "displayName": "Sega Dreamcast homebrew disc (bennugd64.cdi)",
+      "binaryDir": "${sourceDir}/build-dreamcast-package",
+      "installDir": "${sourceDir}/dist/dreamcast-sh4-static",
+      "cacheVariables": {
+        "BENNUGD_DREAMCAST_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "ps2-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile PS2 demo DCBs",
@@ -792,6 +802,13 @@
       "configurePreset": "dreamcast-sh4",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "dreamcast-package",
+      "configurePreset": "dreamcast-package",
+      "targets": [
+        "dreamcast_cdi"
       ]
     },
     {

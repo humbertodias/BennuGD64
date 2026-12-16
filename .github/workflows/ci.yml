@@ -161,7 +161,7 @@ jobs:
       - name: Resolve WASI preset paths
         id: paths
         run: |
-          paths="$(python3 ports/shared/scripts/preset-paths.py wasi)"
+          paths="$(cmake -DPRESET=wasi -P ports/shared/cmake/PresetPaths.cmake)"
           mapfile -t dirs <<< "$paths"
           printf 'build_dir=%s\ninstall_dir=%s\n' "${dirs[0]}" "${dirs[1]}" >> "$GITHUB_OUTPUT"
 

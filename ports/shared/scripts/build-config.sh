@@ -90,7 +90,7 @@ case "${PLATFORM}:${PACKAGE_LINKAGE}" in
   *) PACKAGE_PRESET="${PLATFORM}-package" ;;
 esac
 
-package_paths="$(python3 "${ROOT}/ports/shared/scripts/preset-paths.py" "${PACKAGE_PRESET}")"
+package_paths="$(cmake "-DPRESET=${PACKAGE_PRESET}" -P "${ROOT}/ports/shared/cmake/PresetPaths.cmake")"
 {
   IFS= read -r PACKAGE_BUILD_DIR
   IFS= read -r PACKAGE_INSTALL_DIR

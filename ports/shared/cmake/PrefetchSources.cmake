@@ -1,3 +1,5 @@
+include ("${CMAKE_CURRENT_LIST_DIR}/PresetPaths.cmake")
+
 # Reuse FetchContent sources from compatible presets before downloading.
 function (prefetch_cache_dirs output)
   set (_candidates
@@ -11,9 +13,8 @@ function (prefetch_cache_dirs output)
   while (_index LESS _count)
     string (JSON _name GET "${_presets}" "${_index}" name)
     if (_name IN_LIST _candidates)
-      string (JSON _path GET "${_presets}" "${_index}" binaryDir)
-      string (REPLACE [[${sourceDir}]] "${_source}" _path "${_path}")
-      get_filename_component ("_cache_${_name}" "${_path}" ABSOLUTE BASE_DIR "${_source}")
+      string (JSON _preset GET "${_presets}" "${_index}")
+      preset_directory ("${_source}" "${_preset}" binaryDir "_cache_${_name}")
     endif ()
     math (EXPR _index "${_index} + 1")
   endwhile ()

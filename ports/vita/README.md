@@ -2,13 +2,21 @@
 
 Run the commands below from the repository root. See the [common build guide](../../BUILDING.md) for prerequisites and build modes.
 
-Needs Docker. `ports/vita/Dockerfile` is a toolchain image from [`vitasdk/vitasdk`](https://hub.docker.com/r/vitasdk/vitasdk) (Ubuntu 24.04, `arm-vita-eabi-gcc`, `vita-elf-create` / `vita-make-fself` / `vita-pack-vpk`). Host gcc and Ninja are installed for native `bgdc`. The image is linux/amd64 and linux/arm64.
+The [toolchain image](Dockerfile) is based on [`vitasdk/vitasdk`](https://hub.docker.com/r/vitasdk/vitasdk) and provides the Vita SDK, CMake, Ninja, and a host C compiler on **linux/amd64** and **linux/arm64**.
 
 ```shell
 make vita
 ```
 
-That configures native `bgdc` (`vita-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `bgdi` with vitasdk (`vita-arm`), and packs `dist/vita-arm-static/bennugd64.vpk` (title id `BGDV00001`). Install the VPK on a jailbroken Vita.
+Inside the toolchain container or a shell configured with the Vita SDK, run the same CMake workflow directly:
+
+```shell
+cmake --preset vita-package
+cmake --build --preset vita-package
+cmake --install build-vita-package
+```
+
+CMake builds the native compiler with `vita-host`, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `vita-arm`. It packages the executable, `main.dcb`, and `key2joy.cfg` into `dist/vita-arm-static/bennugd64.vpk` with title ID `BGDV00001`. The install directory also provides `eboot.bin`, `main.dcb`, and the unstripped `bgdi.elf` for debugging. Install the VPK on a jailbroken Vita.
 
 **Where `main.dcb` goes** (first match wins):
 

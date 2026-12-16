@@ -153,6 +153,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `psp-package` | `build-psp-package` | [PSP EBOOT.PBP and demos](ports/psp/README.md) |
 | `vita-host` | `build-vita-host` | Native `bgdc` for Vita demo DCBs |
 | `vita-arm` | `build-vita-arm` | vitasdk `bgdi` (needs `VITASDK`) |
+| `vita-package` | `build-vita-package` | [Vita VPK and bundled demo](ports/vita/README.md) |
 | `tvos-host` | `build-tvos-host` | Native `bgdc` for tvOS demo DCBs |
 | `tvos-arm64` | `build-tvos-arm64` | osxcross `bgdi.app` (unsigned Apple TV) |
 | `tvos-simulator-arm64` | `build-tvos-simulator-arm64` | osxcross `bgdi.app` (tvOS Simulator) |

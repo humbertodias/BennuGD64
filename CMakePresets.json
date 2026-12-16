@@ -240,6 +240,16 @@
       }
     },
     {
+      "name": "vita-package",
+      "inherits": "vita-arm",
+      "displayName": "PlayStation Vita homebrew package (bennugd64.vpk)",
+      "binaryDir": "${sourceDir}/build-vita-package",
+      "installDir": "${sourceDir}/dist/vita-arm-static",
+      "cacheVariables": {
+        "BENNUGD_VITA_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "tvos-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile tvOS demo DCBs",
@@ -868,6 +878,13 @@
       "configurePreset": "vita-arm",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "vita-package",
+      "configurePreset": "vita-package",
+      "targets": [
+        "vita_package"
       ]
     },
     {

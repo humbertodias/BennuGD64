@@ -30,10 +30,11 @@ scoop install humbertodias/bennugd64-shared
 <summary>Libretro core</summary>
 
 ```shell
-make -f Makefile.libretro
-make -f Makefile.libretro PORT=macos VARIANT=arm64
-make libretro PORT=switch
+bash scripts/build.sh macos arm64 libretro
+bash scripts/build.sh switch libretro
 ```
+
+See the [native Libretro build instructions](BUILDING.md#libretro-retroarch) to use the `libretro` CMake preset.
 
 Load the core in [RetroArch](https://www.retroarch.com/) with `-L` and open a `.dcb` / `.dat`. Keep game assets next to that file. Desktop, Android, iOS, tvOS, and Pandora produce a shared core; most consoles produce a static `bennugd_libretro.a`.
 
@@ -54,20 +55,24 @@ retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\ga
 
 ## Build
 
-The Make targets use Docker toolchain images. See [BUILDING.md](BUILDING.md).
+Use CMake presets with a local toolchain. The [build guide](BUILDING.md) covers
+dependencies and Docker toolchains.
 
-<details>
-<summary>Platforms</summary>
-
-```bash
-make ports
-make switch
-make wasm
-make macos VARIANT=arm64
-make windows LINKAGE=shared
+```shell
+cmake --preset static
+cmake --build --preset static
+cmake --install build-static --prefix dist/bennugd64
 ```
 
-Use `make -f Makefile.libretro` to build the RetroArch core with your native toolchain. Set `PORT` to use a Docker toolchain.
+<details>
+<summary>Docker ports</summary>
+
+```shell
+bash scripts/build.sh switch
+bash scripts/build.sh wasm
+bash scripts/build.sh macos arm64
+bash scripts/build.sh windows shared
+```
 
 </details>
 

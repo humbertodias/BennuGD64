@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 Needs **Docker** (osxcross + an iPhoneOS.sdk retargeted at tvOS). The interpreter is a flat unsigned `bgdi.app`; compile `.prg` in the image with `tvos-host` `bgdc`.
 
 ```shell
-make tvos
+bash scripts/build.sh tvos
 ```
 
 The `tvos-package` preset builds `bgdc` with `tvos-host`, compiles the demos and bundles `hello.dcb` as `main.dcb` in `dist/tvos-arm64-static/bgdi.app`. Sign on a Mac before installing on an Apple TV (`codesign` / Xcode). **Do not install this `.app` in Simulator** — it is `appletvos`, so SpringBoard opens it and the process dies at once.
@@ -13,7 +13,7 @@ The `tvos-package` preset builds `bgdc` with `tvos-host`, compiles the demos and
 For the tvOS Simulator:
 
 ```shell
-make tvos VARIANT=simulator
+bash scripts/build.sh tvos simulator
 ```
 
 The Docker build uses the osxcross `tvos-simulator-cross-package` preset and installs `dist/tvos-simulator-arm64-static/bgdi.app`. On a Mac, `scripts/build.sh tvos simulator` uses the Xcode `tvos-simulator-package` preset. Optional: `BENNUGD_BUNDLE_IDENTIFIER` (default `org.bennugd64.player`) and `BENNUGD_BUNDLE_NAME` (default `BennuGD64`).

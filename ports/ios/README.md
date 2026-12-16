@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 Needs **Docker** (osxcross + iPhoneOS.sdk). The interpreter is a flat unsigned `bgdi.app`; compile `.prg` in the image with `ios-host` `bgdc`.
 
 ```shell
-make ios
+bash scripts/build.sh ios
 ```
 
 The `ios-package` preset builds `bgdc` with `ios-host`, compiles the demos and bundles `hello.dcb` as `main.dcb` in `dist/ios-arm64-static/bgdi.app`. Sign on a Mac before installing on a device (`codesign` / Xcode). **Do not install this `.app` in Simulator** — it is `iphoneos`.
@@ -13,7 +13,7 @@ The `ios-package` preset builds `bgdc` with `ios-host`, compiles the demos and b
 For the iOS Simulator:
 
 ```shell
-make ios VARIANT=simulator
+bash scripts/build.sh ios simulator
 ```
 
 The Docker build uses the osxcross `ios-simulator-cross-package` preset and installs `dist/ios-simulator-arm64-static/bgdi.app`. On a Mac, `scripts/build.sh ios simulator` uses the Xcode `ios-simulator-package` preset. Optional: `BENNUGD_BUNDLE_IDENTIFIER` (default `org.bennugd64.player`) and `BENNUGD_BUNDLE_NAME` (default `BennuGD64`).

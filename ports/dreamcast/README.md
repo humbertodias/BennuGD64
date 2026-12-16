@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) is based on [`kallistios/dc-kos-toolchain`](https://hub.docker.com/r/kallistios/dc-kos-toolchain) and provides KallistiOS, `sh-elf` GCC 14, CMake, Ninja, and `mkdcdisc` on **linux/amd64**.
 
 ```shell
-make dreamcast
+bash scripts/build.sh dreamcast
 ```
 
 Inside the toolchain container or a local shell with the KallistiOS environment loaded, run the same CMake workflow directly:

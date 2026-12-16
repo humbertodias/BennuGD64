@@ -5,31 +5,28 @@
 | Path | Role |
 |------|------|
 | `core/`, `modules/`, `3rdparty/` | Engine sources |
-| [`Makefile`](Makefile) | Standalone builds and port commands |
-| [`Makefile.libretro`](Makefile.libretro) | Native and Docker builds of the BennuGD64 Libretro core |
 | `ports/<port>/` | Toolchain image and CI variants (`ci.json`) |
 | `ports/<port>/cmake/` | Platform options, cross toolchain files, and package recipes |
 | `ports/<port>/scripts/` | Toolchain and build launchers |
 | `ports/<port>/assets/`, `packaging/`, `src/` | Port-specific assets, packaging projects, and compatibility sources |
 | `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
-| `scripts/build.sh` | Docker and SDK dispatcher used by the root Makefiles |
+| `scripts/build.sh` | Launcher for Docker images, SDKs, and CMake builds |
 
 ## Docker
 
-Run the Docker targets from the repository root with GNU Make, Bash, and [Docker](https://www.docker.com/get-started/). The toolchain runs inside the container. With an SDK already configured, you can use the [CMake presets](#native-cmake) directly.
+Run the launcher from the repository root with Bash and [Docker](https://www.docker.com/get-started/). With a local toolchain or an SDK already configured, use the [CMake presets](#native-cmake) directly.
 
 ```shell
-make ports
-make switch
-make build PORT=windows LINKAGE=shared
-make libretro PORT=macos VARIANT=arm64
-make ios VARIANT=simulator
-make image PORT=android
-make shell PORT=android
+bash scripts/build.sh switch
+bash scripts/build.sh windows shared
+bash scripts/build.sh macos arm64 libretro
+bash scripts/build.sh ios simulator
+bash scripts/build.sh android image
+bash scripts/build.sh android shell
 ```
 
-The commands below also work through `bash scripts/build.sh <port> [variant] [linkage]`.
+Pass the arguments in the first column to `bash scripts/build.sh`.
 
 | Command | Port guide | Output |
 |---------|-------|--------|
@@ -61,35 +58,41 @@ The build dispatcher mounts the repository into the toolchain image. The port gu
 
 ## Libretro (RetroArch)
 
-`make -f Makefile.libretro` uses the local CMake toolchain and installs
-`bennugd_libretro`, its core info file and `INSTALL.md` under `dist/`.
-Set `PREFIX_LIBRETRO` to choose a different
-install directory for a native build. Set `PORT` to select a Docker toolchain,
-with `VARIANT` for choices such as `arm64` on macOS or `simulator` on iOS.
+For a native build, use the `libretro` preset. The dedicated build directory
+lets the native core coexist with Docker builds. Use `--prefix` to pick the
+installation directory.
 
 ```shell
-make -f Makefile.libretro
-make -f Makefile.libretro PORT=switch
-make libretro PORT=ios VARIANT=simulator
+cmake --preset libretro -B build-libretro-native
+cmake --build build-libretro-native
+cmake --install build-libretro-native --prefix dist/libretro
+```
+
+CMake installs the core, its `.info` file, and `INSTALL.md`. For a Docker SDK,
+pass `libretro` after the port and any variant.
+
+```shell
+bash scripts/build.sh switch libretro
+bash scripts/build.sh ios simulator libretro
 ```
 
 On desktop, load the core with RetroArch `-L` and a `.dcb` or `.dat` as content.
 Keep game assets next to the DCB.
 
 ```shell
-make -f Makefile.libretro PORT=macos VARIANT=arm64
+bash scripts/build.sh macos arm64 libretro
 /Applications/RetroArch.app/Contents/MacOS/RetroArch \
   -L dist/macos-arm64-libretro/bennugd_libretro.dylib \
   /path/to/game/main.dcb
 ```
 
 ```shell
-make -f Makefile.libretro PORT=linux
+bash scripts/build.sh linux libretro
 retroarch -L dist/linux-libretro/bennugd_libretro.so /path/to/game/main.dcb
 ```
 
 ```shell
-make -f Makefile.libretro PORT=windows
+bash scripts/build.sh windows libretro
 retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\game\main.dcb
 ```
 
@@ -119,8 +122,6 @@ Android, iOS, and tvOS also produce a shared object/dylib. Consoles that cannot 
 Zed and VS Code can attach to the same images via [Dev Containers](https://containers.dev/) (`.devcontainer/`). The default is the Linux toolchain; pick **Web (Emscripten)**, **Windows (MinGW)**, **Android (NDK)**, **Switch (devkitA64)**, **Dreamcast (KallistiOS)**, **PSP (pspdev)**, **PS Vita (vitasdk)**, **PS2 (ps2dev)**, **PS3 (PSL1GHT)**, **PS4 (OpenOrbis)**, **PS5 (payload SDK)**, **OpenPandora (Ångström)**, **Zeebo (arm-none-eabi)**, **Wii (devkitPPC)**, **macOS (osxcross)**, **tvOS (osxcross)**, or **iOS (osxcross)** in the config picker. The repo is mounted at `/src`, same as `build.sh`.
 
 Pinned dependency versions live in `versions.env`. Native Linux packages are listed in `ports/linux/Dockerfile`.
-
-With a local toolchain, `cmake --preset static` (or `make static`) configures, builds, installs, and runs CTest. On Darwin, `make` installs to `dist/macos-arm64-*`.
 
 ## Native CMake
 
@@ -199,8 +200,8 @@ ctest --preset static --output-on-failure
 Shared modules: `--preset shared` (install prefix `dist/linux-shared` or `dist/macos-arm64-shared`).
 
 Standalone package presets build the host demo compiler when needed and install the
-finished package under `dist/`. The `make` targets in the port table prepare the
-SDK environment and run the corresponding CMake preset. With the SDK already
+finished package under `dist/`. The Docker launcher prepares the SDK environment
+and runs the corresponding CMake preset. With the SDK already
 configured, run the preset directly. For example, with the PS5 SDK image:
 
 ```shell

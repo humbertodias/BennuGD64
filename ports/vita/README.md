@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) is based on [`vitasdk/vitasdk`](https://hub.docker.com/r/vitasdk/vitasdk) and provides the Vita SDK, CMake, Ninja, and a host C compiler on **linux/amd64** and **linux/arm64**.
 
 ```shell
-make vita
+bash scripts/build.sh vita
 ```
 
 Inside the toolchain container or a shell configured with the Vita SDK, run the same CMake workflow directly:

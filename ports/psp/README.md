@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) is based on [`pspdev/pspdev`](https://hub.docker.com/r/pspdev/pspdev). It provides the PSP SDK, SDL3, CMake, Ninja, and a host C compiler on **linux/amd64**.
 
 ```shell
-make psp
+bash scripts/build.sh psp
 ```
 
 Inside the toolchain container or a shell configured with the PSP SDK, run the same CMake workflow directly:

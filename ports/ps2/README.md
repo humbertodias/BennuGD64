@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) is based on [`ps2dev/ps2dev`](https://hub.docker.com/r/ps2dev/ps2dev). It provides ps2sdk, gsKit, CMake, Ninja, a host C compiler, and xorriso on **linux/amd64**. The ELF embeds the USB modules `usbd.irx` and `usbhdfsd.irx`.
 
 ```shell
-make ps2
+bash scripts/build.sh ps2
 ```
 
 Inside the toolchain container or a shell configured with the PS2 SDK, run the same CMake workflow directly:

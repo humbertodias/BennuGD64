@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "${ROOT}"
 
 USAGE="usage: $0 <port> [architecture|device|simulator] [static|shared|libretro|image|shell]
-       Run make ports to list the available ports."
+       See BUILDING.md for available ports and commands."
 
 if [[ -f "${ROOT}/versions.env" ]]; then
   set -a

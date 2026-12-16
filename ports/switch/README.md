@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) provides devkitA64, libnx, host GCC, CMake, and Ninja on **linux/amd64**. Build with Docker from the repository root:
 
 ```shell
-make switch
+bash scripts/build.sh switch
 ```
 
 Inside the toolchain container or a local devkitA64 environment, run the same CMake workflow directly:

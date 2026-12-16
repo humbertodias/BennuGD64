@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 Needs Docker. `ports/wasm/Dockerfile` extends [`emscripten/emsdk`](https://hub.docker.com/r/emscripten/emsdk) with ninja (native `bgdc` is compiler-only; `emcmake` builds `bgdi`):
 
 ```shell
-make wasm
+bash scripts/build.sh wasm
 python3 -m http.server 8080 --directory dist/web-wasm32-static
 ```
 
@@ -13,7 +13,7 @@ Open `http://localhost:8080/`. Drop a `.dcb` plus assets (or a game folder) onto
 
 ## Libretro
 
-`make -f Makefile.libretro PORT=wasm` builds the static core in Docker. With
+`bash scripts/build.sh wasm libretro` builds the static core in Docker. With
 Emscripten already active, use the preset directly.
 
 ```shell

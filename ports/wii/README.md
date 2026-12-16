@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) provides devkitPPC, libogc, host GCC, CMake, Ninja, and Python 3 on **linux/amd64**.
 
 ```shell
-make wii
+bash scripts/build.sh wii
 ```
 
 Inside the toolchain container or a local devkitPPC environment, run the same CMake workflow directly:

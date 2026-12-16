@@ -23,7 +23,6 @@ CMakeUserPresets.json
 
 # Generated buildsystem files (when configuring in-source)
 Makefile
-!/Makefile
 !**/Makefile.am
 !**/Makefile.in
 

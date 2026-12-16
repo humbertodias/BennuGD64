@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 Needs Docker. `ports/android/Dockerfile` is a toolchain image (JDK 17, Android SDK/NDK, CMake, Ninja, Gradle) built for **linux/amd64** (the NDK host tools are x86_64; on Apple Silicon Docker uses qemu). It does not clone this repo or bake Bennu into the image.
 
 ```shell
-make android
+bash scripts/build.sh android
 ```
 
 That configures native `bgdc` (`android-host`), compiles `ports/shared/assets/demos/*.prg`, cross-compiles `libmain.so` with the NDK (`android-arm64`, API 28, arm64-v8a), copies SDL3 Java from FetchContent, and runs Gradle to produce `dist/android-arm64-static/bennugd64.apk`.

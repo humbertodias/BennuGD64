@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) adds the [`hldtux/ps3dev`](https://hub.docker.com/r/hldtux/ps3dev) SDK to Ubuntu 24.04 on **linux/amd64**. It provides PSL1GHT, the PPU compiler, and the tools for building `EBOOT.BIN` and packaging a PKG.
 
 ```shell
-make ps3
+bash scripts/build.sh ps3
 ```
 
 Inside the toolchain container or a shell configured with PSL1GHT, run the same CMake workflow directly:

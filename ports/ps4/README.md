@@ -7,7 +7,7 @@ Needs Docker. `ports/ps4/Dockerfile` is a toolchain image built for **linux/amd6
 The image unpacks [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) (`OO_PS4_TOOLCHAIN`, `create-fself`, `PkgTool.Core`, `create-gp4`) onto Ubuntu 24.04 with clang/lld. Host gcc and Ninja are installed for native `bgdc`.
 
 ```shell
-make ps4
+bash scripts/build.sh ps4
 ```
 
 Inside the toolchain container or a shell configured with OpenOrbis, run the same CMake workflow directly:

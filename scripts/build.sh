@@ -66,17 +66,11 @@ if [[ "${SECOND}" != image && "${SECOND}" != shell ]]; then
   fi
 fi
 
-PACKAGE_RUNNER=()
-PACKAGE_CMAKE_ARGS=()
-PACKAGE_DOCKER_ARGS=()
-
 prepare_docker_command() {
   local mode="$1" args arg
-  shift
   args="$(cmake "-DPLATFORM=${PLATFORM}" "-DMODE=${mode}" "-DAPPLE_VARIANT=${APPLE_VARIANT:-device}" \
     "-DPRESET=${PACKAGE_PRESET:-}" "-DBUILD_DIR=${PACKAGE_BUILD_DIR:-}" "-DINSTALL_DIR=${PACKAGE_INSTALL_DIR:-}" \
-    "-DLIBRETRO=${IS_LIBRETRO:-0}" "-DRUNNER_COUNT=${#PACKAGE_RUNNER[@]}" "-DCMAKE_ARG_COUNT=${#PACKAGE_CMAKE_ARGS[@]}" \
-    -P "${ROOT}/ports/shared/cmake/DockerCommand.cmake" -- "$@")"
+    "-DLIBRETRO=${IS_LIBRETRO:-0}" -P "${ROOT}/ports/shared/cmake/DockerCommand.cmake")"
 
   # CMake's env command preserves the terminal streams and Docker's exit code.
   DOCKER_COMMAND=(cmake -E env)
@@ -118,12 +112,5 @@ if [[ "${NATIVE_APPLE_SIM}" == 1 ]]; then
   exec cmake "-DPRESET=${PACKAGE_PRESET}" "-DBUILD_DIR=${PACKAGE_BUILD_DIR}" \
     "-DSTAGE=${ROOT}/${PACKAGE_INSTALL_DIR}" -DBUILD_CONFIG=Debug -P "${ROOT}/ports/shared/cmake/BuildPreset.cmake"
 fi
-if [[ "${IS_LIBRETRO}" == "0" && -f "${PORT_DIR}/scripts/build.sh" ]]; then
-  source "${ROOT}/ports/shared/scripts/fetch-content.sh"
-  source "${PORT_DIR}/scripts/build.sh"
-fi
-prepare_docker_command package \
-  ${PACKAGE_RUNNER[@]+"${PACKAGE_RUNNER[@]}"} \
-  ${PACKAGE_CMAKE_ARGS[@]+"${PACKAGE_CMAKE_ARGS[@]}"} \
-  ${PACKAGE_DOCKER_ARGS[@]+"${PACKAGE_DOCKER_ARGS[@]}"}
+prepare_docker_command package
 exec "${DOCKER_COMMAND[@]}"

@@ -27,6 +27,18 @@ function (read_versions path output)
   set ("${output}" "${_names}" PARENT_SCOPE)
 endfunction ()
 
+function (load_versions path output)
+  set (_loaded)
+  if (EXISTS "${path}" AND NOT IS_DIRECTORY "${path}")
+    read_versions ("${path}" _loaded)
+    foreach (_name IN LISTS _loaded)
+      set (ENV{${_name}} "${_loaded_${_name}}")
+      set ("${output}_${_name}" "${_loaded_${_name}}" PARENT_SCOPE)
+    endforeach ()
+  endif ()
+  set ("${output}" "${_loaded}" PARENT_SCOPE)
+endfunction ()
+
 # Direct invocation writes assignments suitable for GitHub Actions' GITHUB_ENV.
 if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
   get_filename_component (_source "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)

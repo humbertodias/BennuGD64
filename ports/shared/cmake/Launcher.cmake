@@ -1,17 +1,12 @@
 cmake_minimum_required (VERSION 3.19)
 
+include ("${CMAKE_CURRENT_LIST_DIR}/BuildConfig.cmake")
 include ("${CMAKE_CURRENT_LIST_DIR}/DockerCommand.cmake")
 include ("${CMAKE_CURRENT_LIST_DIR}/GitVersion.cmake")
 include ("${CMAKE_CURRENT_LIST_DIR}/Versions.cmake")
 get_filename_component (_source "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 
-set (_versions)
-if (EXISTS "${_source}/versions.env" AND NOT IS_DIRECTORY "${_source}/versions.env")
-  read_versions ("${_source}/versions.env" _versions)
-  foreach (_name IN LISTS _versions)
-    set (ENV{${_name}} "${_versions_${_name}}")
-  endforeach ()
-endif ()
+load_versions ("${_source}/versions.env" _versions)
 
 # Read the launcher's arguments after CMake's own options.
 set (_first 0)
@@ -52,7 +47,7 @@ endif ()
 
 set (NATIVE_APPLE_SIM OFF)
 if (NOT ARG2 MATCHES "^(image|image-config|shell)$")
-  include ("${CMAKE_CURRENT_LIST_DIR}/BuildConfig.cmake")
+  resolve_build_config ("${PLATFORM}" "${ARG2}" "${ARG3}" "${ARG4}")
 endif ()
 
 # The wrapper runs intermediate commands before requesting the next step.

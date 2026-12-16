@@ -2,12 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [[ -f versions.env ]]; then
-  set -a
-  source ./versions.env
-  set +a
-fi
-
 # The CMake launcher supplies one command at a time. Run it with inherited terminal streams.
 step=0
 while :; do

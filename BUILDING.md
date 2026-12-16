@@ -129,7 +129,7 @@ Android, iOS, and tvOS also produce a shared object/dylib. Consoles that cannot 
 
 Zed and VS Code can attach to the same images via [Dev Containers](https://containers.dev/) (`.devcontainer/`). The default is the Linux toolchain; pick **Web (Emscripten)**, **Windows (MinGW)**, **Android (NDK)**, **Switch (devkitA64)**, **Dreamcast (KallistiOS)**, **PSP (pspdev)**, **PS Vita (vitasdk)**, **PS2 (ps2dev)**, **PS3 (PSL1GHT)**, **PS4 (OpenOrbis)**, **PS5 (payload SDK)**, **OpenPandora (Ångström)**, **Zeebo (arm-none-eabi)**, **Wii (devkitPPC)**, **macOS (osxcross)**, **tvOS (osxcross)**, or **iOS (osxcross)** in the config picker. The repo is mounted at `/src`, same as `build.sh`.
 
-Pinned dependency versions live in `versions.env`. Native Linux packages are listed in `ports/linux/Dockerfile`.
+Pinned dependency versions live in `versions.env`. The CMake launcher reads literal `NAME=VALUE` lines and passes those values to the commands it runs. Native Linux packages are listed in `ports/linux/Dockerfile`.
 
 ## Native CMake
 

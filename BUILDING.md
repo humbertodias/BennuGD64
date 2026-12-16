@@ -173,6 +173,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `zeebo-arm` | `build-zeebo-arm` | arm-none-eabi `bgdi.elf` (needs `ZEEBO_TOOLCHAIN=/opt/zeebo`) |
 | `wii-host` | `build-wii-host` | Native `bgdc` for Wii demo DCBs |
 | `wii-powerpc` | `build-wii-powerpc` | libogc `bgdi.elf` (needs `DEVKITPRO`) |
+| `wii-package` | `build-wii-package` | [Wii Homebrew Channel package](ports/wii/README.md) |
 | `macos-x86_64-static` / `macos-x86_64-shared` | `build-macos-x86_64-*` | osxcross `o64-clang` |
 | `macos-arm64-static` / `macos-arm64-shared` | `build-macos-arm64-*` | osxcross `oa64-clang` |
 

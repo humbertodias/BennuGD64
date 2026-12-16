@@ -474,6 +474,16 @@
       }
     },
     {
+      "name": "wii-package",
+      "inherits": "wii-powerpc",
+      "displayName": "Nintendo Wii homebrew package (boot.dol)",
+      "binaryDir": "${sourceDir}/build-wii-package",
+      "installDir": "${sourceDir}/dist/wii-powerpc-static",
+      "cacheVariables": {
+        "BENNUGD_WII_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "macos-x86_64-static",
       "inherits": "static",
       "displayName": "osxcross macOS x86_64, static modules",
@@ -994,6 +1004,13 @@
       "configurePreset": "wii-powerpc",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "wii-package",
+      "configurePreset": "wii-package",
+      "targets": [
+        "wii_package"
       ]
     },
     {

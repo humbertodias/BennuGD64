@@ -1,46 +1,10 @@
-include (ExternalProject)
+include ("${CMAKE_SOURCE_DIR}/ports/shared/cmake/HostDemos.cmake")
 
 find_program (BENNUGD_NACPTOOL nacptool REQUIRED)
 find_program (BENNUGD_ELF2NRO elf2nro REQUIRED)
 
-# Build the compiler for the host. Reuse zlib's source with a separate build tree.
-set (_switch_host "${CMAKE_CURRENT_BINARY_DIR}/host")
-set (_switch_bgdc "${_switch_host}/core/bgdc/src/bgdc")
-if (CMAKE_HOST_WIN32)
-  string (APPEND _switch_bgdc ".exe")
-endif ()
-ExternalProject_Add (switch_host_bgdc
-  SOURCE_DIR "${CMAKE_SOURCE_DIR}"
-  BINARY_DIR "${_switch_host}"
-  CONFIGURE_COMMAND
-    "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX --unset=CFLAGS --unset=CXXFLAGS
-      --unset=CMAKE_TOOLCHAIN_FILE
-    "${CMAKE_COMMAND}" --preset switch-host
-    -S "<SOURCE_DIR>" -B "<BINARY_DIR>"
-    "-DBENNUGD_VERSION=${BENNUGD_PACKAGE_VERSION}"
-    "-DBENNUGD_BUNDLE_DEPS=${BENNUGD_BUNDLE_DEPS}"
-    "-DFETCHCONTENT_SOURCE_DIR_ZLIB=${zlib_SOURCE_DIR}"
-  BUILD_COMMAND "${CMAKE_COMMAND}" --build "<BINARY_DIR>" --target bgdc
-  BUILD_BYPRODUCTS "${_switch_bgdc}"
-  BUILD_ALWAYS TRUE
-  INSTALL_COMMAND ""
-)
-
 set (_switch_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/switch-demos")
-file (GLOB _switch_demo_sources CONFIGURE_DEPENDS
-  "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/*.prg")
-set (_switch_dcbs)
-foreach (_demo IN LISTS _switch_demo_sources)
-  get_filename_component (_name "${_demo}" NAME_WE)
-  set (_dcb "${_switch_dcb_dir}/${_name}.dcb")
-  list (APPEND _switch_dcbs "${_dcb}")
-  add_custom_command (OUTPUT "${_dcb}"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${_switch_dcb_dir}"
-    COMMAND "${_switch_bgdc}" -o "${_dcb}" "${_demo}"
-    DEPENDS switch_host_bgdc "${_switch_bgdc}" "${_demo}"
-    VERBATIM
-  )
-endforeach ()
+bennugd_compile_demos (switch-host "${_switch_dcb_dir}" _switch_dcbs)
 
 set (_switch_manifest "${CMAKE_CURRENT_BINARY_DIR}/switch-romfs-manifest.txt")
 file (GENERATE OUTPUT "${_switch_manifest}"

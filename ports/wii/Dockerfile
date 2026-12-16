@@ -2,7 +2,7 @@
 #   docker build --platform linux/amd64 -t bennugd64-wii \
 #     -f ports/wii/Dockerfile ports
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
-#     bennugd64-wii cmake --preset wii-powerpc
+#     bennugd64-wii cmake --preset wii-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 

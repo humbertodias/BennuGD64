@@ -7,22 +7,21 @@
 | `core/`, `modules/`, `3rdparty/` | Engine sources |
 | [`Makefile`](Makefile) | Standalone builds and port commands |
 | [`Makefile.libretro`](Makefile.libretro) | Native and Docker builds of the BennuGD64 Libretro core |
-| `ports/<port>/` | Port Makefile, toolchain image, and CI variants (`ci.json`) |
-| `ports/<port>/cmake/` | Platform options and cross toolchain files |
-| `ports/<port>/scripts/` | Build and packaging recipes |
+| `ports/<port>/` | Toolchain image and CI variants (`ci.json`) |
+| `ports/<port>/cmake/` | Platform options, cross toolchain files, and package recipes |
+| `ports/<port>/scripts/` | Toolchain and build launchers |
 | `ports/<port>/assets/`, `packaging/`, `src/` | Port-specific assets, packaging projects, and compatibility sources |
 | `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
-| `scripts/build.sh` | Build dispatcher used by the port Makefiles |
+| `scripts/build.sh` | Docker and SDK dispatcher used by the root Makefiles |
 
 ## Docker
 
-The port Makefiles use GNU Make, Bash, and [Docker](https://www.docker.com/get-started/). The toolchain runs inside the container.
+Run the Docker targets from the repository root with GNU Make, Bash, and [Docker](https://www.docker.com/get-started/). The toolchain runs inside the container. With an SDK already configured, you can use the [CMake presets](#native-cmake) directly.
 
 ```shell
 make ports
 make switch
-make -C ports/switch
 make build PORT=windows LINKAGE=shared
 make libretro PORT=macos VARIANT=arm64
 make ios VARIANT=simulator
@@ -58,7 +57,7 @@ The commands below also work through `bash scripts/build.sh <port> [variant] [li
 | `xbox` | [Xbox](ports/xbox/README.md) | `dist/xbox-i386-static/` |
 | `xbox360` | [Xbox 360](ports/xbox360/README.md) | `dist/xbox360-powerpc-static/` |
 
-The port Makefiles mount the repository into the toolchain image. The port guides cover the packaging and installation steps for each target.
+The build dispatcher mounts the repository into the toolchain image. The port guides cover the packaging and installation steps for each target.
 
 ## Libretro (RetroArch)
 
@@ -311,7 +310,7 @@ USE_DOCKER=1 bash doc/generate.sh
 
 Run `make check-ports` to validate the port configuration locally. The check uses Python 3 and Bash.
 
-- CI reads its build matrix from `ports/<port>/ci.json`. Each job builds `ports/<port>/Dockerfile` using the same `scripts/image.sh` settings as `make image`, then invokes the port Makefile. Linux, Windows, and osxcross (x86_64 and arm64) also build shared modules. Pages deploys the `web-wasm32-static` artifact.
+- CI reads its build matrix from `ports/<port>/ci.json`. Each job builds `ports/<port>/Dockerfile` using the same `scripts/image.sh` settings as `make image`, then invokes the corresponding root Make target. Linux, Windows, and osxcross (x86_64 and arm64) also build shared modules. Pages deploys the `web-wasm32-static` artifact.
 - WASI — host `cmake --preset wasi` + CTest (Wasmtime) → `bennugd64-<tag>-wasi-wasm32-static.zip`
 
 On any git tag (for example `1.2.3`), that tag is the version in the `bgdc`/`bgdi` banners, `BUILD_INFO.txt`, and archive names (`bennugd64-<tag>-<os>-<arch>-static` or `-shared`; wasm zips for `web-wasm32-static` and `wasi-wasm32-static`; Android zip for `android-arm64-static`; Switch zip for `switch-aarch64-static`; Dreamcast zip for `dreamcast-sh4-static`; PSP zip for `psp-mips-static`; Vita zip for `vita-arm-static`; tvOS zips for `tvos-arm64-static` and `tvos-simulator-arm64-static`; iOS zips for `ios-arm64-static` and `ios-simulator-arm64-static`; PS2 zip for `ps2-mips-static`; PS3 zip for `ps3-ppu-static`; PS4 zip for `ps4-x86_64-static`; Pandora zip for `pandora-arm-static`; Zeebo zip for `zeebo-arm-static`; Wii zip for `wii-powerpc-static`). The workflow publishes a GitHub Release with archives that embed zlib, libpng, SDL3, SDL3_mixer and the bundled DES library statically (WASI archives embed only zlib and DES; the Android APK ships shared `libSDL3.so` + `libmain.so`; the Switch NRO links SDL3 statically from the devkitPro fork; the Dreamcast CDI links SDL3 statically from the GPF Dreamcast fork; the PSP PBP links SDL3 statically from the pspdev packages; the Vita VPK links official SDL3 statically from FetchContent; the tvOS `.app` links official SDL3 statically with Metal; the iOS `.app` links official SDL3 statically with Metal; the PS2 ISO links official SDL3 statically from FetchContent; the PS3 PKG links SDL3 statically from the onesixromcom PSL1GHT fork; the Pandora PND links official SDL3 statically against the Ångström sysroot; the Wii DOL links SDL3 statically from the libogc2 fork). OS graphics/audio libraries may still be required at runtime on native builds.

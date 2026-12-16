@@ -62,7 +62,7 @@ The Make targets use Docker toolchain images. See [BUILDING.md](BUILDING.md).
 ```bash
 make ports
 make switch
-make -C ports/wasm
+make wasm
 make macos VARIANT=arm64
 make windows LINKAGE=shared
 ```

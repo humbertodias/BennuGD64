@@ -12,7 +12,7 @@ PREFIX_STATIC ?= dist/linux-static
 PREFIX_SHARED ?= dist/linux-shared
 endif
 
-# A Docker port can be built here or from its own directory.
+# Select a Docker port by target name or PORT.
 PORT ?= linux
 PORTS := $(sort $(patsubst ports/%/Dockerfile,%,$(wildcard ports/*/Dockerfile)))
 BUILD_PORT = $(if $(filter $@,$(PORTS)),$@,$(PORT))
@@ -49,9 +49,13 @@ libretro:
 ports:
 	@printf '%s\n' $(PORTS)
 
-build image shell $(PORTS):
+build $(PORTS):
 	@test -f "ports/$(BUILD_PORT)/Dockerfile" || { printf '%s\n' 'Unknown port: $(BUILD_PORT)' >&2; exit 1; }
-	+$(MAKE) --no-print-directory -C "ports/$(BUILD_PORT)" $(if $(filter $@,$(PORTS)),build,$@)
+	bash scripts/build.sh "$(BUILD_PORT)" $(VARIANT) $(LINKAGE)
+
+image shell:
+	@test -f "ports/$(PORT)/Dockerfile" || { printf '%s\n' 'Unknown port: $(PORT)' >&2; exit 1; }
+	bash scripts/build.sh "$(PORT)" "$@"
 
 port-matrix:
 	@python3 ports/shared/scripts/ci_matrix.py

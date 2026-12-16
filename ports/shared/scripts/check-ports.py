@@ -83,9 +83,8 @@ def main():
         names = ", ".join(sorted(path.name for path in docker_ports ^ ci_ports))
         raise ValueError(f"Dockerfile and CI configuration must match for ports: {names}")
     for port in sorted(docker_ports):
-        for path in ("Makefile", "scripts/build.sh"):
-            if not (port / path).is_file():
-                raise ValueError(f"{port.name}: missing {path}")
+        if not (port / "scripts/build.sh").is_file():
+            raise ValueError(f"{port.name}: missing scripts/build.sh")
         subprocess.run(["bash", "scripts/build.sh", port.name, "image-config"],
                        cwd=root, stdout=subprocess.DEVNULL, check=True)
 

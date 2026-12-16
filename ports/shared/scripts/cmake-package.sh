@@ -37,9 +37,6 @@ else
   esac
 fi
 
-SDK_ENV=""
-SDK_PATH=""
-configure_apple_sdk "${APPLE_VARIANT}"
 if [[ -n "${SDK_ENV}" ]]; then
   PACKAGE_DOCKER_ARGS+=(-e "${SDK_ENV}=${SDK_PATH}" -e "CROSS_SDKROOT=${SDK_PATH}")
   if [[ "${IS_LIBRETRO}" == "1" ]]; then

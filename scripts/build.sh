@@ -43,16 +43,9 @@ if [[ "${BUILD_CONFIG_ONLY}" == 1 ]]; then
   esac
 fi
 
-source "${ROOT}/ports/shared/scripts/docker-config.sh"
+DOCKER_CONFIG="${ROOT}/ports/shared/cmake/DockerConfig.cmake"
 if [[ "${SECOND}" == "image-config" ]]; then
-  printf '%s\n' "context=ports" "file=ports/${PLATFORM}/Dockerfile" \
-    "tag=${IMAGE}" "target=${DOCKER_TARGET}" "platform=${DOCKER_PLATFORM:-linux/amd64}"
-  printf '%s\n' 'args<<BUILD_ARGS'
-  for arg in ${DOCKER_BUILD_ARGS[@]+"${DOCKER_BUILD_ARGS[@]}"}; do
-    printf '%s\n' "${arg}"
-  done
-  printf '%s\n' 'BUILD_ARGS'
-  exit 0
+  exec cmake "-DPLATFORM=${PLATFORM}" -DIMAGE_CONFIG=ON -P "${DOCKER_CONFIG}"
 fi
 
 NATIVE_APPLE_SIM=0
@@ -73,36 +66,57 @@ if [[ "${SECOND}" != image && "${SECOND}" != shell ]]; then
   fi
 fi
 
-if [[ "${NATIVE_APPLE_SIM}" != "1" ]] && ! command -v docker >/dev/null 2>&1; then
-  echo "Docker is required (https://docs.docker.com/get-docker/)." >&2
-  exit 1
-fi
-
-DOCKER_RUN=(docker run --rm -v "${ROOT}:/src" -w /src -e HOME=/tmp)
-if [[ -n "${DOCKER_PLATFORM}" ]]; then
-  DOCKER_RUN+=(--platform "${DOCKER_PLATFORM}")
-fi
-
-if [[ "${SECOND}" == "image" ]] ||
-   [[ "${SKIP_DOCKER_BUILD:-}" != "1" && "${NATIVE_APPLE_SIM}" != "1" ]]; then
-  DOCKER_BUILD=(docker build)
-  if [[ -n "${DOCKER_TARGET}" ]]; then
-    DOCKER_BUILD+=(--target "${DOCKER_TARGET}")
+if [[ "${NATIVE_APPLE_SIM}" != "1" ]]; then
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "Docker is required (https://docs.docker.com/get-docker/)." >&2
+    exit 1
   fi
-  for arg in ${DOCKER_BUILD_ARGS[@]+"${DOCKER_BUILD_ARGS[@]}"}; do
-    DOCKER_BUILD+=(--build-arg "${arg}")
-  done
+  docker_config="$(cmake "-DPLATFORM=${PLATFORM}" "-DAPPLE_VARIANT=${APPLE_VARIANT:-device}" -P "${DOCKER_CONFIG}")"
+  DOCKER_BUILD_ARGS=()
+  DOCKER_CMAKE_ARGS=()
+  DOCKER_CMAKE_RUNNER=()
+  while IFS= read -r setting; do
+    value="${setting#*=}"
+    # Bash 3.2 can retain the previous value when decoding an empty field.
+    if [[ -n "${value}" ]]; then
+      printf -v value '%b' "${value}"
+    fi
+    case "${setting%%=*}" in
+      image) IMAGE="${value}" ;;
+      platform) DOCKER_PLATFORM="${value}" ;;
+      target) DOCKER_TARGET="${value}" ;;
+      sdk-env) SDK_ENV="${value}" ;;
+      sdk-path) SDK_PATH="${value}" ;;
+      build-arg) DOCKER_BUILD_ARGS+=("${value}") ;;
+      cmake-arg) DOCKER_CMAKE_ARGS+=("${value}") ;;
+      runner) DOCKER_CMAKE_RUNNER+=("${value}") ;;
+    esac
+  done <<< "${docker_config}"
+
+  DOCKER_RUN=(docker run --rm -v "${ROOT}:/src" -w /src -e HOME=/tmp)
   if [[ -n "${DOCKER_PLATFORM}" ]]; then
-    DOCKER_BUILD+=(--platform "${DOCKER_PLATFORM}")
+    DOCKER_RUN+=(--platform "${DOCKER_PLATFORM}")
   fi
-  "${DOCKER_BUILD[@]}" \
-    -t "${IMAGE}" -f "${PORT_DIR}/Dockerfile" "${ROOT}/ports"
-fi
-if [[ "${SECOND}" == "image" ]]; then
-  exit 0
-fi
-if [[ "${SECOND}" == "shell" ]]; then
-  exec "${DOCKER_RUN[@]}" -it "${IMAGE}" bash
+  if [[ "${SECOND}" == "image" || "${SKIP_DOCKER_BUILD:-}" != "1" ]]; then
+    DOCKER_BUILD=(docker build)
+    if [[ -n "${DOCKER_TARGET}" ]]; then
+      DOCKER_BUILD+=(--target "${DOCKER_TARGET}")
+    fi
+    for arg in ${DOCKER_BUILD_ARGS[@]+"${DOCKER_BUILD_ARGS[@]}"}; do
+      DOCKER_BUILD+=(--build-arg "${arg}")
+    done
+    if [[ -n "${DOCKER_PLATFORM}" ]]; then
+      DOCKER_BUILD+=(--platform "${DOCKER_PLATFORM}")
+    fi
+    "${DOCKER_BUILD[@]}" \
+      -t "${IMAGE}" -f "${PORT_DIR}/Dockerfile" "${ROOT}/ports"
+  fi
+  if [[ "${SECOND}" == "image" ]]; then
+    exit 0
+  fi
+  if [[ "${SECOND}" == "shell" ]]; then
+    exec "${DOCKER_RUN[@]}" -it "${IMAGE}" bash
+  fi
 fi
 
 if [[ -z "${BENNUGD_VERSION:-}" ]]; then

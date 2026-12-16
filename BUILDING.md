@@ -12,12 +12,12 @@
 | `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
 | `scripts/build.sh` | Launcher for Docker images, SDKs, and CMake builds |
-| `ports/shared/scripts/docker-config.sh` | Docker platforms, build arguments, and Apple SDK paths |
+| `ports/shared/cmake/DockerConfig.cmake` | Docker platforms, build arguments, and Apple SDK paths |
 | `ports/shared/cmake/BuildConfig.cmake` | Preset selection and build and install directories |
 
 ## Docker
 
-Run the launcher from the repository root with Bash and [Docker](https://www.docker.com/get-started/). Build commands and `--build-config` use CMake 3.19 or later on the host to select a preset and read its paths from `CMakePresets.json`. With a local toolchain or an SDK already configured, use the [CMake presets](#native-cmake) directly.
+Run the launcher from the repository root with Bash, CMake 3.19 or later, and [Docker](https://www.docker.com/get-started/). The host CMake resolves the Docker settings and reads build and install paths from `CMakePresets.json`. With a local toolchain or an SDK already configured, use the [CMake presets](#native-cmake) directly.
 
 ```shell
 bash scripts/build.sh switch

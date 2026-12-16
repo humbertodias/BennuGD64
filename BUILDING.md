@@ -13,8 +13,9 @@
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
 | `scripts/build.sh` | Bash entry point for the CMake launcher |
 | `ports/shared/cmake/Launcher.cmake` | Build command dispatch and execution order |
-| `ports/shared/cmake/DockerConfig.cmake` | Docker platforms, build arguments, and Apple SDK paths |
+| `ports/shared/cmake/DockerConfig.cmake` | Docker image settings and image build arguments |
 | `ports/shared/cmake/DockerCommand.cmake` | Docker commands for images, shells, and builds |
+| `ports/shared/cmake/DockerPackage.cmake` | Package build commands and SDK settings |
 | `ports/shared/cmake/PrefetchSources.cmake` | FetchContent source reuse and prefetch |
 | `ports/shared/cmake/BuildConfig.cmake` | Preset selection and build and install directories |
 

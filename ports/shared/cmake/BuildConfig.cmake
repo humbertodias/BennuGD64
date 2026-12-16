@@ -105,10 +105,3 @@ preset_paths ("${PRESET}" BUILD_DIR INSTALL_DIR)
 set (LIBRETRO "${_libretro}")
 set (APPLE_VARIANT "${_apple_variant}")
 set (NATIVE_APPLE_SIM "${_native_simulator}")
-
-if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
-  execute_process (
-    COMMAND "${CMAKE_COMMAND}" -E echo "${PRESET}\n${BUILD_DIR}\n${INSTALL_DIR}\n${LIBRETRO}\n${APPLE_VARIANT}\n${NATIVE_APPLE_SIM}"
-    COMMAND_ERROR_IS_FATAL ANY
-  )
-endif ()

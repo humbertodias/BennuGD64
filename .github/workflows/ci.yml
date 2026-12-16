@@ -189,10 +189,7 @@ jobs:
         id: meta
         env:
           BUILD_DIR: ${{ steps.paths.outputs.build_dir }}
-        run: |
-          VERSION="$(tr -d '[:space:]' < "$BUILD_DIR/generated/VERSION")"
-          [[ -n "$VERSION" ]] || VERSION="dev"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+        run: cmake "-DBUILD_DIR=$BUILD_DIR" -P ports/shared/cmake/BuildVersion.cmake >> "$GITHUB_OUTPUT"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

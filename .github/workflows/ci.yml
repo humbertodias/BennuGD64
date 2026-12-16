@@ -47,7 +47,7 @@ jobs:
           fetch-tags: true
 
       - name: Load versions
-        run: grep -vE '^\s*(#|$)' versions.env >> "$GITHUB_ENV"
+        run: cmake -P ports/shared/cmake/Versions.cmake >> "$GITHUB_ENV"
 
       - name: Resolve version
         id: meta
@@ -148,13 +148,13 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Load versions
-        run: grep -vE '^\s*(#|$)' versions.env >> "$GITHUB_ENV"
-
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build curl zip
+
+      - name: Load versions
+        run: cmake -P ports/shared/cmake/Versions.cmake >> "$GITHUB_ENV"
 
       - name: Resolve WASI preset paths
         id: paths

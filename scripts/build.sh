@@ -45,7 +45,7 @@ fi
 
 DOCKER_CONFIG="${ROOT}/ports/shared/cmake/DockerConfig.cmake"
 if [[ "${SECOND}" == "image-config" ]]; then
-  exec cmake "-DPLATFORM=${PLATFORM}" -DIMAGE_CONFIG=ON -P "${DOCKER_CONFIG}"
+  exec cmake "-DPLATFORM=${PLATFORM}" -P "${DOCKER_CONFIG}"
 fi
 
 NATIVE_APPLE_SIM=0
@@ -66,56 +66,44 @@ if [[ "${SECOND}" != image && "${SECOND}" != shell ]]; then
   fi
 fi
 
+PACKAGE_RUNNER=()
+PACKAGE_CMAKE_ARGS=()
+PACKAGE_DOCKER_ARGS=()
+
+prepare_docker_command() {
+  local mode="$1" args arg
+  shift
+  args="$(cmake "-DPLATFORM=${PLATFORM}" "-DMODE=${mode}" "-DAPPLE_VARIANT=${APPLE_VARIANT:-device}" \
+    "-DPRESET=${PACKAGE_PRESET:-}" "-DBUILD_DIR=${PACKAGE_BUILD_DIR:-}" "-DINSTALL_DIR=${PACKAGE_INSTALL_DIR:-}" \
+    "-DLIBRETRO=${IS_LIBRETRO:-0}" "-DRUNNER_COUNT=${#PACKAGE_RUNNER[@]}" "-DCMAKE_ARG_COUNT=${#PACKAGE_CMAKE_ARGS[@]}" \
+    -P "${ROOT}/ports/shared/cmake/DockerCommand.cmake" -- "$@")"
+
+  # CMake's env command preserves the terminal streams and Docker's exit code.
+  DOCKER_COMMAND=(cmake -E env)
+  while IFS= read -r arg; do
+    if [[ -n "${arg}" ]]; then
+      printf -v arg '%b' "${arg}"
+    fi
+    DOCKER_COMMAND+=("${arg}")
+  done <<< "${args}"
+}
+
 if [[ "${NATIVE_APPLE_SIM}" != "1" ]]; then
   if ! command -v docker >/dev/null 2>&1; then
     echo "Docker is required (https://docs.docker.com/get-docker/)." >&2
     exit 1
   fi
-  docker_config="$(cmake "-DPLATFORM=${PLATFORM}" "-DAPPLE_VARIANT=${APPLE_VARIANT:-device}" -P "${DOCKER_CONFIG}")"
-  DOCKER_BUILD_ARGS=()
-  DOCKER_CMAKE_ARGS=()
-  DOCKER_CMAKE_RUNNER=()
-  while IFS= read -r setting; do
-    value="${setting#*=}"
-    # Bash 3.2 can retain the previous value when decoding an empty field.
-    if [[ -n "${value}" ]]; then
-      printf -v value '%b' "${value}"
-    fi
-    case "${setting%%=*}" in
-      image) IMAGE="${value}" ;;
-      platform) DOCKER_PLATFORM="${value}" ;;
-      target) DOCKER_TARGET="${value}" ;;
-      sdk-env) SDK_ENV="${value}" ;;
-      sdk-path) SDK_PATH="${value}" ;;
-      build-arg) DOCKER_BUILD_ARGS+=("${value}") ;;
-      cmake-arg) DOCKER_CMAKE_ARGS+=("${value}") ;;
-      runner) DOCKER_CMAKE_RUNNER+=("${value}") ;;
-    esac
-  done <<< "${docker_config}"
-
-  DOCKER_RUN=(docker run --rm -v "${ROOT}:/src" -w /src -e HOME=/tmp)
-  if [[ -n "${DOCKER_PLATFORM}" ]]; then
-    DOCKER_RUN+=(--platform "${DOCKER_PLATFORM}")
-  fi
-  if [[ "${SECOND}" == "image" || "${SKIP_DOCKER_BUILD:-}" != "1" ]]; then
-    DOCKER_BUILD=(docker build)
-    if [[ -n "${DOCKER_TARGET}" ]]; then
-      DOCKER_BUILD+=(--target "${DOCKER_TARGET}")
-    fi
-    for arg in ${DOCKER_BUILD_ARGS[@]+"${DOCKER_BUILD_ARGS[@]}"}; do
-      DOCKER_BUILD+=(--build-arg "${arg}")
-    done
-    if [[ -n "${DOCKER_PLATFORM}" ]]; then
-      DOCKER_BUILD+=(--platform "${DOCKER_PLATFORM}")
-    fi
-    "${DOCKER_BUILD[@]}" \
-      -t "${IMAGE}" -f "${PORT_DIR}/Dockerfile" "${ROOT}/ports"
-  fi
   if [[ "${SECOND}" == "image" ]]; then
-    exit 0
+    prepare_docker_command image
+    exec "${DOCKER_COMMAND[@]}"
+  fi
+  if [[ "${SKIP_DOCKER_BUILD:-}" != "1" ]]; then
+    prepare_docker_command image
+    "${DOCKER_COMMAND[@]}"
   fi
   if [[ "${SECOND}" == "shell" ]]; then
-    exec "${DOCKER_RUN[@]}" -it "${IMAGE}" bash
+    prepare_docker_command shell
+    exec "${DOCKER_COMMAND[@]}"
   fi
 fi
 
@@ -134,4 +122,8 @@ if [[ "${IS_LIBRETRO}" == "0" && -f "${PORT_DIR}/scripts/build.sh" ]]; then
   source "${ROOT}/ports/shared/scripts/fetch-content.sh"
   source "${PORT_DIR}/scripts/build.sh"
 fi
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"
+prepare_docker_command package \
+  ${PACKAGE_RUNNER[@]+"${PACKAGE_RUNNER[@]}"} \
+  ${PACKAGE_CMAKE_ARGS[@]+"${PACKAGE_CMAKE_ARGS[@]}"} \
+  ${PACKAGE_DOCKER_ARGS[@]+"${PACKAGE_DOCKER_ARGS[@]}"}
+exec "${DOCKER_COMMAND[@]}"

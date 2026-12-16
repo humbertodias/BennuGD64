@@ -13,6 +13,7 @@
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
 | `scripts/build.sh` | Launcher for Docker images, SDKs, and CMake builds |
 | `ports/shared/cmake/DockerConfig.cmake` | Docker platforms, build arguments, and Apple SDK paths |
+| `ports/shared/cmake/DockerCommand.cmake` | Docker commands for images, shells, and builds |
 | `ports/shared/cmake/BuildConfig.cmake` | Preset selection and build and install directories |
 
 ## Docker
@@ -59,7 +60,7 @@ the selected preset and its `binaryDir` and `installDir` from `CMakePresets.json
 | `xbox` | [Xbox](ports/xbox/README.md) | `dist/xbox-i386-static/` |
 | `xbox360` | [Xbox 360](ports/xbox360/README.md) | `dist/xbox360-powerpc-static/` |
 
-The launcher mounts the repository into the toolchain image and runs the port's CMake preset. For SDK setup specific to one port, the launcher loads that port's `scripts/build.sh` before calling the shared package runner. The port guides cover the packaging and installation steps for each target.
+CMake assembles and runs the Docker commands that mount the repository and build the selected preset. For port-specific SDK setup, the launcher loads the port's `scripts/build.sh` before passing its options to CMake. The port guides cover the packaging and installation steps for each target.
 
 ## Libretro (RetroArch)
 

@@ -2609,6 +2609,7 @@ void gr_blit( GRAPH * dest, REGION * clip, int scrx, int scry, int flags, GRAPH 
 {
     _POINT  min, max;
     _POINT  center;
+    int64_t left, top, right, bottom;
     int     x, y, s, t, p, l;
     void *  tex;
     void *  scr;
@@ -2993,38 +2994,23 @@ void gr_blit( GRAPH * dest, REGION * clip, int scrx, int scry, int flags, GRAPH 
         center.y = gr->height / 2.0;
     }
 
-    if ( flags & B_HMIRROR ) center.x = gr->width  - 1 - center.x;
-    if ( flags & B_VMIRROR ) center.y = gr->height - 1 - center.y;
+    left = ( int64_t ) scrx - center.x;
+    top = ( int64_t ) scry - center.y;
+    if ( flags & B_HMIRROR ) left = ( int64_t ) scrx - gr->width  + 1 + center.x;
+    if ( flags & B_VMIRROR ) top  = ( int64_t ) scry - gr->height + 1 + center.y;
 
-    /* Calculate the initial texture and screen coordinates */
+    /* Clip before converting coordinates to bitmap offsets. */
+    right = MIN( left + gr->width, ( int64_t ) max.x + 1 );
+    bottom = MIN( top + gr->height, ( int64_t ) max.y + 1 );
 
-    x = scrx - center.x;
-    y = scry - center.y;
-    p = gr->width;
-    l = gr->height;
-    s = t = 0;
+    if ( right <= MAX( left, min.x ) || bottom <= MAX( top, min.y ) ) return;
 
-    /* Clip the coordinates */
-
-    if ( y < min.y )
-    {
-        l -= min.y - y;
-        t += min.y - y;
-        y  = min.y;
-    }
-
-    if ( y + l - 1 > max.y ) l -= y + l - 1 - max.y ;
-
-    if ( x < min.x )
-    {
-        p -= min.x - x;
-        s += min.x - x;
-        x  = min.x;
-    }
-
-    if ( x + p - 1 > max.x ) p -= x + p - 1 - max.x;
-
-    if ( p < 1 || l < 1 ) return;
+    x = MAX( left, min.x );
+    y = MAX( top, min.y );
+    p = right - x;
+    l = bottom - y;
+    s = x - left;
+    t = y - top;
 
     /* Mirror the texture coordinates if needed */
 
@@ -3035,14 +3021,14 @@ void gr_blit( GRAPH * dest, REGION * clip, int scrx, int scry, int flags, GRAPH 
 
     posx    = s;
     if ( dest->format->depth == 1 )
-        scr = ( uint8_t * ) dest->data + dest->pitch * y + ( x / 8 ) ;
+        scr = ( uint8_t * ) dest->data + ( size_t ) dest->pitch * y + ( x / 8 ) ;
     else
-        scr = ( uint8_t * ) dest->data + dest->pitch * y + x * dest->format->depthb ;
+        scr = ( uint8_t * ) dest->data + ( size_t ) dest->pitch * y + ( size_t ) x * dest->format->depthb ;
 
     if ( gr->format->depth == 1 )
-        tex = ( uint8_t * ) gr->data + gr->pitch * t + s / 8;
+        tex = ( uint8_t * ) gr->data + ( size_t ) gr->pitch * t + s / 8;
     else
-        tex = ( uint8_t * ) gr->data + gr->pitch * t + s * gr->format->depthb;
+        tex = ( uint8_t * ) gr->data + ( size_t ) gr->pitch * t + ( size_t ) s * gr->format->depthb;
 
     scr_inc   = dest->pitch ;
     tex_inc   = gr->pitch ;
@@ -3051,7 +3037,7 @@ void gr_blit( GRAPH * dest, REGION * clip, int scrx, int scry, int flags, GRAPH 
     if ( flags & B_VMIRROR ) tex_inc = -tex_inc;
     if ( flags & B_HMIRROR ) direction = -1;
 
-    if ( p > 0 ) draw_hspan( scr, tex, p, direction, l, scr_inc, tex_inc );
+    draw_hspan( scr, tex, p, direction, l, scr_inc, tex_inc );
 
     dest->info_flags &= ~GI_CLEAN;
     dest->modified = 2 ;

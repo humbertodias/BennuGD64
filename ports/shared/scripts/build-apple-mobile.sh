@@ -20,13 +20,4 @@ esac
 
 PACKAGE_DOCKER_ARGS=(-e BENNUGD_BUNDLE_IDENTIFIER -e BENNUGD_BUNDLE_NAME
   -e "${SDK_ENV}=${SDK_PATH}" -e "CROSS_SDKROOT=${SDK_PATH}")
-PACKAGE_RUNNER=(bash -c '
-  set -e
-  unset CC CXX CFLAGS CXXFLAGS
-  if command -v osxcross-conf >/dev/null; then eval "$(osxcross-conf)"; fi
-  unset MACOSX_DEPLOYMENT_TARGET OSX_VERSION_MIN
-  export OSXCROSS_TARGET_DIR="${OSXCROSS_TARGET_DIR:-/opt/osxcross/target}"
-  export SDKROOT="${CROSS_SDKROOT}"
-  exec cmake "$@"
-' bash)
 PACKAGE_CMAKE_ARGS=()

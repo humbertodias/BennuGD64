@@ -5,6 +5,8 @@ IMAGE="bennugd64-${PLATFORM}"
 DOCKER_PLATFORM=""
 DOCKER_TARGET=""
 DOCKER_BUILD_ARGS=()
+DOCKER_CMAKE_RUNNER=(cmake -E env --unset=CC --unset=CXX --unset=CFLAGS --unset=CXXFLAGS cmake)
+DOCKER_CMAKE_ARGS=()
 
 case "${PLATFORM}" in
   android|dreamcast|pandora|ps2|ps3|ps4|psp|switch|wii|xbox|xbox360|zeebo)
@@ -24,6 +26,7 @@ case "${PLATFORM}" in
     )
     ;;
   macos|ios|tvos)
+    DOCKER_CMAKE_RUNNER=(bash /src/ports/shared/scripts/sdk-cmake.sh osxcross)
     DOCKER_BUILD_ARGS=(
       "MACOSX_SDK=${MACOSX_SDK}"
       "MACOSX_SDK_SHA256=${MACOSX_SDK_SHA256}"
@@ -45,7 +48,11 @@ case "${PLATFORM}" in
     )
     ;;
   ps5) DOCKER_BUILD_ARGS=("PS5_PAYLOAD_SDK_VERSION=${PS5_PAYLOAD_SDK_VERSION}") ;;
-  wasm) DOCKER_BUILD_ARGS=("EMSCRIPTEN_VERSION=${EMSCRIPTEN_VERSION}") ;;
+  wasm)
+    DOCKER_BUILD_ARGS=("EMSCRIPTEN_VERSION=${EMSCRIPTEN_VERSION}")
+    DOCKER_CMAKE_RUNNER=(bash /src/ports/shared/scripts/sdk-cmake.sh emscripten)
+    DOCKER_CMAKE_ARGS=(-DCONFIGURE_WRAPPER=emcmake "-DCONFIGURE_OPTIONS=-DCMAKE_BUILD_TYPE=${BUILD_TYPE:-Release}")
+    ;;
 esac
 
 configure_apple_sdk() {

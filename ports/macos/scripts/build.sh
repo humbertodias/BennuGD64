@@ -13,5 +13,5 @@ for arg in "${SECOND}" "${3:-}"; do
   esac
 done
 PACKAGE_PRESET="macos-${MACOS_ARCH}-${LINKAGE}"
-PACKAGE_RUNNER=(bash -c 'set -e; if command -v osxcross-conf >/dev/null; then eval "$(osxcross-conf)"; fi; exec cmake "$@"' bash)
+PACKAGE_RUNNER=(bash /src/ports/shared/scripts/sdk-cmake.sh macos)
 PACKAGE_CMAKE_ARGS=("-DSTAGE=/src/dist/${PACKAGE_PRESET}" -DCODESIGN=ON)

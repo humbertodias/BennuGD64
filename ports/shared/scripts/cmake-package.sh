@@ -11,10 +11,11 @@ case "${PLATFORM}" in
     PACKAGE_RUNNER=(cmake)
     ;;
   switch) PACKAGE_DOCKER_ARGS+=(-e SDL3_SWITCH_REF) ;;
+  wasm) PACKAGE_DOCKER_ARGS+=(-e WASI_SDK_VERSION -e WASI_SDK_VERSION_FULL) ;;
   wii) PACKAGE_DOCKER_ARGS+=(-e SDL3_WII_REF) ;;
 esac
 if [[ -z "${PACKAGE_RUNNER[0]:-}" ]]; then
-  PACKAGE_RUNNER=(cmake -E env --unset=CC --unset=CXX --unset=CFLAGS --unset=CXXFLAGS cmake)
+  PACKAGE_RUNNER=("${DOCKER_CMAKE_RUNNER[@]}")
 fi
 
 "${DOCKER_RUN[@]}" -u "$(id -u):$(id -g)" \
@@ -22,4 +23,5 @@ fi
   ${PACKAGE_DOCKER_ARGS[@]+"${PACKAGE_DOCKER_ARGS[@]}"} \
   "${IMAGE}" "${PACKAGE_RUNNER[@]}" \
   "-DPRESET=${PACKAGE_PRESET}" "-DBUILD_DIR=build-${PACKAGE_PRESET}" \
+  ${DOCKER_CMAKE_ARGS[@]+"${DOCKER_CMAKE_ARGS[@]}"} \
   ${PACKAGE_CMAKE_ARGS[@]+"${PACKAGE_CMAKE_ARGS[@]}"} -P /src/ports/shared/cmake/BuildPreset.cmake

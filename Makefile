@@ -1,6 +1,8 @@
 include versions.env
 export
 
+.DEFAULT_GOAL := all
+
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
 PREFIX_STATIC ?= dist/macos-arm64-static
@@ -15,12 +17,19 @@ PORT ?= linux
 PORTS := $(sort $(patsubst ports/%/Dockerfile,%,$(wildcard ports/*/Dockerfile)))
 BUILD_PORT = $(if $(filter $@,$(PORTS)),$@,$(PORT))
 
-.PHONY: all static shared wasi docker-linux docker-linux-shared \
+.PHONY: all help static shared libretro wasi docker-linux docker-linux-shared \
 	docker-windows docker-windows-shared docker-android docker-switch \
 	docker-dreamcast docker-psp docker-ps2 docker-ps3 docker-pandora \
 	wasi/run wasm/server install/wasmtime clean format ports build image shell port-matrix check-ports $(PORTS)
 
 all: static
+
+help:
+	@printf '%s\n' 'make static|shared|wasi' \
+	  'make <port> [VARIANT=<variant>] [LINKAGE=static|shared]' \
+	  'make libretro PORT=<port> [VARIANT=<variant>]' \
+	  'make -f Makefile.libretro [PORT=<port>] [VARIANT=<variant>]' \
+	  'Ports: $(PORTS)'
 
 static:
 	cmake --preset static
@@ -33,6 +42,9 @@ shared:
 	cmake --build --preset shared
 	cmake --install build-shared --prefix $(PREFIX_SHARED)
 	ctest --preset shared --output-on-failure
+
+libretro:
+	+$(MAKE) --no-print-directory -f Makefile.libretro PORT="$(PORT)"
 
 ports:
 	@printf '%s\n' $(PORTS)

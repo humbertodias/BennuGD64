@@ -5,6 +5,8 @@
 | Path | Role |
 |------|------|
 | `core/`, `modules/`, `3rdparty/` | Engine sources |
+| [`Makefile`](Makefile) | Standalone builds and port commands |
+| [`Makefile.libretro`](Makefile.libretro) | Native and Docker builds of the BennuGD64 Libretro core |
 | `ports/<port>/` | Port Makefile, toolchain image, and CI variants (`ci.json`) |
 | `ports/<port>/cmake/` | Platform options and cross toolchain files |
 | `ports/<port>/scripts/` | Build and packaging recipes |
@@ -22,7 +24,7 @@ make ports
 make switch
 make -C ports/switch
 make build PORT=windows LINKAGE=shared
-make macos VARIANT=arm64 LINKAGE=libretro
+make libretro PORT=macos VARIANT=arm64
 make ios VARIANT=simulator
 make image PORT=android
 make shell PORT=android
@@ -60,22 +62,34 @@ The port Makefiles mount the repository into the toolchain image. The port guide
 
 ## Libretro (RetroArch)
 
-`scripts/build.sh <platform> libretro` installs `bennugd_libretro` under `dist/`. On desktop, load that core with RetroArch `-L` and a `.dcb` / `.dat` as content. Assets (FPG, WAV, …) must live in the same directory as the DCB.
+`make -f Makefile.libretro` uses the local CMake toolchain and installs
+`bennugd_libretro` under `dist/`. Set `PREFIX_LIBRETRO` to choose a different
+install directory for a native build. Set `PORT` to select a Docker toolchain,
+with `VARIANT` for choices such as `arm64` on macOS or `simulator` on iOS.
 
 ```shell
-bash scripts/build.sh macos arm64 libretro
+make -f Makefile.libretro
+make -f Makefile.libretro PORT=switch
+make libretro PORT=ios VARIANT=simulator
+```
+
+On desktop, load the core with RetroArch `-L` and a `.dcb` or `.dat` as content.
+Keep game assets next to the DCB.
+
+```shell
+make -f Makefile.libretro PORT=macos VARIANT=arm64
 /Applications/RetroArch.app/Contents/MacOS/RetroArch \
   -L dist/macos-arm64-libretro/bennugd_libretro.dylib \
   /path/to/game/main.dcb
 ```
 
 ```shell
-bash scripts/build.sh linux libretro
+make -f Makefile.libretro PORT=linux
 retroarch -L dist/linux-libretro/bennugd_libretro.so /path/to/game/main.dcb
 ```
 
 ```shell
-bash scripts/build.sh windows libretro
+make -f Makefile.libretro PORT=windows
 retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\game\main.dcb
 ```
 

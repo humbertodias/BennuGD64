@@ -30,14 +30,12 @@ scoop install humbertodias/bennugd64-shared
 <summary>Libretro core</summary>
 
 ```shell
-bash scripts/build.sh macos arm64 libretro
-bash scripts/build.sh linux libretro
-bash scripts/build.sh windows libretro
-bash scripts/build.sh android libretro
-bash scripts/build.sh switch libretro
+make -f Makefile.libretro
+make -f Makefile.libretro PORT=macos VARIANT=arm64
+make libretro PORT=switch
 ```
 
-Load the core in [RetroArch](https://www.retroarch.com/) with `-L` and open a `.dcb` / `.dat`. Keep game assets next to that file. Pass `libretro` after any platform in `scripts/build.sh`. Desktop, Android, iOS, tvOS, and Pandora produce a shared core; most consoles produce a static `bennugd_libretro.a`.
+Load the core in [RetroArch](https://www.retroarch.com/) with `-L` and open a `.dcb` / `.dat`. Keep game assets next to that file. Desktop, Android, iOS, tvOS, and Pandora produce a shared core; most consoles produce a static `bennugd_libretro.a`.
 
 ```shell
 # macOS (Apple Silicon)
@@ -69,7 +67,7 @@ make macos VARIANT=arm64
 make windows LINKAGE=shared
 ```
 
-Set `LINKAGE=libretro` to build the RetroArch core.
+Use `make -f Makefile.libretro` to build the RetroArch core with your native toolchain. Set `PORT` to use a Docker toolchain.
 
 </details>
 

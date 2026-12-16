@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 ```shell
 make windows
 make windows LINKAGE=shared
-make windows LINKAGE=libretro
+make libretro PORT=windows
 ```
 
 Artifacts are written to `dist/windows-x86_64-static/`, `dist/windows-x86_64-shared/`, and

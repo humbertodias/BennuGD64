@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 ```shell
 make linux
 make linux LINKAGE=shared
-make linux LINKAGE=libretro
+make libretro PORT=linux
 ```
 
 Artifacts are written to `dist/linux-static/`, `dist/linux-shared/`, and

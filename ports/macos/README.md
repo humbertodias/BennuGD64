@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 ```shell
 make macos
 make macos VARIANT=arm64 LINKAGE=shared
-make macos VARIANT=arm64 LINKAGE=libretro
+make libretro PORT=macos VARIANT=arm64
 ```
 
 The first `macos` image build downloads a macOS SDK (Xcode license) and compiles [osxcross](https://github.com/tpoechtrager/osxcross); later runs reuse `bennugd64-macos`. SDL3 is built from FetchContent (not `osxcross-macports` / SDL2). SDK 10.10 is too old for SDL3; the image uses MacOSX 14.5 with deployment target 11.0.

@@ -84,8 +84,8 @@ else ()
     endif ()
     append_args (_command "BENNUGD_VERSION=${_version}")
     if (NATIVE_APPLE_SIM)
-      append_args (_command "${CMAKE_COMMAND}" "-DPRESET=${PRESET}" "-DBUILD_DIR=${BUILD_DIR}"
-        "-DSTAGE=${_source}/${INSTALL_DIR}" -DBUILD_CONFIG=Debug -P "${CMAKE_CURRENT_LIST_DIR}/BuildPreset.cmake")
+      append_args (_command "${CMAKE_COMMAND}" "-DPRESET=${PRESET}" -DBUILD_CONFIG=Debug
+        -P "${CMAKE_CURRENT_LIST_DIR}/BuildPreset.cmake")
     else ()
       set (MODE package)
     endif ()

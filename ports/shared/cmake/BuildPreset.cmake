@@ -1,13 +1,15 @@
 cmake_minimum_required (VERSION 3.19)
 
-# Docker checkout, native launcher and CI all enter CMake here.
+include ("${CMAKE_CURRENT_LIST_DIR}/PresetPaths.cmake")
+
+# Resolve the paths in the checkout where the build actually runs.
 get_filename_component (_source "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-if (NOT DEFINED PRESET OR NOT DEFINED BUILD_DIR)
-  message (FATAL_ERROR "Set PRESET and BUILD_DIR")
+if (NOT DEFINED PRESET OR PRESET STREQUAL "")
+  message (FATAL_ERROR "Set PRESET to a configure preset name")
 endif ()
-if (NOT IS_ABSOLUTE "${BUILD_DIR}")
-  set (BUILD_DIR "${_source}/${BUILD_DIR}")
-endif ()
+preset_paths ("${PRESET}" _build_dir _install_dir)
+set (_build_dir "${_source}/${_build_dir}")
+set (_install_dir "${_source}/${_install_dir}")
 
 set (_options)
 foreach (_pair IN ITEMS
@@ -26,11 +28,11 @@ foreach (_pair IN ITEMS
 endforeach ()
 
 # FetchContent sub-builds retain absolute paths. CI can restore _deps on its own.
-if (EXISTS "${BUILD_DIR}/CMakeCache.txt")
-  file (STRINGS "${BUILD_DIR}/CMakeCache.txt" _home REGEX "^CMAKE_HOME_DIRECTORY:INTERNAL=")
+if (EXISTS "${_build_dir}/CMakeCache.txt")
+  file (STRINGS "${_build_dir}/CMakeCache.txt" _home REGEX "^CMAKE_HOME_DIRECTORY:INTERNAL=")
 endif ()
 if (NOT "${_home}" STREQUAL "CMAKE_HOME_DIRECTORY:INTERNAL=${_source}")
-  foreach (_tree IN ITEMS "${BUILD_DIR}" "${BUILD_DIR}/host" "${BUILD_DIR}/native" "${BUILD_DIR}/wasi")
+  foreach (_tree IN ITEMS "${_build_dir}" "${_build_dir}/host" "${_build_dir}/native" "${_build_dir}/wasi")
     file (REMOVE "${_tree}/CMakeCache.txt")
     file (GLOB _stale_deps "${_tree}/_deps/*-subbuild" "${_tree}/_deps/*-build" "${_tree}/_deps/*-tmp")
     file (REMOVE_RECURSE "${_tree}/CMakeFiles" ${_stale_deps})
@@ -39,19 +41,16 @@ endif ()
 
 execute_process (
   COMMAND ${CONFIGURE_WRAPPER} "${CMAKE_COMMAND}" --preset "${PRESET}"
-    -S "${_source}" -B "${BUILD_DIR}" ${_options} ${CONFIGURE_OPTIONS}
+    -S "${_source}" -B "${_build_dir}" ${_options} ${CONFIGURE_OPTIONS}
   WORKING_DIRECTORY "${_source}" COMMAND_ERROR_IS_FATAL ANY
 )
 execute_process (COMMAND "${CMAKE_COMMAND}" --build --preset "${PRESET}"
   WORKING_DIRECTORY "${_source}" COMMAND_ERROR_IS_FATAL ANY)
-set (_install_args)
-if (DEFINED STAGE)
-  list (APPEND _install_args --prefix "${STAGE}")
-endif ()
+set (_install_args --prefix "${_install_dir}")
 if (DEFINED BUILD_CONFIG)
   list (APPEND _install_args --config "${BUILD_CONFIG}")
 endif ()
-execute_process (COMMAND "${CMAKE_COMMAND}" --install "${BUILD_DIR}" ${_install_args}
+execute_process (COMMAND "${CMAKE_COMMAND}" --install "${_build_dir}" ${_install_args}
   WORKING_DIRECTORY "${_source}" COMMAND_ERROR_IS_FATAL ANY)
 
 if (RUN_TESTS)
@@ -59,6 +58,6 @@ if (RUN_TESTS)
     WORKING_DIRECTORY "${_source}" COMMAND_ERROR_IS_FATAL ANY)
 endif ()
 if (CODESIGN)
-  execute_process (COMMAND bash "${_source}/ports/macos/scripts/codesign.sh" "${STAGE}"
+  execute_process (COMMAND bash "${_source}/ports/macos/scripts/codesign.sh" "${_install_dir}"
     WORKING_DIRECTORY "${_source}" COMMAND_ERROR_IS_FATAL ANY)
 endif ()

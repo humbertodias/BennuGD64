@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 PSP (pspdev)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.psp",
-    "context": "../../docker",
+    "dockerfile": "../../ports/psp/Dockerfile",
+    "context": "../../ports",
     "options": ["--platform=linux/amd64"]
   },
   "runArgs": ["--platform=linux/amd64"],

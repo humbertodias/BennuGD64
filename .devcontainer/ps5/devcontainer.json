@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 PS5 (payload SDK)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.ps5",
-    "context": "../../docker",
+    "dockerfile": "../../ports/ps5/Dockerfile",
+    "context": "../../ports",
     "args": {
       "PS5_PAYLOAD_SDK_VERSION": "v0.45"
     }

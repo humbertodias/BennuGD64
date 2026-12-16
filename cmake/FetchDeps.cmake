@@ -721,21 +721,21 @@ if (NOT sdl3_POPULATED)
     set (_xbox_sdl_windows "${sdl3_SOURCE_DIR}/src/core/windows/SDL_windows.h")
     if (EXISTS "${_xbox_sdl_windows}")
       # Replace the full Windows core header/helpers with nxdk-safe stubs.
-      file (COPY "${CMAKE_SOURCE_DIR}/platforms/xbox/sdl/SDL_windows.h"
+      file (COPY "${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows.h"
             DESTINATION "${sdl3_SOURCE_DIR}/src/core/windows")
-      file (COPY "${CMAKE_SOURCE_DIR}/platforms/xbox/sdl/SDL_windows.c"
+      file (COPY "${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows.c"
             DESTINATION "${sdl3_SOURCE_DIR}/src/core/windows")
     endif ()
     # Stub subsystems that hardcode desktop WinAPI / Unicode.
     set (_xbox_sdl_copies
-      "src/filesystem/windows/SDL_sysfsops.c|platforms/xbox/sdl/SDL_sysfsops.c"
-      "src/filesystem/windows/SDL_sysfilesystem.c|platforms/xbox/sdl/SDL_sysfilesystem.c"
-      "src/timer/windows/SDL_systimer.c|platforms/xbox/sdl/SDL_systimer.c"
-      "src/time/windows/SDL_systime.c|platforms/xbox/sdl/SDL_systime.c"
-      "src/locale/windows/SDL_syslocale.c|platforms/xbox/sdl/SDL_syslocale.c"
-      "src/power/windows/SDL_syspower.c|platforms/xbox/sdl/SDL_syspower.c"
-      "src/loadso/windows/SDL_sysloadso.c|platforms/xbox/sdl/SDL_sysloadso.c"
-      "src/misc/windows/SDL_sysurl.c|platforms/xbox/sdl/SDL_sysurl.c"
+      "src/filesystem/windows/SDL_sysfsops.c|ports/xbox/src/sdl/SDL_sysfsops.c"
+      "src/filesystem/windows/SDL_sysfilesystem.c|ports/xbox/src/sdl/SDL_sysfilesystem.c"
+      "src/timer/windows/SDL_systimer.c|ports/xbox/src/sdl/SDL_systimer.c"
+      "src/time/windows/SDL_systime.c|ports/xbox/src/sdl/SDL_systime.c"
+      "src/locale/windows/SDL_syslocale.c|ports/xbox/src/sdl/SDL_syslocale.c"
+      "src/power/windows/SDL_syspower.c|ports/xbox/src/sdl/SDL_syspower.c"
+      "src/loadso/windows/SDL_sysloadso.c|ports/xbox/src/sdl/SDL_sysloadso.c"
+      "src/misc/windows/SDL_sysurl.c|ports/xbox/src/sdl/SDL_sysurl.c"
     )
     foreach (_xbox_pair ${_xbox_sdl_copies})
       string (REPLACE "|" ";" _xbox_pair_list "${_xbox_pair}")
@@ -750,7 +750,7 @@ if (NOT sdl3_POPULATED)
     # Silence unused desktop-only core sources pulled by sdl_glob_sources.
     foreach (_xbox_empty SDL_hid.c SDL_immdevice.c SDL_xinput.c pch.c)
       if (EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty}")
-        configure_file ("${CMAKE_SOURCE_DIR}/platforms/xbox/sdl/SDL_windows_empty.c"
+        configure_file ("${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows_empty.c"
           "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty}" COPYONLY)
       endif ()
     endforeach ()
@@ -873,7 +873,7 @@ endif ()
 
 if (PLATFORM_XBOX360 OR XBOX360)
   target_sources (SDL3-static PRIVATE
-    "${CMAKE_SOURCE_DIR}/platforms/xbox360/sdl/SDL_systimer.c")
+    "${CMAKE_SOURCE_DIR}/ports/xbox360/src/sdl/SDL_systimer.c")
   target_compile_definitions (SDL3-static PRIVATE
     SDL_TIMER_XBOX360=1)
   set_target_properties (SDL3-static PROPERTIES POSITION_INDEPENDENT_CODE OFF)
@@ -882,15 +882,15 @@ endif ()
 
 if (PLATFORM_ZEEBO OR ZEEBO)
   target_sources (SDL3-static PRIVATE
-    "${CMAKE_SOURCE_DIR}/platforms/zeebo/sdl/SDL_systimer.c")
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/sdl/SDL_systimer.c")
   set_target_properties (SDL3-static PROPERTIES POSITION_INDEPENDENT_CODE OFF)
 endif ()
 
 # Always refresh nxdk SDL stubs (FetchContent may already be populated).
   if ((PLATFORM_XBOX OR XBOX) AND DEFINED sdl3_SOURCE_DIR AND EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/SDL_windows.h")
-  file (COPY "${CMAKE_SOURCE_DIR}/platforms/xbox/sdl/SDL_windows.h"
+  file (COPY "${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows.h"
         DESTINATION "${sdl3_SOURCE_DIR}/src/core/windows")
-  file (COPY "${CMAKE_SOURCE_DIR}/platforms/xbox/sdl/SDL_windows.c"
+  file (COPY "${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows.c"
         DESTINATION "${sdl3_SOURCE_DIR}/src/core/windows")
   # Static XBE: disable SDL dynamic API jump table.
   set (_xbox_dynapi "${sdl3_SOURCE_DIR}/src/dynapi/SDL_dynapi.h")
@@ -1045,17 +1045,17 @@ extern void SDL_HelperWindowDestroy(void);
     endif ()
   endif ()
   set (_xbox_sdl_copies
-    "src/filesystem/windows/SDL_sysfsops.c|platforms/xbox/sdl/SDL_sysfsops.c"
-    "src/filesystem/windows/SDL_sysfilesystem.c|platforms/xbox/sdl/SDL_sysfilesystem.c"
-    "src/timer/windows/SDL_systimer.c|platforms/xbox/sdl/SDL_systimer.c"
-    "src/time/windows/SDL_systime.c|platforms/xbox/sdl/SDL_systime.c"
-    "src/locale/windows/SDL_syslocale.c|platforms/xbox/sdl/SDL_syslocale.c"
-    "src/power/windows/SDL_syspower.c|platforms/xbox/sdl/SDL_syspower.c"
-    "src/loadso/windows/SDL_sysloadso.c|platforms/xbox/sdl/SDL_sysloadso.c"
-    "src/misc/windows/SDL_sysurl.c|platforms/xbox/sdl/SDL_sysurl.c"
-    "src/process/windows/SDL_windowsprocess.c|platforms/xbox/sdl/SDL_windowsprocess.c"
-    "src/main/windows/SDL_sysmain_runapp.c|platforms/xbox/sdl/SDL_sysmain_runapp.c"
-    "src/thread/windows/SDL_systhread.c|platforms/xbox/sdl/SDL_systhread.c"
+    "src/filesystem/windows/SDL_sysfsops.c|ports/xbox/src/sdl/SDL_sysfsops.c"
+    "src/filesystem/windows/SDL_sysfilesystem.c|ports/xbox/src/sdl/SDL_sysfilesystem.c"
+    "src/timer/windows/SDL_systimer.c|ports/xbox/src/sdl/SDL_systimer.c"
+    "src/time/windows/SDL_systime.c|ports/xbox/src/sdl/SDL_systime.c"
+    "src/locale/windows/SDL_syslocale.c|ports/xbox/src/sdl/SDL_syslocale.c"
+    "src/power/windows/SDL_syspower.c|ports/xbox/src/sdl/SDL_syspower.c"
+    "src/loadso/windows/SDL_sysloadso.c|ports/xbox/src/sdl/SDL_sysloadso.c"
+    "src/misc/windows/SDL_sysurl.c|ports/xbox/src/sdl/SDL_sysurl.c"
+    "src/process/windows/SDL_windowsprocess.c|ports/xbox/src/sdl/SDL_windowsprocess.c"
+    "src/main/windows/SDL_sysmain_runapp.c|ports/xbox/src/sdl/SDL_sysmain_runapp.c"
+    "src/thread/windows/SDL_systhread.c|ports/xbox/src/sdl/SDL_systhread.c"
   )
   foreach (_xbox_pair ${_xbox_sdl_copies})
     string (REPLACE "|" ";" _xbox_pair_list "${_xbox_pair}")
@@ -1069,7 +1069,7 @@ extern void SDL_HelperWindowDestroy(void);
   endforeach ()
   foreach (_xbox_empty SDL_hid.c SDL_immdevice.c SDL_xinput.c pch.c)
     if (EXISTS "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty}")
-      configure_file ("${CMAKE_SOURCE_DIR}/platforms/xbox/sdl/SDL_windows_empty.c"
+      configure_file ("${CMAKE_SOURCE_DIR}/ports/xbox/src/sdl/SDL_windows_empty.c"
         "${sdl3_SOURCE_DIR}/src/core/windows/${_xbox_empty}" COPYONLY)
     endif ()
   endforeach ()

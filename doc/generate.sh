@@ -22,7 +22,7 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 if [[ "${SKIP_DOCKER_BUILD:-}" != "1" ]]; then
-  docker build -t "$IMAGE" -f "$ROOT/docker/Dockerfile.doxygen" "$ROOT/docker"
+  docker build -t "$IMAGE" -f "$ROOT/doc/Dockerfile" "$ROOT/doc"
 fi
 
 docker run --rm \

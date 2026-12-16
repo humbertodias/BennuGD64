@@ -1,0 +1,11 @@
+[
+  {
+    "artifact": "tvos-arm64",
+    "timeout": 210
+  },
+  {
+    "artifact": "tvos-simulator-arm64",
+    "timeout": 210,
+    "extra": "simulator"
+  }
+]

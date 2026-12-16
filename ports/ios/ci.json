@@ -1,0 +1,11 @@
+[
+  {
+    "artifact": "ios-arm64",
+    "timeout": 210
+  },
+  {
+    "artifact": "ios-simulator-arm64",
+    "timeout": 210,
+    "extra": "simulator"
+  }
+]

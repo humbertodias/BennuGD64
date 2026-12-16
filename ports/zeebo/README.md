@@ -1,0 +1,28 @@
+# Zeebo
+
+Run the commands below from the repository root. See the [common build guide](../../BUILDING.md) for prerequisites and build modes.
+
+Needs Docker. `ports/zeebo/Dockerfile` starts from [`hldtux/zeebo-sdk`](https://hub.docker.com/r/hldtux/zeebo-sdk), published from [humbertodias/docker-brew-sdk](https://github.com/humbertodias/docker-brew-sdk). That image provides a little-endian ARM11 compiler (`arm-none-eabi`, soft-float, newlib) and Wine/`elf2mod` for **linux/amd64**. Later runs reuse `bennugd64-zeebo`. It does not clone this repo or bake Bennu into the image.
+
+```shell
+make zeebo
+```
+
+That configures native `bgdc` (`zeebo-host`), compiles `ports/shared/assets/demos/*.prg`, and cross-compiles `bgdi.elf` (`zeebo-arm`) into `dist/zeebo-arm-static/`. The ELF is ARMv6, ARM state, soft-float, little-endian, and exports `AEEMod_Load`. The image includes Qualcomm `elf2mod.exe` and 32-bit Wine. The same command writes the SD card layout:
+
+```text
+mif/bgdi.mif
+mod/bgdi/bgdi.mod
+mod/bgdi/main.dcb
+mod/bgdi/udata/
+```
+
+Copy `mif/` and `mod/` to the root of the SD card. The `.mif` names the applet BennuGD64 (class `0x0100B6D1`) and comes from `ports/zeebo/assets/bgdi.brx`. Put this console's test signature at `mod/bgdi/bgdi.sig`. That signature is issued for the handset IMEI, so the build does not create it. `elf2mod` comes from the image. Set `ZEEBO_TOOLSET` only to mount a different copy over `/opt/brew-toolset`.
+
+SDL3 uses the dummy video driver and a software renderer at the console's VGA size, 640×480. There is no hardware FPU.
+
+## Hardware
+
+Tectoy Zeebo: Qualcomm MSM7201A, ARM1136 at 528 MHz, soft-float, little-endian, 128 MB RAM, VGA 640×480. The system software is Qualcomm BREW 4.0.2, not Linux. Shipped modules are little-endian, which is what Zeebx loads.
+
+There is no hardware FPU. Floating point goes through libgcc soft-float helpers.

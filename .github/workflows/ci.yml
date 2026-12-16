@@ -13,229 +13,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ports:
+    name: Discover ports
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check port configuration
+        run: make check-ports
+      - name: Generate build matrix
+        id: matrix
+        run: |
+          matrix="$(make --no-print-directory port-matrix)"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: ports
     name: ${{ matrix.shared && matrix.artifact || format('{0}-static', matrix.artifact) }}
     runs-on: ubuntu-22.04
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: linux
-            artifact: linux-x86_64
-            dist_static: dist/linux-static
-            dist_shared: dist/linux-shared
-            dist_libretro: dist/linux-libretro
-            docker_target: linux
-            shared: true
-            libretro: true
-            timeout: 150
-          - platform: windows
-            artifact: windows-x86_64
-            dist_static: dist/windows-x86_64-static
-            dist_shared: dist/windows-x86_64-shared
-            dist_libretro: dist/windows-x86_64-libretro
-            docker_target: ""
-            shared: true
-            libretro: true
-            timeout: 150
-          - platform: macos
-            artifact: macos-x86_64
-            arch: x86_64
-            dist_static: dist/macos-x86_64-static
-            dist_shared: dist/macos-x86_64-shared
-            dist_libretro: dist/macos-x86_64-libretro
-            docker_target: ""
-            shared: true
-            libretro: true
-            timeout: 210
-          - platform: macos
-            artifact: macos-arm64
-            arch: arm64
-            dist_static: dist/macos-arm64-static
-            dist_shared: dist/macos-arm64-shared
-            dist_libretro: dist/macos-arm64-libretro
-            docker_target: ""
-            shared: true
-            libretro: true
-            timeout: 210
-          - platform: wasm
-            artifact: web-wasm32
-            dist_static: dist/web-wasm32-static
-            dist_libretro: dist/web-wasm32-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 120
-          - platform: android
-            artifact: android-arm64
-            dist_static: dist/android-arm64-static
-            dist_libretro: dist/android-arm64-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 150
-          - platform: switch
-            artifact: switch-aarch64
-            dist_static: dist/switch-aarch64-static
-            dist_libretro: dist/switch-aarch64-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 150
-          - platform: dreamcast
-            artifact: dreamcast-sh4
-            dist_static: dist/dreamcast-sh4-static
-            dist_libretro: dist/dreamcast-sh4-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 150
-          - platform: psp
-            artifact: psp-mips
-            dist_static: dist/psp-mips-static
-            dist_libretro: dist/psp-mips-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 150
-          - platform: vita
-            artifact: vita-arm
-            dist_static: dist/vita-arm-static
-            dist_libretro: dist/vita-arm-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: ps2
-            artifact: ps2-mips
-            dist_static: dist/ps2-mips-static
-            dist_libretro: dist/ps2-mips-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 150
-          - platform: ps3
-            artifact: ps3-ppu
-            dist_static: dist/ps3-ppu-static
-            dist_libretro: dist/ps3-ppu-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: ps4
-            artifact: ps4-x86_64
-            dist_static: dist/ps4-x86_64-static
-            dist_libretro: dist/ps4-x86_64-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: ps5
-            artifact: ps5-x86_64
-            dist_static: dist/ps5-x86_64-static
-            dist_libretro: dist/ps5-x86_64-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: xbox
-            artifact: xbox-i386
-            dist_static: dist/xbox-i386-static
-            dist_libretro: dist/xbox-i386-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: xbox360
-            artifact: xbox360-powerpc
-            dist_static: dist/xbox360-powerpc-static
-            dist_libretro: dist/xbox360-powerpc-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: pandora
-            artifact: pandora-arm
-            dist_static: dist/pandora-arm-static
-            dist_libretro: dist/pandora-arm-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 150
-          - platform: zeebo
-            artifact: zeebo-arm
-            dist_static: dist/zeebo-arm-static
-            dist_libretro: dist/zeebo-arm-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: wii
-            artifact: wii-powerpc
-            dist_static: dist/wii-powerpc-static
-            dist_libretro: dist/wii-powerpc-libretro
-            dist_shared: ""
-            docker_target: ""
-            shared: false
-            libretro: true
-            timeout: 150
-          - platform: tvos
-            artifact: tvos-arm64
-            dist_static: dist/tvos-arm64-static
-            dist_libretro: dist/tvos-arm64-libretro
-            dist_shared: ""
-            docker_target: ""
-            docker_context: "."
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: ios
-            artifact: ios-arm64
-            dist_static: dist/ios-arm64-static
-            dist_libretro: dist/ios-arm64-libretro
-            dist_shared: ""
-            docker_target: ""
-            docker_context: "."
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: tvos
-            extra: simulator
-            artifact: tvos-simulator-arm64
-            dist_static: dist/tvos-simulator-arm64-static
-            dist_libretro: dist/tvos-simulator-arm64-libretro
-            dist_shared: ""
-            docker_target: ""
-            docker_context: "."
-            shared: false
-            libretro: true
-            timeout: 210
-          - platform: ios
-            extra: simulator
-            artifact: ios-simulator-arm64
-            dist_static: dist/ios-simulator-arm64-static
-            dist_libretro: dist/ios-simulator-arm64-libretro
-            dist_shared: ""
-            docker_target: ""
-            docker_context: "."
-            shared: false
-            libretro: true
-            timeout: 210
+      matrix: ${{ fromJSON(needs.ports.outputs.matrix) }}
 
     steps:
       - name: Checkout
@@ -266,7 +66,7 @@ jobs:
             **/_deps
             .deps
             build-android-gradle
-          key: fetch-${{ matrix.artifact }}-${{ hashFiles('versions.env', 'CMakePresets.json', format('docker/Dockerfile.{0}', matrix.platform), 'scripts/apple/**') }}
+          key: fetch-${{ matrix.artifact }}-${{ hashFiles('versions.env', 'CMakePresets.json', format('ports/{0}/**', matrix.platform), 'ports/shared/**') }}
           restore-keys: |
             fetch-${{ matrix.artifact }}-
             fetch-${{ matrix.platform }}-
@@ -274,30 +74,23 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Read toolchain image settings
+        id: image
+        env:
+          PORT: ${{ matrix.platform }}
+        run: bash scripts/build.sh "$PORT" image-config >> "$GITHUB_OUTPUT"
+
       - name: Build toolchain image
         uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.docker_context || 'docker' }}
-          file: ${{ matrix.docker_file || format('docker/Dockerfile.{0}', matrix.platform) }}
-          target: ${{ matrix.docker_target }}
-          tags: bennugd64-${{ matrix.platform }}
-          platforms: linux/amd64
+          context: ${{ steps.image.outputs.context }}
+          file: ${{ steps.image.outputs.file }}
+          target: ${{ steps.image.outputs.target }}
+          tags: ${{ steps.image.outputs.tag }}
+          platforms: ${{ steps.image.outputs.platform }}
+          build-args: ${{ steps.image.outputs.args }}
           load: true
           provenance: false
-          build-args: |
-            MACOSX_SDK=${{ env.MACOSX_SDK }}
-            MACOSX_SDK_SHA256=${{ env.MACOSX_SDK_SHA256 }}
-            OSX_VERSION_MIN=${{ env.OSXCROSS_OSX_VERSION_MIN }}
-            CMAKE_VERSION=${{ env.CMAKE_VERSION }}
-            IPHONEOS_SDK_NAME=${{ env.IPHONEOS_SDK_NAME }}
-            IPHONEOS_SDK_REPO=${{ env.IPHONEOS_SDK_REPO }}
-            IPHONEOS_SDK_REF=${{ env.IPHONEOS_SDK_REF }}
-            EMSCRIPTEN_VERSION=${{ env.EMSCRIPTEN_VERSION }}
-            ANDROID_NDK_VERSION=${{ env.ANDROID_NDK_VERSION }}
-            ANDROID_CMDLINE_TOOLS=${{ env.ANDROID_CMDLINE_TOOLS }}
-            ANDROID_COMPILE_SDK=${{ env.ANDROID_COMPILE_SDK }}
-            ANDROID_BUILD_TOOLS=${{ env.ANDROID_BUILD_TOOLS }}
-            GRADLE_VERSION=${{ env.GRADLE_VERSION }}
           cache-from: type=gha,scope=bennugd-${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=bennugd-${{ matrix.platform }}
 
@@ -306,38 +99,30 @@ jobs:
         env:
           SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: bash scripts/build.sh ${{ matrix.platform }} ${{ matrix.extra || matrix.arch }}
+        run: make ${{ matrix.platform }} VARIANT="${{ matrix.extra || matrix.arch }}"
 
       - name: Build static
         if: ${{ matrix.shared }}
         env:
           SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: bash scripts/build.sh ${{ matrix.platform }} ${{ matrix.arch }} static
+        run: make ${{ matrix.platform }} VARIANT="${{ matrix.arch }}" LINKAGE=static
 
       - name: Build shared
         if: ${{ matrix.shared }}
         env:
           SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: bash scripts/build.sh ${{ matrix.platform }} ${{ matrix.arch }} shared
+        run: make ${{ matrix.platform }} VARIANT="${{ matrix.arch }}" LINKAGE=shared
 
       - name: Build libretro
         if: ${{ matrix.libretro }}
         env:
           SKIP_DOCKER_BUILD: "1"
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          args=(scripts/build.sh "${{ matrix.platform }}")
-          extra="${{ matrix.extra }}"
-          arch="${{ matrix.arch }}"
-          if [[ -n "${extra}" ]]; then
-            args+=("${extra}")
-          elif [[ -n "${arch}" ]]; then
-            args+=("${arch}")
-          fi
-          args+=(libretro)
-          bash "${args[@]}"
+          PORT: ${{ matrix.platform }}
+          VARIANT: ${{ matrix.extra || matrix.arch }}
+        run: make -f Makefile.libretro PORT="$PORT" VARIANT="$VARIANT"
 
       - name: Upload static
         uses: actions/upload-artifact@v7
@@ -497,9 +282,9 @@ jobs:
           - **dreamcast-sh4-static** — homebrew CDI (`bennugd64.cdi`); burn or emulate, or send `bgdi.elf` with `dc-tool`
           - **psp-mips-static** — homebrew PBP (`EBOOT.PBP`); copy the folder to `ms0:/PSP/GAME/bennugd64/`
           - **vita-arm-static** — homebrew VPK (`bennugd64.vpk`); install on a jailbroken Vita, extra data in `ux0:/data/bennugd64/`
-          - **tvos-arm64-static** — unsigned `bgdi.app` for Apple TV; put `main.dcb` in `platforms/tvos/contents/` before rebuild, or at the `.app` root
+          - **tvos-arm64-static** — unsigned `bgdi.app` for Apple TV; put `main.dcb` in `ports/tvos/assets/contents/` before rebuild, or at the `.app` root
           - **tvos-simulator-arm64-static** — `bgdi.app` for tvOS Simulator (osxcross). On a Mac run `./sim-install.sh` (unzip drops +x; the app must be ad-hoc signed)
-          - **ios-arm64-static** — unsigned `bgdi.app` for iPhone/iPad; put `main.dcb` in `platforms/ios/contents/` before rebuild, or at the `.app` root / Documents
+          - **ios-arm64-static** — unsigned `bgdi.app` for iPhone/iPad; put `main.dcb` in `ports/ios/assets/contents/` before rebuild, or at the `.app` root / Documents
           - **ios-simulator-arm64-static** — `bgdi.app` for iOS Simulator (osxcross). On a Mac run `./sim-install.sh`
           - **ps2-mips-static** — homebrew ELF (`bgdi.elf`) and ISO (`bennugd64.iso`); PCSX2 File→Open the ISO, USB `mass:/`, or HostFS File→Open ELF
           - **ps3-ppu-static** — homebrew PKG (`bennugd64.pkg`); install on CFW, extra data in `/dev_usb000/bennugd64/` or USRDIR
@@ -512,7 +297,7 @@ jobs:
           - **wii-powerpc-static** — homebrew DOL (`apps/bennugd64/boot.dol`); copy the folder to the SD card and launch from the Homebrew Channel
 
           Third-party libraries are linked statically (zlib, libpng, SDL3, SDL3_mixer, bundled DES).
-          Linux, Windows, wasm, Android, Switch, Dreamcast, PSP, Vita, PS2, PS3, PS4, PS5, Xbox 360, Pandora, Wii, macOS (x86_64 and arm64), tvOS, and iOS CI images come from `docker/Dockerfile.linux` (`--target linux`), `docker/Dockerfile.wasm` (`emscripten/emsdk`), `docker/Dockerfile.windows` (MinGW-w64), `docker/Dockerfile.android` (NDK/SDK), `docker/Dockerfile.switch` (devkitA64 / libnx), `docker/Dockerfile.dreamcast` (`kallistios/dc-kos-toolchain`), `docker/Dockerfile.psp` (`pspdev/pspdev`), `docker/Dockerfile.vita` (`vitasdk/vitasdk`), `docker/Dockerfile.ps2` (`ps2dev/ps2dev`), `docker/Dockerfile.ps3` (`hldtux/ps3dev`), `docker/Dockerfile.ps4` (OpenOrbis), `docker/Dockerfile.ps5` (ps5-payload-sdk), `docker/Dockerfile.xbox360` (`free60/libxenon`), `docker/Dockerfile.pandora` (`scummvm/dockerized-toolchains:openpandora`), `docker/Dockerfile.zeebo` (`hldtux/zeebo-sdk`), `docker/Dockerfile.wii` (`devkitpro/devkitppc`), `docker/Dockerfile.macos` (osxcross), `docker/Dockerfile.tvos` (osxcross + AppleTVOS/AppleTVSimulator.sdk), and `docker/Dockerfile.ios` (osxcross + iPhoneOS/iPhoneSimulator.sdk).
+          Linux, Windows, wasm, Android, Switch, Dreamcast, PSP, Vita, PS2, PS3, PS4, PS5, Xbox 360, Pandora, Wii, macOS (x86_64 and arm64), tvOS, and iOS CI images come from `ports/linux/Dockerfile` (`--target linux`), `ports/wasm/Dockerfile` (`emscripten/emsdk`), `ports/windows/Dockerfile` (MinGW-w64), `ports/android/Dockerfile` (NDK/SDK), `ports/switch/Dockerfile` (devkitA64 / libnx), `ports/dreamcast/Dockerfile` (`kallistios/dc-kos-toolchain`), `ports/psp/Dockerfile` (`pspdev/pspdev`), `ports/vita/Dockerfile` (`vitasdk/vitasdk`), `ports/ps2/Dockerfile` (`ps2dev/ps2dev`), `ports/ps3/Dockerfile` (`hldtux/ps3dev`), `ports/ps4/Dockerfile` (OpenOrbis), `ports/ps5/Dockerfile` (ps5-payload-sdk), `ports/xbox360/Dockerfile` (`free60/libxenon`), `ports/pandora/Dockerfile` (`scummvm/dockerized-toolchains:openpandora`), `ports/zeebo/Dockerfile` (`hldtux/zeebo-sdk`), `ports/wii/Dockerfile` (`devkitpro/devkitppc`), `ports/macos/Dockerfile` (osxcross), `ports/tvos/Dockerfile` (osxcross + AppleTVOS/AppleTVSimulator.sdk), and `ports/ios/Dockerfile` (osxcross + iPhoneOS/iPhoneSimulator.sdk).
           OS graphics/audio libraries may still be required at runtime.
           EOF
           extra=()

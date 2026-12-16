@@ -1,0 +1,31 @@
+.DEFAULT_GOAL := build
+
+include versions.env
+export
+
+# A Make argument selects a Docker toolchain. Bare make uses the native preset.
+ifeq ($(origin PORT),environment)
+PORT :=
+endif
+
+.PHONY: build
+ifeq ($(strip $(PORT)),)
+HOST_SYSTEM := $(shell uname -s)
+ifeq ($(HOST_SYSTEM),Darwin)
+PREFIX_LIBRETRO ?= dist/macos-$(shell uname -m)-libretro
+else ifeq ($(HOST_SYSTEM),Linux)
+PREFIX_LIBRETRO ?= dist/linux-libretro
+else ifneq ($(filter MINGW% MSYS% UCRT% CLANG%,$(HOST_SYSTEM)),)
+PREFIX_LIBRETRO ?= dist/windows-x86_64-libretro
+else
+PREFIX_LIBRETRO ?= dist/libretro
+endif
+
+build:
+	cmake --preset libretro -B build-libretro-native
+	cmake --build build-libretro-native
+	cmake --install build-libretro-native --prefix "$(PREFIX_LIBRETRO)"
+else
+build:
+	bash scripts/build.sh "$(PORT)" $(if $(strip $(VARIANT)),"$(VARIANT)") libretro
+endif

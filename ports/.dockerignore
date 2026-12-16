@@ -1,0 +1,9 @@
+*
+!shared/
+!shared/scripts/
+!shared/scripts/apple/
+!shared/scripts/apple/fetch-iphoneos-sdk.sh
+!shared/scripts/apple/apple-sdk-to-simulator.py
+!tvos/
+!tvos/scripts/
+!tvos/scripts/iphoneos-to-appletvos-sdk.py

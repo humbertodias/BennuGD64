@@ -36,7 +36,7 @@ case "${artifact}" in
     data='Place `main.dcb` and game assets in `/sdcard/Android/data/org.bennugd.player/files/` after the first launch. Example:
 
 ```shell
-adb push platforms/web/demo/fire.dcb /sdcard/Android/data/org.bennugd.player/files/main.dcb
+adb push ports/shared/assets/demos/fire.dcb /sdcard/Android/data/org.bennugd.player/files/main.dcb
 ```
 
 The archive also contains `libmain.so` and `libSDL3.so` for integration and diagnostics.'
@@ -69,7 +69,7 @@ The archive also contains `libmain.so` and `libSDL3.so` for integration and diag
   *-tvos-arm64-*)
     platform="Apple tvOS"
     install='Sign the unsigned `bgdi.app` with your Apple development identity, then deploy it to Apple TV.'
-    data='Place `main.dcb` at the app root, or add it under `platforms/tvos/contents/` before rebuilding.'
+    data='Place `main.dcb` at the app root, or add it under `ports/tvos/assets/contents/` before rebuilding.'
     ;;
   *-ios-simulator-arm64-*)
     platform="iOS Simulator"

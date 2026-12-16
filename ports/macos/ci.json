@@ -1,0 +1,14 @@
+[
+  {
+    "artifact": "macos-x86_64",
+    "timeout": 210,
+    "arch": "x86_64",
+    "shared": true
+  },
+  {
+    "artifact": "macos-arm64",
+    "timeout": 210,
+    "arch": "arm64",
+    "shared": true
+  }
+]

@@ -1,8 +1,8 @@
 {
   "name": "BennuGD64 PS3 (ps3dev)",
   "build": {
-    "dockerfile": "../../docker/Dockerfile.ps3",
-    "context": "../../docker",
+    "dockerfile": "../../ports/ps3/Dockerfile",
+    "context": "../../ports",
     "options": ["--platform=linux/amd64"]
   },
   "runArgs": ["--platform=linux/amd64"],

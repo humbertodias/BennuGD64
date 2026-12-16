@@ -1,0 +1,9 @@
+# shellcheck shell=bash
+# Sourced by scripts/build.sh.
+
+DOCKER_BUILD_ARGS+=(
+  "MACOSX_SDK=${MACOSX_SDK}"
+  "MACOSX_SDK_SHA256=${MACOSX_SDK_SHA256}"
+  "OSX_VERSION_MIN=${OSXCROSS_OSX_VERSION_MIN}"
+  "CMAKE_VERSION=${CMAKE_VERSION}"
+)

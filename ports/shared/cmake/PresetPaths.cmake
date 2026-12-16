@@ -51,14 +51,18 @@ function (preset_paths preset build_dir install_dir)
   set ("${install_dir}" "${_install}" PARENT_SCOPE)
 endfunction ()
 
-# Direct invocation prints the paths for callers that already know the preset.
+# Direct invocation reports paths to GitHub Actions or prints them locally.
 if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
   if (NOT DEFINED PRESET OR PRESET STREQUAL "")
     message (FATAL_ERROR "Set PRESET to a configure preset name")
   endif ()
   preset_paths ("${PRESET}" _build _install)
-  execute_process (
-    COMMAND "${CMAKE_COMMAND}" -E echo "${_build}\n${_install}"
-    COMMAND_ERROR_IS_FATAL ANY
-  )
+  if (NOT "$ENV{GITHUB_OUTPUT}" STREQUAL "")
+    file (APPEND "$ENV{GITHUB_OUTPUT}" "build_dir=${_build}\ninstall_dir=${_install}\n")
+  else ()
+    execute_process (
+      COMMAND "${CMAKE_COMMAND}" -E echo "${_build}\n${_install}"
+      COMMAND_ERROR_IS_FATAL ANY
+    )
+  endif ()
 endif ()

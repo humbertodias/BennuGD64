@@ -1,7 +1,18 @@
 # shellcheck shell=bash
-# Sourced by platform launchers after selecting a CMake preset.
+# Run a standalone CMake preset with the selected Docker toolchain.
 
 PACKAGE_PRESET="${PACKAGE_PRESET:-${PLATFORM}-package}"
+case "${PLATFORM}" in
+  dreamcast) PACKAGE_DOCKER_ARGS+=(-e SDL3_DREAMCAST_REF) ;;
+  ps3) PACKAGE_DOCKER_ARGS+=(-e SDL3_PS3_REF) ;;
+  ps4) PACKAGE_DOCKER_ARGS+=(-e DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1) ;;
+  ps5)
+    PACKAGE_DOCKER_ARGS+=(-e PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk)
+    PACKAGE_RUNNER=(cmake)
+    ;;
+  switch) PACKAGE_DOCKER_ARGS+=(-e SDL3_SWITCH_REF) ;;
+  wii) PACKAGE_DOCKER_ARGS+=(-e SDL3_WII_REF) ;;
+esac
 if [[ -z "${PACKAGE_RUNNER[0]:-}" ]]; then
   PACKAGE_RUNNER=(cmake -E env --unset=CC --unset=CXX --unset=CFLAGS --unset=CXXFLAGS cmake)
 fi

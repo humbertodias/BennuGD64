@@ -8,4 +8,3 @@ PACKAGE_RUNNER=(bash -c '
   exec cmake "$@"
 ' bash)
 PACKAGE_CMAKE_ARGS=(-DCONFIGURE_WRAPPER=emcmake "-DCONFIGURE_OPTIONS=-DCMAKE_BUILD_TYPE=${BUILD_TYPE:-Release}")
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"

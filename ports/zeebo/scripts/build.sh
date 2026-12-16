@@ -19,4 +19,3 @@ if [[ -n "${ZEEBO_TOOLSET:-}" && -f "${ZEEBO_TOOLSET}/bin/elf2mod.exe" ]]; then
   PACKAGE_DOCKER_ARGS+=(-v "${ZEEBO_TOOLSET}:/opt/brew-toolset:ro")
 fi
 PACKAGE_CMAKE_ARGS+=("-DCONFIGURE_OPTIONS=${SOURCE_OPTIONS}")
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"

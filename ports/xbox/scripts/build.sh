@@ -13,4 +13,3 @@ SOURCE_OPTIONS+=";-DFETCHCONTENT_SOURCE_DIR_SDL3_MIXER=/src/build-${PLATFORM}-pa
 PACKAGE_DOCKER_ARGS=(-e NXDK_DIR=/usr/src/nxdk)
 PACKAGE_RUNNER=(bash -lc 'set -e; eval "$("$NXDK_DIR/bin/activate" -s)"; exec cmake "$@"' bash)
 PACKAGE_CMAKE_ARGS+=("-DCONFIGURE_OPTIONS=${SOURCE_OPTIONS}")
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"

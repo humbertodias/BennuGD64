@@ -12,4 +12,3 @@ prefetch_github_archive "${FETCH_DIR}/sdl3_mixer-src" \
 SOURCE_OPTIONS="-DFETCHCONTENT_SOURCE_DIR_SDL3=/src/build-${PLATFORM}-package/_deps/sdl3-src"
 SOURCE_OPTIONS+=";-DFETCHCONTENT_SOURCE_DIR_SDL3_MIXER=/src/build-${PLATFORM}-package/_deps/sdl3_mixer-src"
 PACKAGE_CMAKE_ARGS+=("-DCONFIGURE_OPTIONS=${SOURCE_OPTIONS}")
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"

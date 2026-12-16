@@ -15,4 +15,3 @@ prefetch_github_archive "${FETCH_DIR}/libpng-src" \
   "https://github.com/pnggroup/libpng/archive/refs/tags/v${LIBPNG_VERSION}.tar.gz"
 SOURCE_OPTIONS+=";-DFETCHCONTENT_SOURCE_DIR_LIBPNG=/src/build-${PLATFORM}-package/_deps/libpng-src"
 PACKAGE_CMAKE_ARGS+=("-DCONFIGURE_OPTIONS=${SOURCE_OPTIONS}")
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"

@@ -7,7 +7,7 @@
 | `core/`, `modules/`, `3rdparty/` | Engine sources |
 | `ports/<port>/` | Toolchain image and CI variants (`ci.json`) |
 | `ports/<port>/cmake/` | Platform options, cross toolchain files, and package recipes |
-| `ports/<port>/scripts/` | Toolchain and build launchers |
+| `ports/<port>/scripts/` | Setup needed by specific SDKs |
 | `ports/<port>/assets/`, `packaging/`, `src/` | Port-specific assets, packaging projects, and compatibility sources |
 | `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
@@ -56,7 +56,7 @@ Pass the arguments in the first column to `bash scripts/build.sh`.
 | `xbox` | [Xbox](ports/xbox/README.md) | `dist/xbox-i386-static/` |
 | `xbox360` | [Xbox 360](ports/xbox360/README.md) | `dist/xbox360-powerpc-static/` |
 
-The build dispatcher mounts the repository into the toolchain image. The port guides cover the packaging and installation steps for each target.
+The launcher mounts the repository into the toolchain image and runs the port's CMake preset. For SDK setup specific to one port, the launcher loads that port's `scripts/build.sh` before calling the shared package runner. The port guides cover the packaging and installation steps for each target.
 
 ## Libretro (RetroArch)
 

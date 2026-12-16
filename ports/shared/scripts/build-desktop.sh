@@ -13,4 +13,3 @@ if [[ "${PLATFORM}" == "windows" ]]; then
   PACKAGE_CMAKE_ARGS=("-DSTAGE=/src/dist/windows-x86_64-${SECOND}")
 fi
 PACKAGE_RUNNER=(cmake)
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"

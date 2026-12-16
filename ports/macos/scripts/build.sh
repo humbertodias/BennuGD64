@@ -15,4 +15,3 @@ done
 PACKAGE_PRESET="macos-${MACOS_ARCH}-${LINKAGE}"
 PACKAGE_RUNNER=(bash -c 'set -e; if command -v osxcross-conf >/dev/null; then eval "$(osxcross-conf)"; fi; exec cmake "$@"' bash)
 PACKAGE_CMAKE_ARGS=("-DSTAGE=/src/dist/${PACKAGE_PRESET}" -DCODESIGN=ON)
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"

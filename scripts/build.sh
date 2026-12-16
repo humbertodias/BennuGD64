@@ -23,7 +23,7 @@ if [[ "${PLATFORM}" == *-* && -z "${SECOND}" ]]; then
 fi
 SECOND="${SECOND:-static}"
 PORT_DIR="${ROOT}/ports/${PLATFORM}"
-if [[ ! -f "${PORT_DIR}/Dockerfile" || ! -f "${PORT_DIR}/scripts/build.sh" ]]; then
+if [[ ! -f "${PORT_DIR}/Dockerfile" ]]; then
   echo "${USAGE}" >&2
   exit 1
 fi
@@ -100,7 +100,17 @@ export BENNUGD_VERSION
 
 if [[ "${IS_LIBRETRO}" == "1" ]]; then
   source "${ROOT}/ports/libretro/scripts/build.sh"
-else
-  source "${ROOT}/ports/shared/scripts/fetch-content.sh"
-  source "${PORT_DIR}/scripts/build.sh"
+  exit
 fi
+
+case "${PLATFORM}" in
+  ios|tvos) source "${ROOT}/ports/shared/scripts/build-apple-mobile.sh" ;;
+  linux|windows) source "${ROOT}/ports/shared/scripts/build-desktop.sh" ;;
+  *)
+    if [[ -f "${PORT_DIR}/scripts/build.sh" ]]; then
+      source "${ROOT}/ports/shared/scripts/fetch-content.sh"
+      source "${PORT_DIR}/scripts/build.sh"
+    fi
+    ;;
+esac
+source "${ROOT}/ports/shared/scripts/cmake-package.sh"

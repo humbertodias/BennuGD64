@@ -30,4 +30,3 @@ PACKAGE_RUNNER=(bash -c '
   exec cmake "$@"
 ' bash)
 PACKAGE_CMAKE_ARGS=()
-source "${ROOT}/ports/shared/scripts/cmake-package.sh"

@@ -572,6 +572,9 @@ FetchContent_Declare (
 if (PLATFORM_XBOX OR XBOX)
   include ("${CMAKE_SOURCE_DIR}/ports/xbox/cmake/sdl-patches.cmake")
 endif ()
+if (PLATFORM_PS4 OR PS4)
+  include ("${CMAKE_SOURCE_DIR}/ports/ps4/cmake/sdl-patches.cmake")
+endif ()
 FetchContent_GetProperties (sdl3)
 if (NOT sdl3_POPULATED)
   FetchContent_Populate (sdl3)
@@ -678,96 +681,7 @@ if (NOT sdl3_POPULATED)
     bennugd_prepare_nxdk_sdl ("${sdl3_SOURCE_DIR}")
   endif ()
   if (PLATFORM_PS4 OR PS4)
-    # SDL's hint/property store locks an SDL pthread mutex. OpenOrbis cannot
-    # safely use that Linux pthread path yet, so select plain malloc at build
-    # time and avoid SDL_GetHintBoolean() during every surface allocation.
-    set (_ps4_surface "${sdl3_SOURCE_DIR}/src/video/SDL_surface.c")
-    file (READ "${_ps4_surface}" _ps4_surface_text)
-    set (_ps4_surface_old
-"        if (SDL_GetHintBoolean(\"SDL_SURFACE_MALLOC\", false)) {
-            surface->pixels = SDL_malloc(size);
-        } else {
-            surface->flags |= SDL_SURFACE_SIMD_ALIGNED;
-            surface->pixels = SDL_aligned_alloc(SDL_GetSIMDAlignment(), size);
-        }")
-    set (_ps4_surface_new
-"#ifdef __ORBIS__
-        surface->pixels = SDL_malloc(size);
-#else
-        if (SDL_GetHintBoolean(\"SDL_SURFACE_MALLOC\", false)) {
-            surface->pixels = SDL_malloc(size);
-        } else {
-            surface->flags |= SDL_SURFACE_SIMD_ALIGNED;
-            surface->pixels = SDL_aligned_alloc(SDL_GetSIMDAlignment(), size);
-        }
-#endif")
-    if (_ps4_surface_text MATCHES "SDL_GetHintBoolean\\(\"SDL_SURFACE_MALLOC\"")
-      string (REPLACE "${_ps4_surface_old}" "${_ps4_surface_new}"
-        _ps4_surface_text "${_ps4_surface_text}")
-      file (WRITE "${_ps4_surface}" "${_ps4_surface_text}")
-    endif ()
-
-    # OpenOrbis exposes pthread-shaped types, but the generic mutex lock path
-    # faults when SDL initializes its first audio stream. Keep SDL's ownership
-    # logic and route only the primitive operations to libkernel.
-    set (_ps4_mutex "${sdl3_SOURCE_DIR}/src/thread/pthread/SDL_sysmutex.c")
-    file (READ "${_ps4_mutex}" _ps4_mutex_text)
-    if (NOT _ps4_mutex_text MATCHES "BENNUGD_PS4_MUTEX_BACKEND")
-      string (REPLACE
-"#include \"SDL_sysmutex_c.h\""
-"#include \"SDL_sysmutex_c.h\"
-
-#ifdef __ORBIS__
-#include <orbis/libkernel.h>
-#define BENNUGD_PS4_MUTEX_BACKEND 1
-static int SDL_PS4_InitMutex(pthread_mutex_t *mutex)
-{
-    void *attr_storage = NULL;
-    OrbisPthreadMutexattr *attr = (OrbisPthreadMutexattr *)&attr_storage;
-    int rc = scePthreadMutexattrInit(attr);
-    if (rc == 0) {
-        rc = scePthreadMutexattrSettype(attr, PTHREAD_MUTEX_RECURSIVE);
-    }
-    if (rc == 0) {
-        rc = scePthreadMutexInit((OrbisPthreadMutex *)mutex, attr, \"SDL mutex\");
-    }
-    if (attr_storage) {
-        scePthreadMutexattrDestroy(attr);
-    }
-    return rc;
-}
-#define pthread_mutexattr_init(a) 0
-#define pthread_mutexattr_destroy(a) 0
-#define pthread_mutexattr_settype(a, t) 0
-#define pthread_mutex_init(m, a) SDL_PS4_InitMutex(m)
-#define pthread_mutex_destroy(m) scePthreadMutexDestroy((OrbisPthreadMutex *)(m))
-#define pthread_mutex_lock(m) scePthreadMutexLock((OrbisPthreadMutex *)(m))
-#define pthread_mutex_unlock(m) scePthreadMutexUnlock((OrbisPthreadMutex *)(m))
-static int SDL_PS4_TryLockMutex(pthread_mutex_t *mutex)
-{
-    return scePthreadMutexTrylock((OrbisPthreadMutex *)mutex) == 0 ? 0 : EBUSY;
-}
-#define pthread_mutex_trylock(m) SDL_PS4_TryLockMutex(m)
-#endif"
-        _ps4_mutex_text "${_ps4_mutex_text}")
-      file (WRITE "${_ps4_mutex}" "${_ps4_mutex_text}")
-    endif ()
-
-    # The thread-safe global property registry creates a pthread RWLock that
-    # stalls on OpenOrbis. Property values retain their own working mutexes.
-    # Registry objects are created and published by the game thread before
-    # the audio worker can observe them, so the registry itself can be plain.
-    set (_ps4_properties "${sdl3_SOURCE_DIR}/src/SDL_properties.c")
-    file (READ "${_ps4_properties}" _ps4_properties_text)
-    if (_ps4_properties_text MATCHES
-        "SDL_CreateHashTable\\(0, true, SDL_HashID")
-      string (REPLACE
-        "SDL_CreateHashTable(0, true, SDL_HashID"
-        "SDL_CreateHashTable(0, false, SDL_HashID"
-        _ps4_properties_text "${_ps4_properties_text}")
-      file (WRITE "${_ps4_properties}" "${_ps4_properties_text}")
-    endif ()
-
+    bennugd_prepare_ps4_sdl ("${sdl3_SOURCE_DIR}")
   endif ()
   add_subdirectory (${sdl3_SOURCE_DIR} ${sdl3_BINARY_DIR} EXCLUDE_FROM_ALL)
 endif ()
@@ -883,17 +797,7 @@ if (PLATFORM_PS3 OR PS3)
 endif ()
 
 if (PLATFORM_PS4 OR PS4)
-  # SDL records INTERFACE_LINK_OPTIONS "-pthread" (clang). OpenOrbis links with
-  # ld.lld + -lpthread; strip the clang flag from every SDL target we use.
-  foreach (_ps4_sdl_tgt SDL3-static SDL3_test SDL3-shared)
-    if (TARGET ${_ps4_sdl_tgt})
-      get_target_property (_ps4_lo ${_ps4_sdl_tgt} INTERFACE_LINK_OPTIONS)
-      if (_ps4_lo AND NOT _ps4_lo STREQUAL "NOTFOUND")
-        list (REMOVE_ITEM _ps4_lo "-pthread")
-        set_property (TARGET ${_ps4_sdl_tgt} PROPERTY INTERFACE_LINK_OPTIONS "${_ps4_lo}")
-      endif ()
-    endif ()
-  endforeach ()
+  bennugd_ps4_strip_pthread (SDL3-static SDL3_test SDL3-shared)
 endif ()
 
 if (PLATFORM_DREAMCAST OR DREAMCAST)
@@ -1065,15 +969,7 @@ if (NOT NO_SOUND)
     add_subdirectory (${sdl3_mixer_SOURCE_DIR} ${sdl3_mixer_BINARY_DIR} EXCLUDE_FROM_ALL)
   endif ()
   if (PLATFORM_PS4 OR PS4)
-    foreach (_ps4_mix_tgt SDL3_mixer-static SDL3_mixer-shared)
-      if (TARGET ${_ps4_mix_tgt})
-        get_target_property (_ps4_lo ${_ps4_mix_tgt} INTERFACE_LINK_OPTIONS)
-        if (_ps4_lo AND NOT _ps4_lo STREQUAL "NOTFOUND")
-          list (REMOVE_ITEM _ps4_lo "-pthread")
-          set_property (TARGET ${_ps4_mix_tgt} PROPERTY INTERFACE_LINK_OPTIONS "${_ps4_lo}")
-        endif ()
-      endif ()
-    endforeach ()
+    bennugd_ps4_strip_pthread (SDL3_mixer-static SDL3_mixer-shared)
   endif ()
   if (NINTENDO_WII OR PLATFORM_WII)
     # libogc has u8, not uint8. Keep SDL_mixer's aliases (undo a prior Wii patch

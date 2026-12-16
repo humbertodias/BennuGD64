@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 <port> [architecture|device|simulator] [static|shared|libretro|image|shell]
+USAGE="usage: $0 [--build-config] <port> [architecture|device|simulator] [static|shared|libretro|image|shell]
        See BUILDING.md for available ports and commands."
 
 if [[ -f "${ROOT}/versions.env" ]]; then
@@ -13,6 +13,12 @@ if [[ -f "${ROOT}/versions.env" ]]; then
   # shellcheck disable=SC1091
   source "${ROOT}/versions.env"
   set +a
+fi
+
+BUILD_CONFIG_ONLY=0
+if [[ "${1:-}" == "--build-config" ]]; then
+  BUILD_CONFIG_ONLY=1
+  shift
 fi
 
 PLATFORM="${1:-linux}"
@@ -29,8 +35,17 @@ if [[ ! -f "${PORT_DIR}/Dockerfile" ]]; then
 fi
 
 IS_LIBRETRO=0
-if [[ "${SECOND}" == "libretro" || "${3:-}" == "libretro" || "${4:-}" == "libretro" ]]; then
+if [[ "${SECOND}" == "libretro" || "${SECOND}" == "libretro-config" ||
+      "${3:-}" == "libretro" || "${4:-}" == "libretro" ]]; then
   IS_LIBRETRO=1
+fi
+if [[ "${SECOND}" == "libretro-config" ]]; then
+  BUILD_CONFIG_ONLY=1
+fi
+if [[ "${BUILD_CONFIG_ONLY}" == 1 ]]; then
+  case "${SECOND}" in
+    image|image-config|shell) echo "${USAGE}" >&2; exit 1 ;;
+  esac
 fi
 
 source "${ROOT}/ports/shared/scripts/docker-config.sh"
@@ -45,18 +60,13 @@ if [[ "${SECOND}" == "image-config" ]]; then
   exit 0
 fi
 
-if [[ "${IS_LIBRETRO}" == "1" || "${SECOND}" == "libretro-config" ]]; then
-  source "${ROOT}/ports/libretro/scripts/configure.sh" "${SECOND}" "${3:-}" "${4:-}"
-fi
-if [[ "${SECOND}" == "libretro-config" ]]; then
-  printf '%s\n' "${PRESET}" "${BUILD_DIR#/src/}" "${STAGE#/src/}"
-  exit 0
-fi
-
 NATIVE_APPLE_SIM=0
-if [[ "${PLATFORM}" == "tvos" || "${PLATFORM}" == "ios" ]] &&
-   [[ "${SECOND}" == "simulator" && "${IS_LIBRETRO}" == "0" && "$(uname -s)" == "Darwin" ]]; then
-  NATIVE_APPLE_SIM=1
+if [[ "${SECOND}" != image && "${SECOND}" != shell ]]; then
+  source "${ROOT}/ports/shared/scripts/build-config.sh" "${SECOND}" "${3:-}" "${4:-}"
+  if [[ "${BUILD_CONFIG_ONLY}" == 1 ]]; then
+    printf '%s\n' "${PACKAGE_PRESET}" "${PACKAGE_BUILD_DIR}" "${PACKAGE_INSTALL_DIR}"
+    exit 0
+  fi
 fi
 
 if [[ "${NATIVE_APPLE_SIM}" != "1" ]] && ! command -v docker >/dev/null 2>&1; then
@@ -98,16 +108,12 @@ if [[ -z "${BENNUGD_VERSION:-}" ]]; then
 fi
 export BENNUGD_VERSION
 
-if [[ "${IS_LIBRETRO}" == "0" ]]; then
-  case "${PLATFORM}" in
-    ios|tvos) source "${ROOT}/ports/shared/scripts/build-apple-mobile.sh" ;;
-    linux|windows) source "${ROOT}/ports/shared/scripts/build-desktop.sh" ;;
-    *)
-      if [[ -f "${PORT_DIR}/scripts/build.sh" ]]; then
-        source "${ROOT}/ports/shared/scripts/fetch-content.sh"
-        source "${PORT_DIR}/scripts/build.sh"
-      fi
-      ;;
-  esac
+if [[ "${NATIVE_APPLE_SIM}" == 1 ]]; then
+  exec cmake "-DPRESET=${PACKAGE_PRESET}" "-DBUILD_DIR=${PACKAGE_BUILD_DIR}" \
+    "-DSTAGE=${ROOT}/${PACKAGE_INSTALL_DIR}" -DBUILD_CONFIG=Debug -P "${ROOT}/ports/shared/cmake/BuildPreset.cmake"
+fi
+if [[ "${IS_LIBRETRO}" == "0" && -f "${PORT_DIR}/scripts/build.sh" ]]; then
+  source "${ROOT}/ports/shared/scripts/fetch-content.sh"
+  source "${PORT_DIR}/scripts/build.sh"
 fi
 source "${ROOT}/ports/shared/scripts/cmake-package.sh"

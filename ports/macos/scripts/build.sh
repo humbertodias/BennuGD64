@@ -1,17 +1,5 @@
 # shellcheck shell=bash
 # Sourced by scripts/build.sh.
 
-MACOS_ARCH="${MACOS_ARCH:-x86_64}"
-LINKAGE=static
-for arg in "${SECOND}" "${3:-}"; do
-  case "${arg}" in
-    static|shared) LINKAGE="${arg}" ;;
-    arm64|aarch64) MACOS_ARCH=arm64 ;;
-    x86_64|amd64) MACOS_ARCH=x86_64 ;;
-    "") ;;
-    *) echo "${USAGE}" >&2; exit 1 ;;
-  esac
-done
-PACKAGE_PRESET="macos-${MACOS_ARCH}-${LINKAGE}"
 PACKAGE_RUNNER=(bash /src/ports/shared/scripts/sdk-cmake.sh macos)
-PACKAGE_CMAKE_ARGS=("-DSTAGE=/src/dist/${PACKAGE_PRESET}" -DCODESIGN=ON)
+PACKAGE_CMAKE_ARGS=(-DCODESIGN=ON)

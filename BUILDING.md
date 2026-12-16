@@ -13,7 +13,7 @@
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
 | `scripts/build.sh` | Launcher for Docker images, SDKs, and CMake builds |
 | `ports/shared/scripts/docker-config.sh` | Docker platforms, build arguments, and Apple SDK paths |
-| `ports/libretro/scripts/configure.sh` | Libretro presets and artifact directories |
+| `ports/shared/scripts/build-config.sh` | Preset selection and build and install directories |
 
 ## Docker
 
@@ -29,6 +29,9 @@ bash scripts/build.sh android shell
 ```
 
 Pass the arguments in the first column to `bash scripts/build.sh`.
+
+Use `bash scripts/build.sh --build-config <port> [variant] [linkage]` to print
+the selected preset and the build and install directories without starting Docker.
 
 | Command | Port guide | Output |
 |---------|-------|--------|

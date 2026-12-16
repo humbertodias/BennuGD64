@@ -56,7 +56,7 @@ prefetch_github_archive() {
 
 # Register the prefetched sources at their paths inside the Docker mount.
 prefetch_package_sources() {
-  local deps_dir="build-${PACKAGE_PRESET:-${PLATFORM}-package}/_deps"
+  local deps_dir="${PACKAGE_BUILD_DIR}/_deps"
   local dependency name repo ref source_dir options=""
   for dependency in "$@"; do
     case "${dependency}" in

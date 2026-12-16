@@ -46,6 +46,7 @@ def check_matrix(root, ports, configure, build):
             raise ValueError(f"{port}: invalid or duplicate artifact name {artifact}")
         artifacts.add(artifact)
 
+        variant = row.get("extra") or row.get("arch", "")
         for linkage in ("static", "shared", "libretro"):
             destination = row[f"dist_{linkage}"]
             if not destination:
@@ -56,18 +57,16 @@ def check_matrix(root, ports, configure, build):
                 raise ValueError(f"{artifact}: duplicate output path {destination}")
             destinations.add(destination)
 
-        if row["libretro"]:
-            variant = row.get("extra") or row.get("arch", "")
-            config = subprocess.check_output(
-                ["bash", "scripts/build.sh", port, "libretro-config", variant],
-                cwd=root,
-                text=True,
-            )
-            preset, binary_dir, destination = config.splitlines()
-            if destination != row["dist_libretro"]:
-                raise ValueError(f"{artifact}: CI expects {row['dist_libretro']}, Libretro writes {destination}")
+            command = ["bash", "scripts/build.sh", "--build-config", port]
+            if variant:
+                command.append(variant)
+            command.append(linkage)
+            config = subprocess.check_output(command, cwd=root, text=True)
+            preset, binary_dir, install_path = config.splitlines()
+            if install_path != destination:
+                raise ValueError(f"{artifact}: CI expects {destination}, {linkage} writes {install_path}")
             if preset not in configure or preset not in build:
-                raise ValueError(f"{artifact}: missing Libretro preset {preset}")
+                raise ValueError(f"{artifact}: missing {linkage} preset {preset}")
             if configure[preset].get("binaryDir") != f"${{sourceDir}}/{binary_dir}":
                 raise ValueError(f"{artifact}: {preset} does not build in {binary_dir}")
             install_dir = configure[preset].get("installDir")

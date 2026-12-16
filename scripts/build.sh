@@ -34,11 +34,6 @@ if [[ ! -f "${PORT_DIR}/Dockerfile" ]]; then
   exit 1
 fi
 
-IS_LIBRETRO=0
-if [[ "${SECOND}" == "libretro" || "${SECOND}" == "libretro-config" ||
-      "${3:-}" == "libretro" || "${4:-}" == "libretro" ]]; then
-  IS_LIBRETRO=1
-fi
 if [[ "${SECOND}" == "libretro-config" ]]; then
   BUILD_CONFIG_ONLY=1
 fi
@@ -62,7 +57,16 @@ fi
 
 NATIVE_APPLE_SIM=0
 if [[ "${SECOND}" != image && "${SECOND}" != shell ]]; then
-  source "${ROOT}/ports/shared/scripts/build-config.sh" "${SECOND}" "${3:-}" "${4:-}"
+  config="$(cmake "-DPLATFORM=${PLATFORM}" "-DARG2=${SECOND}" "-DARG3=${3:-}" "-DARG4=${4:-}" \
+    -P "${ROOT}/ports/shared/cmake/BuildConfig.cmake")"
+  {
+    IFS= read -r PACKAGE_PRESET
+    IFS= read -r PACKAGE_BUILD_DIR
+    IFS= read -r PACKAGE_INSTALL_DIR
+    IFS= read -r IS_LIBRETRO
+    IFS= read -r APPLE_VARIANT
+    IFS= read -r NATIVE_APPLE_SIM
+  } <<< "${config}"
   if [[ "${BUILD_CONFIG_ONLY}" == 1 ]]; then
     printf '%s\n' "${PACKAGE_PRESET}" "${PACKAGE_BUILD_DIR}" "${PACKAGE_INSTALL_DIR}"
     exit 0

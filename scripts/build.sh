@@ -101,6 +101,7 @@ if [[ -z "${BENNUGD_VERSION:-}" ]]; then
     || git describe --tags --always --dirty 2>/dev/null \
     || echo dev)"
 fi
+export BENNUGD_VERSION
 
 source "${ROOT}/ports/shared/scripts/fetch-content.sh"
 if [[ "${IS_LIBRETRO}" == "1" ]]; then

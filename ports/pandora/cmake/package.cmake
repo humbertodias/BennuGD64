@@ -1,0 +1,21 @@
+include ("${CMAKE_SOURCE_DIR}/ports/shared/cmake/HostDemos.cmake")
+find_program (BENNUGD_MKSQUASHFS mksquashfs REQUIRED)
+set (_pandora_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/pandora-demos")
+bennugd_compile_demos (pandora-host "${_pandora_dcb_dir}" _pandora_dcbs)
+set (_pandora_xml "${CMAKE_CURRENT_LIST_DIR}/../assets/PXML.xml")
+set (_pandora_tree "${CMAKE_CURRENT_BINARY_DIR}/pandora-app")
+set (_pandora_pnd "${CMAKE_CURRENT_BINARY_DIR}/bennugd64.pnd")
+file (GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/pandora-demos.txt" CONTENT "${_pandora_dcbs}\n")
+add_custom_command (OUTPUT "${_pandora_pnd}"
+  COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_pandora_tree}"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${_pandora_tree}"
+  COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:bgdi>" "${_pandora_xml}" ${_pandora_dcbs} "${_pandora_tree}"
+  COMMAND "${CMAKE_COMMAND}" -E copy "${_pandora_dcb_dir}/hello.dcb" "${_pandora_tree}/main.dcb"
+  COMMAND "${BENNUGD_MKSQUASHFS}" "${_pandora_tree}" "${_pandora_pnd}.tmp" -all-root -noappend -no-xattrs
+  COMMAND "${CMAKE_COMMAND}" -E rename "${_pandora_pnd}.tmp" "${_pandora_pnd}"
+  DEPENDS bgdi ${_pandora_dcbs} "${_pandora_xml}" "${CMAKE_CURRENT_BINARY_DIR}/pandora-demos.txt"
+  VERBATIM
+)
+add_custom_target (pandora_package ALL DEPENDS "${_pandora_pnd}")
+install (FILES "${_pandora_pnd}" "${_pandora_xml}" ${_pandora_dcbs} DESTINATION .)
+install (FILES "${_pandora_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)

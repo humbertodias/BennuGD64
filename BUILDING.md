@@ -172,7 +172,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `ps4-x86_64` | `build-ps4-x86_64` | OpenOrbis `bgdi.elf` (needs `OO_PS4_TOOLCHAIN`) |
 | `ps4-package` | `build-ps4-package` | [PS4 homebrew PKG and demos](ports/ps4/README.md) |
 | `ps5-host` | `build-ps5-host` | Native `bgdc` for PS5 demo DCBs |
-| `ps5-x86_64` | `build-ps5-x86_64` | ps5-payload-sdk `bgdi.elf`, then `bennugd64-ps5-title.zip` (needs `PS5_PAYLOAD_SDK`) |
+| `ps5-x86_64` | `build-ps5-x86_64` | ps5-payload-sdk `bgdi.elf` (needs `PS5_PAYLOAD_SDK`) |
 | `pandora-host` | `build-pandora-host` | Native `bgdc` for Pandora demo DCBs |
 | `pandora-arm` | `build-pandora-arm` | Ångström `bgdi` (needs `TOOLCHAIN=/opt/openpandora`) |
 | `zeebo-host` | `build-zeebo-host` | Native `bgdc` for Zeebo demo DCBs |
@@ -196,6 +196,30 @@ ctest --preset static --output-on-failure
 ```
 
 Shared modules: `--preset shared` (install prefix `dist/linux-shared` or `dist/macos-arm64-shared`).
+
+Standalone package presets build the host demo compiler when needed and install the
+finished package under `dist/`. The `make` targets in the port table prepare the
+SDK environment and run the corresponding CMake preset. With the SDK already
+configured, run the preset directly. For example, with the PS5 SDK image:
+
+```shell
+cmake --preset ps5-package
+cmake --build --preset ps5-package
+cmake --install build-ps5-package
+```
+
+| Package preset | Artifact |
+|----------------|----------|
+| `android-package` | `bennugd64.apk` (requires the NDK and Gradle) |
+| `ios-package` / `tvos-package` | Unsigned device `bgdi.app` (osxcross) |
+| `ios-simulator-cross-package` / `tvos-simulator-cross-package` | Simulator `bgdi.app` (osxcross) |
+| `ios-simulator-package` / `tvos-simulator-package` | Simulator `bgdi.app` (Xcode on macOS, install with `--config Debug`) |
+| `pandora-package` | `bennugd64.pnd` |
+| `ps5-package` | Payload `bgdi.elf` and `bennugd64-ps5-title.zip` |
+| `wasm-package` | Browser player, WASI compiler, and IDE (configure with `emcmake cmake --preset wasm-package`) |
+| `xbox-package` | `default.xbe` and XISO |
+| `xbox360-package` | `xenon.elf` and demos |
+| `zeebo-package` | BREW application directories with MIF and MOD files |
 
 Use system libraries instead of fetching them:
 

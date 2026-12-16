@@ -87,6 +87,16 @@
       }
     },
     {
+      "name": "wasm-package",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-wasm-package",
+      "installDir": "${sourceDir}/dist/web-wasm32-static",
+      "cacheVariables": {
+        "BENNUGD_WASM_PACKAGE": "ON",
+        "INTERPRETER_ONLY": "ON"
+      }
+    },
+    {
       "name": "android-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile Android demo DCBs",
@@ -107,6 +117,15 @@
         "ANDROID_ABI": "arm64-v8a",
         "ANDROID_PLATFORM": "android-28",
         "ANDROID_STL": "c++_shared"
+      }
+    },
+    {
+      "name": "android-package",
+      "inherits": "android-arm64",
+      "binaryDir": "${sourceDir}/build-android-package",
+      "installDir": "${sourceDir}/dist/android-arm64-static",
+      "cacheVariables": {
+        "BENNUGD_ANDROID_PACKAGE": "ON"
       }
     },
     {
@@ -280,6 +299,15 @@
       }
     },
     {
+      "name": "tvos-package",
+      "inherits": "tvos-arm64",
+      "binaryDir": "${sourceDir}/build-tvos-package",
+      "installDir": "${sourceDir}/dist/tvos-arm64-static",
+      "cacheVariables": {
+        "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "tvos-simulator-arm64",
       "inherits": "base",
       "displayName": "tvOS Simulator arm64 interpreter (osxcross)",
@@ -288,6 +316,15 @@
       "cacheVariables": {
         "STATIC_MODULES": "ON",
         "INTERPRETER_ONLY": "ON"
+      }
+    },
+    {
+      "name": "tvos-simulator-cross-package",
+      "inherits": "tvos-simulator-arm64",
+      "binaryDir": "${sourceDir}/build-tvos-simulator-cross-package",
+      "installDir": "${sourceDir}/dist/tvos-simulator-arm64-static",
+      "cacheVariables": {
+        "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
       }
     },
     {
@@ -304,6 +341,15 @@
         "CMAKE_OSX_SYSROOT": "appletvsimulator",
         "STATIC_MODULES": "ON",
         "INTERPRETER_ONLY": "ON"
+      }
+    },
+    {
+      "name": "tvos-simulator-package",
+      "inherits": "tvos-simulator",
+      "binaryDir": "${sourceDir}/build-tvos-simulator-package",
+      "installDir": "${sourceDir}/dist/tvos-simulator-arm64-static",
+      "cacheVariables": {
+        "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
       }
     },
     {
@@ -327,6 +373,15 @@
       }
     },
     {
+      "name": "ios-package",
+      "inherits": "ios-arm64",
+      "binaryDir": "${sourceDir}/build-ios-package",
+      "installDir": "${sourceDir}/dist/ios-arm64-static",
+      "cacheVariables": {
+        "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "ios-simulator-arm64",
       "inherits": "base",
       "displayName": "iOS Simulator arm64 interpreter (osxcross)",
@@ -335,6 +390,15 @@
       "cacheVariables": {
         "STATIC_MODULES": "ON",
         "INTERPRETER_ONLY": "ON"
+      }
+    },
+    {
+      "name": "ios-simulator-cross-package",
+      "inherits": "ios-simulator-arm64",
+      "binaryDir": "${sourceDir}/build-ios-simulator-cross-package",
+      "installDir": "${sourceDir}/dist/ios-simulator-arm64-static",
+      "cacheVariables": {
+        "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
       }
     },
     {
@@ -351,6 +415,15 @@
         "CMAKE_OSX_SYSROOT": "iphonesimulator",
         "STATIC_MODULES": "ON",
         "INTERPRETER_ONLY": "ON"
+      }
+    },
+    {
+      "name": "ios-simulator-package",
+      "inherits": "ios-simulator",
+      "binaryDir": "${sourceDir}/build-ios-simulator-package",
+      "installDir": "${sourceDir}/dist/ios-simulator-arm64-static",
+      "cacheVariables": {
+        "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
       }
     },
     {
@@ -434,6 +507,15 @@
       }
     },
     {
+      "name": "ps5-package",
+      "inherits": "ps5-x86_64",
+      "binaryDir": "${sourceDir}/build-ps5-package",
+      "installDir": "${sourceDir}/dist/ps5-x86_64-static",
+      "cacheVariables": {
+        "BENNUGD_PS5_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "xbox360-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile Xbox 360 demo DCBs",
@@ -451,6 +533,15 @@
       "cacheVariables": {
         "STATIC_MODULES": "ON",
         "INTERPRETER_ONLY": "ON"
+      }
+    },
+    {
+      "name": "xbox360-package",
+      "inherits": "xbox360-powerpc",
+      "binaryDir": "${sourceDir}/build-xbox360-package",
+      "installDir": "${sourceDir}/dist/xbox360-powerpc-static",
+      "cacheVariables": {
+        "BENNUGD_XBOX360_PACKAGE": "ON"
       }
     },
     {
@@ -474,6 +565,17 @@
       }
     },
     {
+      "name": "xbox-package",
+      "inherits": "xbox-i386",
+      "binaryDir": "${sourceDir}/build-xbox-package",
+      "installDir": "${sourceDir}/dist/xbox-i386-static",
+      "cacheVariables": {
+        "BENNUGD_XBOX_PACKAGE": "ON",
+        "SDL_THREADS": "ON",
+        "WINDOWS": "ON"
+      }
+    },
+    {
       "name": "pandora-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile Pandora demo DCBs",
@@ -494,6 +596,15 @@
       }
     },
     {
+      "name": "pandora-package",
+      "inherits": "pandora-arm",
+      "binaryDir": "${sourceDir}/build-pandora-package",
+      "installDir": "${sourceDir}/dist/pandora-arm-static",
+      "cacheVariables": {
+        "BENNUGD_PANDORA_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "zeebo-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile Zeebo demo DCBs",
@@ -511,6 +622,15 @@
       "cacheVariables": {
         "STATIC_MODULES": "ON",
         "INTERPRETER_ONLY": "ON"
+      }
+    },
+    {
+      "name": "zeebo-package",
+      "inherits": "zeebo-arm",
+      "binaryDir": "${sourceDir}/build-zeebo-package",
+      "installDir": "${sourceDir}/dist/zeebo-arm-static",
+      "cacheVariables": {
+        "BENNUGD_ZEEBO_PACKAGE": "ON"
       }
     },
     {
@@ -806,6 +926,13 @@
       ]
     },
     {
+      "name": "wasm-package",
+      "configurePreset": "wasm-package",
+      "targets": [
+        "wasm_package"
+      ]
+    },
+    {
       "name": "android-host",
       "configurePreset": "android-host",
       "targets": [
@@ -817,6 +944,13 @@
       "configurePreset": "android-arm64",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "android-package",
+      "configurePreset": "android-package",
+      "targets": [
+        "android_package"
       ]
     },
     {
@@ -939,10 +1073,24 @@
       ]
     },
     {
+      "name": "tvos-package",
+      "configurePreset": "tvos-package",
+      "targets": [
+        "apple_mobile_package"
+      ]
+    },
+    {
       "name": "tvos-simulator-arm64",
       "configurePreset": "tvos-simulator-arm64",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "tvos-simulator-cross-package",
+      "configurePreset": "tvos-simulator-cross-package",
+      "targets": [
+        "apple_mobile_package"
       ]
     },
     {
@@ -951,6 +1099,14 @@
       "configuration": "Debug",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "tvos-simulator-package",
+      "configurePreset": "tvos-simulator-package",
+      "configuration": "Debug",
+      "targets": [
+        "apple_mobile_package"
       ]
     },
     {
@@ -968,10 +1124,24 @@
       ]
     },
     {
+      "name": "ios-package",
+      "configurePreset": "ios-package",
+      "targets": [
+        "apple_mobile_package"
+      ]
+    },
+    {
       "name": "ios-simulator-arm64",
       "configurePreset": "ios-simulator-arm64",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "ios-simulator-cross-package",
+      "configurePreset": "ios-simulator-cross-package",
+      "targets": [
+        "apple_mobile_package"
       ]
     },
     {
@@ -980,6 +1150,14 @@
       "configuration": "Debug",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "ios-simulator-package",
+      "configurePreset": "ios-simulator-package",
+      "configuration": "Debug",
+      "targets": [
+        "apple_mobile_package"
       ]
     },
     {
@@ -1039,6 +1217,13 @@
       ]
     },
     {
+      "name": "ps5-package",
+      "configurePreset": "ps5-package",
+      "targets": [
+        "ps5_package"
+      ]
+    },
+    {
       "name": "xbox360-host",
       "configurePreset": "xbox360-host",
       "targets": [
@@ -1050,6 +1235,13 @@
       "configurePreset": "xbox360-powerpc",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "xbox360-package",
+      "configurePreset": "xbox360-package",
+      "targets": [
+        "xbox360_package"
       ]
     },
     {
@@ -1067,6 +1259,13 @@
       ]
     },
     {
+      "name": "xbox-package",
+      "configurePreset": "xbox-package",
+      "targets": [
+        "xbox_package"
+      ]
+    },
+    {
       "name": "pandora-host",
       "configurePreset": "pandora-host",
       "targets": [
@@ -1081,6 +1280,13 @@
       ]
     },
     {
+      "name": "pandora-package",
+      "configurePreset": "pandora-package",
+      "targets": [
+        "pandora_package"
+      ]
+    },
+    {
       "name": "zeebo-host",
       "configurePreset": "zeebo-host",
       "targets": [
@@ -1092,6 +1298,13 @@
       "configurePreset": "zeebo-arm",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "zeebo-package",
+      "configurePreset": "zeebo-package",
+      "targets": [
+        "zeebo_package"
       ]
     },
     {

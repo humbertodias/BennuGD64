@@ -7,18 +7,26 @@ function (bennugd_compile_demos host_preset demo_dir output)
   if (CMAKE_HOST_WIN32)
     string (APPEND _host_bgdc ".exe")
   endif ()
+  # Xcode exports the simulator SDK and deployment target to its build phases.
+  set (_host_env "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX --unset=CFLAGS --unset=CXXFLAGS
+    --unset=CMAKE_TOOLCHAIN_FILE --unset=SDKROOT --unset=MACOSX_DEPLOYMENT_TARGET
+    --unset=IPHONEOS_DEPLOYMENT_TARGET --unset=TVOS_DEPLOYMENT_TARGET)
+  set (_host_options)
+  if (CMAKE_HOST_APPLE)
+    list (APPEND _host_options -DCMAKE_OSX_SYSROOT=macosx)
+  endif ()
   ExternalProject_Add (bennugd_host_bgdc
     SOURCE_DIR "${CMAKE_SOURCE_DIR}"
     BINARY_DIR "${_host_build}"
     CONFIGURE_COMMAND
-      "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX --unset=CFLAGS --unset=CXXFLAGS
-        --unset=CMAKE_TOOLCHAIN_FILE
+      ${_host_env}
       "${CMAKE_COMMAND}" --preset "${host_preset}"
       -S "<SOURCE_DIR>" -B "<BINARY_DIR>"
       "-DBENNUGD_VERSION=${BENNUGD_PACKAGE_VERSION}"
       "-DBENNUGD_BUNDLE_DEPS=${BENNUGD_BUNDLE_DEPS}"
       "-DFETCHCONTENT_SOURCE_DIR_ZLIB=${zlib_SOURCE_DIR}"
-    BUILD_COMMAND "${CMAKE_COMMAND}" --build "<BINARY_DIR>" --target bgdc
+      ${_host_options}
+    BUILD_COMMAND ${_host_env} "${CMAKE_COMMAND}" --build "<BINARY_DIR>" --target bgdc
     BUILD_BYPRODUCTS "${_host_bgdc}"
     BUILD_ALWAYS TRUE
     INSTALL_COMMAND ""

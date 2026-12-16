@@ -164,6 +164,7 @@ MinGW-w64 on Windows). Presets in `CMakePresets.json`:
 | `ios-simulator` | `build-ios-simulator` | Xcode `bgdi.app` (iOS Simulator, macOS host) |
 | `ps2-host` | `build-ps2-host` | Native `bgdc` for PS2 demo DCBs |
 | `ps2-mips` | `build-ps2-mips` | ps2dev `bgdi.elf` (needs `PS2DEV`) |
+| `ps2-package` | `build-ps2-package` | [PS2 bootable ISO and demos](ports/ps2/README.md) |
 | `ps3-host` | `build-ps3-host` | Native `bgdc` for PS3 demo DCBs |
 | `ps3-ppu` | `build-ps3-ppu` | PSL1GHT `bgdi.elf` (needs `PS3DEV`) |
 | `ps4-host` | `build-ps4-host` | Native `bgdc` for PS4 demo DCBs |

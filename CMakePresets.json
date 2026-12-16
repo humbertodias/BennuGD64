@@ -190,6 +190,16 @@
       }
     },
     {
+      "name": "ps2-package",
+      "inherits": "ps2-mips",
+      "displayName": "PlayStation 2 homebrew disc (bennugd64.iso)",
+      "binaryDir": "${sourceDir}/build-ps2-package",
+      "installDir": "${sourceDir}/dist/ps2-mips-static",
+      "cacheVariables": {
+        "BENNUGD_PS2_PACKAGE": "ON"
+      }
+    },
+    {
       "name": "psp-host",
       "inherits": "static",
       "displayName": "Native bgdc used to compile PSP demo DCBs",
@@ -843,6 +853,13 @@
       "configurePreset": "ps2-mips",
       "targets": [
         "bgdi"
+      ]
+    },
+    {
+      "name": "ps2-package",
+      "configurePreset": "ps2-package",
+      "targets": [
+        "ps2_package"
       ]
     },
     {

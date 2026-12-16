@@ -2,7 +2,7 @@
 #   docker build --platform linux/amd64 -t bennugd64-ps2 \
 #     -f ports/ps2/Dockerfile ports
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
-#     bennugd64-ps2 cmake --preset ps2-mips
+#     bennugd64-ps2 cmake --preset ps2-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 # Compiler, ps2sdk, gsKit, and bin2c come from ps2dev/ps2dev.

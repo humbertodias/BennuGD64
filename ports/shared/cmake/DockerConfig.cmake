@@ -61,8 +61,7 @@ foreach (_arg IN LISTS _build_arg_names)
   set ("_build_arg_${_name}" "$ENV{${_variable}}")
 endforeach ()
 
-# Direct invocation prints the image settings for GitHub Actions.
-if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
+function (docker_image_settings output)
   if (_platform STREQUAL "")
     set (_platform linux/amd64)
   endif ()
@@ -70,6 +69,13 @@ if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
   foreach (_name IN LISTS _build_args)
     string (APPEND _image_args "${_name}=${_build_arg_${_name}}\n")
   endforeach ()
-  set (_settings "context=ports\nfile=ports/${PLATFORM}/Dockerfile\ntag=${_image}\ntarget=${_target}\nplatform=${_platform}\nargs<<BUILD_ARGS\n${_image_args}BUILD_ARGS")
+  set ("${output}"
+    "context=ports\nfile=ports/${PLATFORM}/Dockerfile\ntag=${_image}\ntarget=${_target}\nplatform=${_platform}\nargs<<BUILD_ARGS\n${_image_args}BUILD_ARGS"
+    PARENT_SCOPE)
+endfunction ()
+
+# Direct invocation prints the image settings for GitHub Actions.
+if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
+  docker_image_settings (_settings)
   execute_process (COMMAND "${CMAKE_COMMAND}" -E echo "${_settings}" COMMAND_ERROR_IS_FATAL ANY)
 endif ()

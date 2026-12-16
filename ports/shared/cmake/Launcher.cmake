@@ -1,0 +1,105 @@
+cmake_minimum_required (VERSION 3.19)
+
+include ("${CMAKE_CURRENT_LIST_DIR}/DockerCommand.cmake")
+get_filename_component (_source "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+
+# Read the launcher's arguments after CMake's own options.
+set (_first 0)
+while (_first LESS CMAKE_ARGC AND NOT CMAKE_ARGV${_first} STREQUAL "--")
+  math (EXPR _first "${_first} + 1")
+endwhile ()
+math (EXPR _first "${_first} + 1")
+set (_config_only OFF)
+if (CMAKE_ARGV${_first} STREQUAL "--build-config")
+  set (_config_only ON)
+  math (EXPR _first "${_first} + 1")
+endif ()
+set (PLATFORM "${CMAKE_ARGV${_first}}")
+foreach (_position RANGE 2 4)
+  math (EXPR _index "${_first} + ${_position} - 1")
+  set (ARG${_position} "${CMAKE_ARGV${_index}}")
+endforeach ()
+
+if (PLATFORM STREQUAL "")
+  set (PLATFORM linux)
+endif ()
+if (ARG2 STREQUAL "" AND PLATFORM MATCHES "^([^-]*)-(.*)$")
+  set (PLATFORM "${CMAKE_MATCH_1}")
+  set (ARG2 "${CMAKE_MATCH_2}")
+endif ()
+if (ARG2 STREQUAL "")
+  set (ARG2 static)
+elseif (ARG2 STREQUAL "libretro-config")
+  set (_config_only ON)
+endif ()
+set (_dockerfile "${_source}/ports/${PLATFORM}/Dockerfile")
+if (NOT EXISTS "${_dockerfile}" OR IS_DIRECTORY "${_dockerfile}"
+    OR (_config_only AND ARG2 MATCHES "^(image|image-config|shell)$"))
+  message (FATAL_ERROR
+    "usage: scripts/build.sh [--build-config] <port> [architecture|device|simulator] [static|shared|libretro|image|shell]\n"
+    "See BUILDING.md for available ports and commands.")
+endif ()
+
+set (NATIVE_APPLE_SIM OFF)
+if (NOT ARG2 MATCHES "^(image|image-config|shell)$")
+  include ("${CMAKE_CURRENT_LIST_DIR}/BuildConfig.cmake")
+endif ()
+
+# The wrapper runs intermediate commands before requesting the next step.
+set (_action exec)
+set (_command "")
+if (_config_only)
+  append_args (_command "${CMAKE_COMMAND}" -E echo "${PRESET}\n${BUILD_DIR}\n${INSTALL_DIR}")
+elseif (ARG2 STREQUAL "image-config")
+  include ("${CMAKE_CURRENT_LIST_DIR}/DockerConfig.cmake")
+  docker_image_settings (_image_settings)
+  append_args (_command "${CMAKE_COMMAND}" -E echo "${_image_settings}")
+else ()
+  if (NOT NATIVE_APPLE_SIM)
+    find_program (_docker docker PATHS ENV PATH NO_DEFAULT_PATH)
+    if (NOT _docker)
+      message (FATAL_ERROR "Docker is required (https://docs.docker.com/get-docker/).")
+    endif ()
+  endif ()
+  if (ARG2 STREQUAL "image")
+    set (MODE image)
+  elseif (NOT NATIVE_APPLE_SIM AND STEP STREQUAL "0" AND NOT "$ENV{SKIP_DOCKER_BUILD}" STREQUAL "1")
+    set (MODE image)
+    set (_action run)
+  elseif (ARG2 STREQUAL "shell")
+    set (MODE shell)
+  else ()
+    set (_version "$ENV{BENNUGD_VERSION}")
+    if (_version STREQUAL "")
+      execute_process (
+        COMMAND git describe --tags --exact-match HEAD
+        WORKING_DIRECTORY "${_source}" RESULT_VARIABLE _status ERROR_QUIET
+        OUTPUT_VARIABLE _version OUTPUT_STRIP_TRAILING_WHITESPACE
+      )
+      if (NOT _status STREQUAL "0")
+        execute_process (
+          COMMAND git describe --tags --always --dirty
+          WORKING_DIRECTORY "${_source}" RESULT_VARIABLE _status ERROR_QUIET
+          OUTPUT_VARIABLE _version OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+        if (NOT _status STREQUAL "0")
+          set (_version dev)
+        endif ()
+      endif ()
+    endif ()
+    append_args (_command "BENNUGD_VERSION=${_version}")
+    if (NATIVE_APPLE_SIM)
+      append_args (_command "${CMAKE_COMMAND}" "-DPRESET=${PRESET}" "-DBUILD_DIR=${BUILD_DIR}"
+        "-DSTAGE=${_source}/${INSTALL_DIR}" -DBUILD_CONFIG=Debug -P "${CMAKE_CURRENT_LIST_DIR}/BuildPreset.cmake")
+    else ()
+      set (MODE package)
+    endif ()
+  endif ()
+  if (DEFINED MODE)
+    docker_command (_docker_command)
+    string (APPEND _command "${_docker_command}")
+  endif ()
+endif ()
+
+string (REGEX REPLACE "\n$" "" _command "${_command}")
+execute_process (COMMAND "${CMAKE_COMMAND}" -E echo "${_action}\n${_command}" COMMAND_ERROR_IS_FATAL ANY)

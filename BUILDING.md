@@ -11,7 +11,8 @@
 | `ports/<port>/assets/`, `packaging/`, `src/` | Port-specific assets, packaging projects, and compatibility sources |
 | `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
-| `scripts/build.sh` | Launcher for Docker images, SDKs, and CMake builds |
+| `scripts/build.sh` | Bash entry point for the CMake launcher |
+| `ports/shared/cmake/Launcher.cmake` | Build command dispatch and execution order |
 | `ports/shared/cmake/DockerConfig.cmake` | Docker platforms, build arguments, and Apple SDK paths |
 | `ports/shared/cmake/DockerCommand.cmake` | Docker commands for images, shells, and builds |
 | `ports/shared/cmake/PrefetchSources.cmake` | FetchContent source reuse and prefetch |

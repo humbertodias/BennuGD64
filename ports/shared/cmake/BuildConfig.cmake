@@ -100,8 +100,15 @@ else ()
   set (_preset "${PLATFORM}-package")
 endif ()
 
-preset_paths ("${_preset}" _build _install)
-execute_process (
-  COMMAND "${CMAKE_COMMAND}" -E echo "${_preset}\n${_build}\n${_install}\n${_libretro}\n${_apple_variant}\n${_native_simulator}"
-  COMMAND_ERROR_IS_FATAL ANY
-)
+set (PRESET "${_preset}")
+preset_paths ("${PRESET}" BUILD_DIR INSTALL_DIR)
+set (LIBRETRO "${_libretro}")
+set (APPLE_VARIANT "${_apple_variant}")
+set (NATIVE_APPLE_SIM "${_native_simulator}")
+
+if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
+  execute_process (
+    COMMAND "${CMAKE_COMMAND}" -E echo "${PRESET}\n${BUILD_DIR}\n${INSTALL_DIR}\n${LIBRETRO}\n${APPLE_VARIANT}\n${NATIVE_APPLE_SIM}"
+    COMMAND_ERROR_IS_FATAL ANY
+  )
+endif ()

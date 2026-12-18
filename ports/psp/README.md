@@ -22,4 +22,4 @@ Copy the folder to `ms0:/PSP/GAME/bennugd64/` on a homebrew PSP or open `EBOOT.P
 
 For **Streets of Rage Remake**, copy the **entire** SoRR install folder (not just the DCB): `mod/`, `palettes/`, etc., plus `SorR.dat` or `main.dcb` beside `EBOOT.PBP`. In `mod/system.txt`, set the first line after the comments to `PSP` (not `PC`) so menus and controls match handheld ports. SoRR is a large game (~300 MB DCB); it may run in PPSSPP on a PC but can run out of memory on real PSP hardware.
 
-SDL3 and SDL3_mixer come from the pspdev packages (Allegrex GU/audio). Modules are linked into `bgdi.elf`.
+SDL3 comes from the pspdev package (Allegrex GU/audio). The build compiles SDL3_mixer and libxmp from source and links them into `bgdi.elf` with the BennuGD modules.

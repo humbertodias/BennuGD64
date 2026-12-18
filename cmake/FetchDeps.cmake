@@ -523,11 +523,8 @@ if (PLATFORM_PANDORA OR OPENPANDORA)
   set (SDL_SNDIO OFF CACHE BOOL "" FORCE)
 endif ()
 if (PLATFORM_PSP OR PSP)
-  # pspdev already ships SDL3/SDL3_mixer built for Allegrex.
+  # Keep pspdev's SDL3 and build the mixer below with the same codecs as the other ports.
   find_package (SDL3 REQUIRED CONFIG)
-  if (NOT NO_SOUND)
-    find_package (SDL3_mixer REQUIRED CONFIG)
-  endif ()
 else ()
 FetchContent_Declare (
   sdl3
@@ -864,16 +861,19 @@ elseif (EXISTS "${sdl3_BINARY_DIR}/cmake/SDL3Config.cmake")
   set (SDL3_DIR "${sdl3_BINARY_DIR}/cmake" CACHE PATH "" FORCE)
 endif ()
 list (PREPEND CMAKE_PREFIX_PATH "${sdl3_BINARY_DIR}")
+endif ()
 
 # --- SDL3_mixer ---
 if (NOT NO_SOUND)
   set (SDLMIXER_DEPS_SHARED OFF CACHE BOOL "" FORCE)
-  set (SDLMIXER_VENDORED OFF CACHE BOOL "" FORCE)
+  set (SDLMIXER_VENDORED ON CACHE BOOL "" FORCE)
   set (SDLMIXER_EXAMPLES OFF CACHE BOOL "" FORCE)
   set (SDLMIXER_TESTS OFF CACHE BOOL "" FORCE)
   set (SDLMIXER_STRICT OFF CACHE BOOL "" FORCE)
   set (SDLMIXER_GME OFF CACHE BOOL "" FORCE)
-  set (SDLMIXER_MOD OFF CACHE BOOL "" FORCE)
+  set (SDLMIXER_MOD ON CACHE BOOL "" FORCE)
+  set (SDLMIXER_MOD_XMP ON CACHE BOOL "" FORCE)
+  set (SDLMIXER_MOD_XMP_SHARED OFF CACHE BOOL "" FORCE)
   set (SDLMIXER_MIDI OFF CACHE BOOL "" FORCE)
   set (SDLMIXER_WAVPACK OFF CACHE BOOL "" FORCE)
   set (SDLMIXER_FLAC OFF CACHE BOOL "" FORCE)
@@ -895,6 +895,15 @@ if (NOT NO_SOUND)
   FetchContent_GetProperties (sdl3_mixer)
   if (NOT sdl3_mixer_POPULATED)
     FetchContent_Populate (sdl3_mixer)
+    # Use the libxmp revision pinned by SDL3_mixer release-3.2.4.
+    # Populate the submodule path for both Git checkouts and source archives.
+    FetchContent_Declare (
+      libxmp
+      URL "https://codeload.github.com/libsdl-org/libxmp/tar.gz/75e85f8a5be65f9f95fb946086bee17da158166f"
+      URL_HASH SHA256=56d0191149fd289594ff2d735bb4ec5da2a693a38ef36d5cffb2ee9870efee44
+      SOURCE_DIR "${sdl3_mixer_SOURCE_DIR}/external/libxmp"
+    )
+    FetchContent_Populate (libxmp)
     if (PLATFORM_PS4 OR PS4 OR PLATFORM_PS5 OR PS5)
       # try_compile is STATIC_LIBRARY, so the version-script link probe fails.
       # prospero-lld / OpenOrbis ld.lld support --version-script.
@@ -930,9 +939,23 @@ if (NOT NO_SOUND)
           "/* KallistiOS already typedefs int8/uint8/... in arch/types.h */\n"
           _stb_txt "${_stb_txt}")
         file (WRITE "${_stb}" "${_stb_txt}")
+      elseif (NOT _kos_has_int8)
+        # libxmp can use its built-in aliases with current KallistiOS.
+        set (_xmp_common "${libxmp_SOURCE_DIR}/src/common.h")
+        file (READ "${_xmp_common}" _xmp_original)
+        string (REPLACE
+          "#elif defined _arch_dreamcast /* KallistiOS */\n#  include <arch/types.h>\n" ""
+          _xmp_patched "${_xmp_original}")
+        if (NOT _xmp_patched STREQUAL _xmp_original)
+          file (WRITE "${_xmp_common}" "${_xmp_patched}")
+        endif ()
       endif ()
     endif ()
     add_subdirectory (${sdl3_mixer_SOURCE_DIR} ${sdl3_mixer_BINARY_DIR} EXCLUDE_FROM_ALL)
+  endif ()
+  if (PLATFORM_XBOX OR XBOX)
+    # nxdk's libc headers use the C99 restrict keyword.
+    set_property (TARGET xmp_static PROPERTY C_STANDARD 99)
   endif ()
   if (PLATFORM_PS4 OR PS4)
     bennugd_ps4_strip_pthread (SDL3_mixer-static SDL3_mixer-shared)
@@ -953,7 +976,6 @@ if (NOT NO_SOUND)
     endif ()
   endif ()
 endif ()
-endif ()
 
 # SDL's find_package(ZLIB) can clear ZLIB_INCLUDE_DIRS. Engine sources include
 # zlib.h via files_st.h without linking ZLIB::ZLIB on every target.
@@ -968,3 +990,8 @@ endif ()
 
 set (BUILD_SHARED_LIBS "${_bennugd_saved_shared}")
 set (CMAKE_SKIP_INSTALL_RULES "${_bennugd_saved_skip_install}")
+
+if (TARGET xmp_static)
+  install (FILES "${sdl3_mixer_SOURCE_DIR}/external/libxmp/docs/COPYING"
+    DESTINATION . RENAME LICENSE.libxmp.txt)
+endif ()

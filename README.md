@@ -9,22 +9,81 @@ A fork of [BennuGD](https://www.bennugd.org/) for modern 64-bit architectures.
 
 ## Install
 
-`bgdc` (compiler) and `bgdi` (interpreter). `bennugd64` is the static build. `bennugd64-shared` loads modules from `modules/` (`.so` / `.dylib` / `.dll`) and also ships `libbgdrtm`. Install one of them: both put the same binaries on `PATH`.
+Choose one method to install `bgdc` (compiler) and `bgdi` (interpreter).
+The default build is static. The Bash and PowerShell scripts replace the entire
+`BENNUGD_HOME` directory (default `$HOME/bennugd`). Keep your projects elsewhere.
 
-macOS and Linux x86_64:
+<details>
+<summary>Linux, macOS or Git Bash</summary>
 
-```shell
-brew install humbertodias/tap/bennugd64
-brew install humbertodias/tap/bennugd64-shared
+```sh
+curl -fsSL https://raw.githubusercontent.com/humbertodias/BennuGD64/main/scripts/install.sh | bash
 ```
 
-Windows:
+For shared modules, replace `| bash` with `| BENNUGD_LINKAGE=shared bash`.
 
-```shell
+</details>
+
+<details>
+<summary>Windows PowerShell</summary>
+
+```powershell
+irm https://raw.githubusercontent.com/humbertodias/BennuGD64/main/scripts/install.ps1 | iex
+```
+
+For shared modules, run `$env:BENNUGD_LINKAGE = "shared"` first.
+
+</details>
+
+<details>
+<summary>Homebrew (macOS or Linux x86_64)</summary>
+
+```sh
+brew install humbertodias/tap/bennugd64
+```
+
+</details>
+
+<details>
+<summary>Scoop (Windows)</summary>
+
+```powershell
 scoop bucket add humbertodias https://github.com/humbertodias/homebrew-tap
 scoop install humbertodias/bennugd64
-scoop install humbertodias/bennugd64-shared
 ```
+
+</details>
+
+For shared modules with Homebrew or Scoop, use `bennugd64-shared`.
+After installation, open a new terminal and run `bgdc -help` and `bgdi -help`.
+
+## Build
+
+<details>
+<summary>Native build with CMake</summary>
+
+Use CMake presets with a local toolchain. The [build guide](BUILDING.md) covers
+dependencies and Docker toolchains.
+
+```shell
+cmake --preset static
+cmake --build --preset static
+cmake --install build-static --prefix dist/bennugd64
+```
+
+</details>
+
+<details>
+<summary>Docker ports</summary>
+
+```shell
+bash scripts/build.sh switch
+bash scripts/build.sh wasm
+bash scripts/build.sh macos arm64
+bash scripts/build.sh windows shared
+```
+
+</details>
 
 <details>
 <summary>Libretro core</summary>
@@ -49,29 +108,6 @@ retroarch -L dist/linux-libretro/bennugd_libretro.so /path/to/game/main.dcb
 
 # Windows
 retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\game\main.dcb
-```
-
-</details>
-
-## Build
-
-Use CMake presets with a local toolchain. The [build guide](BUILDING.md) covers
-dependencies and Docker toolchains.
-
-```shell
-cmake --preset static
-cmake --build --preset static
-cmake --install build-static --prefix dist/bennugd64
-```
-
-<details>
-<summary>Docker ports</summary>
-
-```shell
-bash scripts/build.sh switch
-bash scripts/build.sh wasm
-bash scripts/build.sh macos arm64
-bash scripts/build.sh windows shared
 ```
 
 </details>

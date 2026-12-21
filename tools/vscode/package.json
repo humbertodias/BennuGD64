@@ -1,0 +1,51 @@
+{
+  "name": "bennugd64",
+  "displayName": "BennuGD64",
+  "description": "Edit BennuGD programs and debug games with bgdi-dap.",
+  "publisher": "humbertodias",
+  "version": "0.1.0",
+  "repository": "https://github.com/humbertodias/BennuGD64",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages", "Debuggers"],
+  "main": "./extension.js",
+  "activationEvents": ["onDebugResolve:bennugd", "onDebugInitialConfigurations", "onLanguage:bennugd"],
+  "capabilities": { "untrustedWorkspaces": { "supported": false } },
+  "contributes": {
+    "languages": [{
+      "id": "bennugd", "aliases": ["BennuGD", "bennugd"],
+      "extensions": [".prg"], "configuration": "./language.json"
+    }],
+    "grammars": [{
+      "language": "bennugd", "scopeName": "source.bennugd", "path": "./grammar.json"
+    }],
+    "breakpoints": [{ "language": "bennugd" }],
+    "configuration": {
+      "title": "BennuGD64",
+      "properties": {
+        "bennugd.adapterPath": {
+          "type": "string", "default": "", "scope": "machine",
+          "description": "Absolute path to bgdi-dap. Leave empty for automatic discovery."
+        }
+      }
+    },
+    "debuggers": [{
+      "type": "bennugd", "label": "BennuGD64", "languages": ["bennugd"],
+      "configurationAttributes": {
+        "launch": {
+          "required": ["program"],
+          "properties": {
+            "program": { "type": "string", "description": "Main PRG or debug DCB.", "default": "${file}" },
+            "cwd": { "type": "string", "description": "Game working directory." },
+            "stopOnEntry": { "type": "boolean", "default": false },
+            "args": { "type": "array", "items": { "type": "string" } },
+            "compiler": { "type": "string", "description": "Path to bgdc." },
+            "interpreter": { "type": "string", "description": "Path to bgdi." }
+          }
+        }
+      },
+      "initialConfigurations": [{
+        "type": "bennugd", "request": "launch", "name": "Debug current PRG", "program": "${file}"
+      }]
+    }]
+  }
+}

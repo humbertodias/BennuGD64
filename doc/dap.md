@@ -22,6 +22,12 @@ Use `-DBENNUGD_BUILD_DAP=OFF` to omit it. The C++17 target uses SDL3 and
 nlohmann/json 3.11 or newer. CMake downloads a pinned release if needed.
 The integration test uses Python 3.9 or newer and real child processes.
 
+## VS Code
+
+Install the [BennuGD64 extension](../tools/vscode/README.md), open a saved
+PRG in a trusted workspace and press F5. Use the native Run and Debug view
+for breakpoints, watches, variables and process stacks.
+
 ## Example client
 
 For [nvim-dap](https://github.com/mfussenegger/nvim-dap/blob/master/doc/dap.txt),

@@ -51,11 +51,25 @@ For a fixed entry point while editing other files, add this to
 
 The adapter pauses a running game on attach. Set line breakpoints and
 continue. Changes to external breakpoints during execution request a pause.
-Use the native thread, stack and variable views and watch variable names,
-fields or indexed elements. Step the active process. Advanced expressions,
-edits, conditional breakpoints, reverse execution and visual debugging
-remain in div-ide. Disconnect from either client to leave the game in
+Step the active process. Use div-ide for snapshot management, profiling
+and visual debugging. Disconnect from either client to leave the game in
 div-ide. To reconnect, start a fresh attach session.
+
+With version 0.3.0 and a matching web editor, use the native debugger panels:
+
+- **Variables** supports editing numeric values, strings, fields and array
+  elements, except read-only VM locals. **Break on Value Change** sets a
+  session-specific data breakpoint. Changes are checked between statements.
+- **Watch** and the Debug Console evaluate expressions in the selected
+  frame. Try `global.items[score % 4] * (score + 2)` or `lives > 0 && score >= 10`.
+  Function calls and assignments are unavailable.
+- **Edit Breakpoint** accepts conditions and hit counts such as `5`,
+  `==5`, `>=5` and `%5`. A logpoint such as `score={score}, hit={$hit}`
+  prints without suspending execution.
+- **Step Back** returns to the preceding VM statement. Edits at that
+  statement can be undone with it. **Reverse Continue** searches up to
+  64 statements per request for matching external breakpoints, subject to
+  available undo history and verified replay. It does not repeat log output.
 
 For a different source root use this configuration in `.vscode/launch.json`.
 
@@ -89,7 +103,7 @@ From this directory, with Node.js and the VS Code CLI installed, run
 ```sh
 npm ci --ignore-scripts
 npx @vscode/vsce package
-code --install-extension bennugd64-0.2.0.vsix
+code --install-extension bennugd64-0.3.0.vsix
 ```
 
 To run the extension host test, put the three tools on PATH and use a

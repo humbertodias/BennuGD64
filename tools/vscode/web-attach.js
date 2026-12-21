@@ -102,7 +102,12 @@ function attach(r) {
 function request(r) {
     if (ended || r.type !== 'request') return;
     if (r.command === 'initialize')
-        return reply(r,{supportsConfigurationDoneRequest:true,supportsEvaluateForHovers:true});
+        return reply(r, {
+            supportsConfigurationDoneRequest:true, supportsEvaluateForHovers:true,
+            supportsSetVariable:true, supportsConditionalBreakpoints:true,
+            supportsHitConditionalBreakpoints:true, supportsLogPoints:true,
+            supportsDataBreakpoints:true, supportsStepBack:true, supportsExceptionInfoRequest:true
+        });
     if (r.command === 'attach') return attach(r);
     if (r.command === 'disconnect' || r.command === 'terminate') {
         reply(r);

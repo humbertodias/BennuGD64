@@ -3,7 +3,7 @@
   "displayName": "BennuGD64",
   "description": "Edit BennuGD programs and debug games with bgdi-dap.",
   "publisher": "humbertodias",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "dependencies": { "ws": "8.23.4" },
   "repository": "https://github.com/humbertodias/BennuGD64",
   "engines": { "vscode": "^1.85.0" },

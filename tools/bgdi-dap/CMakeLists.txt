@@ -14,7 +14,7 @@ set_target_properties (bgdi-dap PROPERTIES
   CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 find_package (Threads REQUIRED)
-target_link_libraries (bgdi-dap PRIVATE Threads::Threads nlohmann_json::nlohmann_json ${BENNUGD_SDL3_TARGET})
+target_link_libraries (bgdi-dap Threads::Threads nlohmann_json::nlohmann_json ${BENNUGD_SDL3_TARGET})
 if (MINGW)
   target_link_options (bgdi-dap PRIVATE -static-libgcc -static-libstdc++)
 endif ()

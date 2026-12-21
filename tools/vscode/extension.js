@@ -42,6 +42,10 @@ function activate(context) {
         },
         resolveDebugConfigurationWithSubstitutedVariables(folder, config) {
             const root = folder?.uri.fsPath;
+            if (config.request === 'attach') {
+                config.webRoot = path.resolve(root || process.cwd(), config.webRoot || '.');
+                return config;
+            }
             if (root && config.cwd) config.cwd = path.resolve(root, config.cwd);
             if (config.program && !path.isAbsolute(config.program) && (config.cwd || root))
                 config.program = path.resolve(config.cwd || root, config.program);
@@ -49,9 +53,32 @@ function activate(context) {
         }
     };
     context.subscriptions.push(
+        vscode.commands.registerCommand('bennugd.attachBrowser', async () => {
+            const folders = vscode.workspace.workspaceFolders || [];
+            const folder = folders.length > 1 ? await vscode.window.showWorkspaceFolderPick() : folders[0];
+            if (!folder) {
+                if (!folders.length) vscode.window.showErrorMessage('Open the local game folder first.');
+                return;
+            }
+            return vscode.debug.startDebugging(folder, {
+                name: 'Attach to div-ide', type: 'bennugd', request: 'attach',
+                webRoot: folder.uri.fsPath
+            });
+        }),
+        vscode.debug.onDidReceiveDebugSessionCustomEvent(async e => {
+            if (e.session.type !== 'bennugd' || e.event !== 'bennu/pair') return;
+            const action = await vscode.window.showInformationMessage(
+                'In div-ide, start debugging with F5 and select Debug → External debugger. Pair within two minutes.',
+                'Copy pairing code');
+            if (action) await vscode.env.clipboard.writeText(e.body.code);
+        }),
         vscode.debug.registerDebugConfigurationProvider('bennugd', provider),
         vscode.debug.registerDebugAdapterDescriptorFactory('bennugd', {
             createDebugAdapterDescriptor(session) {
+                if (session.configuration.request === 'attach')
+                    return new vscode.DebugAdapterExecutable(process.execPath,
+                        [context.asAbsolutePath('web-attach.js'), '--vscode'],
+                        {env: {ELECTRON_RUN_AS_NODE: '1'}});
                 return new vscode.DebugAdapterExecutable(findAdapter(session.workspaceFolder));
             }
         })

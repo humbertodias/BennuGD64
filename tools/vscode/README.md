@@ -35,13 +35,61 @@ For a fixed entry point while editing other files, add this to
 }
 ```
 
+## Attach to a browser game
+
+1. Open the same game folder in VS Code and the web version of div-ide.
+   For a standalone PRG open its parent folder in VS Code. Use matching
+   source versions. The bridge does not upload or download source files.
+2. In div-ide press **F5**. The game can be paused or running. F9 starts
+   a game without debugger hooks and cannot be attached.
+3. In the VS Code command palette run **BennuGD64: Attach to div-ide in Browser**.
+   Click **Copy pairing code** in the notification.
+4. In div-ide choose **Debug → External debugger…** or **Alt+Shift+D**.
+   Paste the code and allow the browser to access localhost if prompted.
+   Only pair with an IDE you trust. The code grants access to the game's
+   state and execution controls. It expires after two minutes or one use.
+
+The adapter pauses a running game on attach. Set line breakpoints and
+continue. Changes to external breakpoints during execution request a pause.
+Use the native thread, stack and variable views and watch variable names,
+fields or indexed elements. Step the active process. Advanced expressions,
+edits, conditional breakpoints, reverse execution and visual debugging
+remain in div-ide. Disconnect from either client to leave the game in
+div-ide. To reconnect, start a fresh attach session.
+
+For a different source root use this configuration in `.vscode/launch.json`.
+
+```json
+{
+  "type": "bennugd",
+  "request": "attach",
+  "name": "Browser game",
+  "webRoot": "${workspaceFolder}/game"
+}
+```
+
+The extension includes the bridge. It requires no native BennuGD tools
+for attach. The browser and extension host must run on the same machine.
+Use an HTTPS page or a local development server on localhost or 127.0.0.1.
+The bridge listens on a temporary IPv4 loopback port for one connection.
+
+## Other DAP clients
+
+Run `npm ci --ignore-scripts` in this directory and configure a stdio
+adapter with `node /absolute/path/to/web-attach.js`. Send an `attach`
+request with `webRoot` as the absolute local game directory. The bridge
+prints the one-time pairing code to stderr. Keep stderr separate from DAP
+stdout. Pair in div-ide as above, then send breakpoints and
+`configurationDone` after the `initialized` event.
+
 ## Package and test
 
 From this directory, with Node.js and the VS Code CLI installed, run
 
 ```sh
-npx @vscode/vsce package --no-dependencies
-code --install-extension bennugd64-0.1.0.vsix
+npm ci --ignore-scripts
+npx @vscode/vsce package
+code --install-extension bennugd64-0.2.0.vsix
 ```
 
 To run the extension host test, put the three tools on PATH and use a

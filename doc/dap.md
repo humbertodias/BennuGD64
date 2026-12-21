@@ -125,8 +125,9 @@ switches, native calls, frame boundaries and string writes can invalidate
 history. With no earlier checkpoint the request fails and execution stays
 paused. Refresh frames and scopes after each successful rewind.
 
-The adapter supports local launch. Attach and visual debugging are outside
-the current DAP interface.
+The native adapter supports local launch. To attach a stdio DAP client
+to an existing browser VM use the [loopback bridge](../tools/vscode/README.md#attach-to-a-browser-game).
+The browser retains ownership of the interpreter and Game Preview.
 
 ## div-ide desktop profile
 

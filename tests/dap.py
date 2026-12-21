@@ -68,7 +68,9 @@ class Client:
 
     def launch(self, source, entry=False):
         capabilities = self.request("initialize", adapterID="bennugd", clientName="Edição")
-        assert capabilities["supportsConfigurationDoneRequest"]
+        for feature in ["ConfigurationDoneRequest","ConditionalBreakpoints","HitConditionalBreakpoints","LogPoints",
+                        "DataBreakpoints","SetVariable","StepBack","ExceptionInfoRequest","EvaluateForHovers"]:
+            assert capabilities["supports"+feature]
         self.request("launch", program=source.name, cwd=str(source.parent), stopOnEntry=entry)
         self.event("initialized")
 
@@ -128,6 +130,7 @@ end
         stack = c.stack(pid)
         assert len(stack) >= 3 and stack[0]["line"] == 3, stack
         assert Path(stack[0]["source"]["path"]).samefile(inc)
+        assert c.request("evaluate", expression="score * 2", frameId=stack[1]["id"])["result"] == "42"
         assert c.scope(stack[0], "private")[1]["POINTS"] == "21"
         ref, values = c.scope(stack[1], "private")
         assert values["SCORE"] == "21"
@@ -212,6 +215,145 @@ end
         assert c.event("exited")["exitCode"] == 0
         c.event("terminated")
     (root / "test.dcb").unlink()
+
+    main.write_text("""program advanced;
+import "mod_say";
+global
+    int n;
+    int scores[2];
+    string label;
+begin
+    n = 1;
+    scores[1] = 7;
+    label = "ready";
+    while (n < 5)
+        n++;
+    end
+    say(n);
+end
+""")
+    def evaluate(c, expr, frame=None):
+        args = {} if frame is None else {"frameId": frame["id"]}
+        return c.request("evaluate", expression=expr, context="watch", **args)["result"]
+
+    with Client() as c:
+        c.launch(main)
+        results = c.request("setBreakpoints", source={"path": str(main)}, breakpoints=[
+            {"line": 12, "logMessage": "tick {n} {{ok}}"},
+            {"line": 12, "condition": 'N >= 2 && label == "ready"', "hitCondition": "3"},
+            {"line": 12, "condition": "n +"},
+            {"line": 12, "logMessage": "bad {n"},
+        ])["breakpoints"]
+        assert [r["verified"] for r in results] == [True, True, False, False], results
+        c.request("configurationDone")
+        hit = c.event("stopped")
+        assert hit["hitBreakpointIds"] == [results[1]["id"]], hit
+        pid = hit["threadId"]
+        frame = c.stack(pid)[0]
+        assert frame["line"] == 12
+        assert c.output.count("tick ") == 3 and "tick 3 {ok}" in c.output, c.output
+        assert evaluate(c, "global.scores[n-2] + 3 * (n+1)", frame) == "19"
+        assert evaluate(c, "n != 0 || 1 / 0") == "true"
+        assert evaluate(c, 'label + "!"') == '"ready!"'
+        for bad in ["n = 3", "n / 0", "absent", "n()", "scores[-1]"]:
+            c.request("evaluate", ok=False, expression=bad)
+        ref, values = c.scope(frame, "global")
+        assert values["N"] == "3"
+        c.request("setVariable", ok=False, variablesReference=ref, name="N", value="99999999999")
+        assert evaluate(c, "n") == "3"
+        assert c.request("setVariable", variablesReference=ref, name="n", value="8")["value"] == "8"
+        assert c.scope(frame, "global")[1]["N"] == "8"
+        c.request("setVariable", variablesReference=ref, name="LABEL", value='"changed"')
+        assert evaluate(c, "label") == '"changed"'
+        c.resume("continue", pid)
+        assert c.event("exited")["exitCode"] == 0
+        c.event("terminated")
+        assert "9" in c.output.splitlines()
+
+    with Client() as c:
+        c.launch(main, True)
+        c.request("configurationDone")
+        pid = c.event("stopped")["threadId"]
+        ref, _ = c.scope(c.stack(pid)[0], "global")
+        info = c.request("dataBreakpointInfo", variablesReference=ref, name="n")
+        assert info["dataId"] and info["accessTypes"] == ["write"]
+        assert c.request("dataBreakpointInfo", variablesReference=ref, name="missing")["dataId"] is None
+        point = {"dataId":info["dataId"], "accessType":"write", "condition":"n >= 2"}
+        points = c.request("setDataBreakpoints", breakpoints=[point, {"dataId":"invalid"}])["breakpoints"]
+        assert points[0]["verified"] and not points[1]["verified"]
+        # The first write fails the condition but still completes stepIn.
+        for _ in range(3):
+            c.resume("stepIn", pid)
+            assert c.event("stopped")["reason"] == "step"
+            if evaluate(c, "n") == "1":
+                break
+        assert evaluate(c, "n") == "1"
+        c.resume("continue", pid)
+        hit = c.event("stopped")
+        assert hit["reason"] == "data breakpoint" and hit["hitBreakpointIds"] == [points[0]["id"]], hit
+        assert evaluate(c, "n") == "2"
+        c.request("setDataBreakpoints", breakpoints=[])
+        c.resume("continue", pid)
+        c.event("exited")
+        c.event("terminated")
+
+    main.write_text("""program reverse_demo;
+import "mod_say";
+global int value;
+begin
+    value = 1;
+    value += 2;
+    value *= 4;
+    value += 5;
+    say(value);
+end
+""")
+    with Client() as c:
+        c.launch(main, True)
+        c.request("configurationDone")
+        pid = c.event("stopped")["threadId"]
+        c.request("stepBack", ok=False, threadId=pid)
+        c.points(main, 9)
+        c.resume("continue", pid)
+        c.event("stopped")
+        assert evaluate(c, "value") == "17"
+        old = c.stack(pid)[0]
+        c.resume("stepBack", pid)
+        assert c.event("stopped")["reason"] == "step"
+        assert evaluate(c, "value") == "12" and c.stack(pid)[0]["line"] == 8
+        c.request("scopes", ok=False, frameId=old["id"])
+        previous = c.points(main, 6)[0]
+        c.resume("reverseContinue", pid)
+        assert c.event("stopped")["hitBreakpointIds"] == [previous["id"]]
+        assert evaluate(c, "value") == "1"
+        c.resume("continue", pid)
+        c.event("exited")
+        c.event("terminated")
+        assert "17" in c.output.splitlines()
+
+    main.write_text("""program fault;
+global int divisor;
+begin
+    divisor = 0;
+    divisor = 42 / divisor;
+end
+""")
+    for enabled in [True, False]:
+        with Client() as c:
+            c.launch(main)
+            c.request("setExceptionBreakpoints", filters=["runtime"] if enabled else [])
+            c.request("configurationDone")
+            if enabled:
+                hit = c.event("stopped")
+                assert hit["reason"] == "exception"
+                pid = hit["threadId"]
+                info = c.request("exceptionInfo", threadId=pid)
+                assert "Division by zero" in info["description"] and ":5" in info["details"]["stackTrace"]
+                assert evaluate(c, "divisor") == "0"
+                c.request("stepBack", threadId=pid, ok=False)
+                c.resume("continue", pid)
+            assert c.event("exited")["exitCode"] == 1
+            c.event("terminated")
 
     main.write_text("program invalid; begin ? end")
     with Client() as c:

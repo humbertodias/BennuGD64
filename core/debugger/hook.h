@@ -99,8 +99,12 @@ static int *editor_stop(INSTANCE *r, int *ip, const char *fault) {
       visual_statement();
     if (visual_stop())
       step = 1;
-    if (editor_changes())
+    if (editor_changes()) {
+      /* A filtered data breakpoint must not swallow a completed step. */
+      if (step)
+        puts("@dbg\tSTEP");
       step = 1;
+    }
     if (!step) {
       char key[2048];
       if (snprintf(key, sizeof key, "\t%u:%s\t", line, path) >=

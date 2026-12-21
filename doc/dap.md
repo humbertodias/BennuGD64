@@ -75,7 +75,49 @@ BennuGD process appears as a logical thread. Inspect any stopped process
 with `threads`, `stackTrace`, `scopes` and `variables`. Step the active
 process. Frame and variable references expire on resume.
 
-This version supports local launch and unconditional source breakpoints.
-Variables are read-only. Array elements and struct fields appear as named
-entries. Attach, conditional breakpoints, expression evaluation, reverse
-execution and the visual debugger are outside this first DAP implementation.
+## Breakpoints and logpoints
+
+Source breakpoints accept a `condition` such as `score >= 10 && lives > 0`.
+Use `hitCondition` with `5` or `==5` for the fifth visit, `>=5` from the
+fifth visit onward, or `%5` for every fifth visit. A `logMessage` such as
+`Score {score}, next {score + 1}` prints to the debug console without
+suspending execution. Use `{{` and `}}` for literal braces. A separate
+breakpoint on the same line can still stop the program.
+
+While stopped, pass a scope's `variablesReference` and variable name to
+`dataBreakpointInfo`. Send the returned session-specific `dataId` in
+`setDataBreakpoints` with access type `write`. Replace the entire list
+while configuring or stopped. Send an empty list to clear it. The VM
+tracks up to 32 values at statement boundaries. Writes that leave the
+same value or revert before the next check are invisible.
+
+## Watches and edits
+
+Use `evaluate` with an optional `frameId` for watches and hovers.
+Expressions are case-insensitive and read-only. They support scope
+prefixes, fields, array indices, arithmetic, comparisons and short-circuit
+logic. Try `global.scores[n + 1] >= 10`. Function calls are unavailable.
+
+Array elements and struct fields appear as named entries. Use
+`setVariable` with a scope reference, entry name and decimal number or
+string. JSON quotes can delimit strings. The VM validates the type and
+range. VM local fields are read-only.
+
+## Runtime errors and reverse execution
+
+The default `runtime` filter stops on fatal VM errors. Use `exceptionInfo`
+and `stackTrace` before continuing to exit. Edits and rewind are disabled
+at a fault. To skip the stop, send `setExceptionBreakpoints` with an empty
+`filters` list. The program still exits with an error.
+
+Use `stepBack` on the active thread to undo one statement.
+`reverseContinue` searches backward for a matching source or data
+breakpoint, stopping at the oldest available checkpoint if none matches.
+Reverse traversal does not increment hit counters or replay log output.
+The VM retains up to 64 checkpoints in the current process. Process
+switches, native calls, frame boundaries and string writes can invalidate
+history. With no earlier checkpoint the request fails and execution stays
+paused. Refresh frames and scopes after each successful rewind.
+
+The adapter supports local launch. Attach and visual debugging are outside
+the current DAP interface.

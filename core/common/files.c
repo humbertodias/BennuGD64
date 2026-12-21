@@ -53,6 +53,7 @@
 #endif
 
 #include "files.h"
+#include "debugger/mode.h"
 #include "files_native.h"
 
 #ifdef TARGET_LIBRETRO
@@ -755,6 +756,14 @@ file * file_open( const char * filename, char * mode )
 
     filename = f->name;
 
+#if defined(BGD_IDE_DEBUGGER) && defined(__BGDRTM__)
+    const char *asset = bgdi_debugging && mode[0]=='r' && !strchr(mode,'+') ? editor_resource(filename) : NULL;
+    if (asset) {
+        if (!open_raw(f, asset, mode)) { free(f); return NULL; }
+        opened_files++;
+        return f;
+    }
+#endif
     if ( open_raw( f, filename, mode ) )
     {
         opened_files++;

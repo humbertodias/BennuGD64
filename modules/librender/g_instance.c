@@ -412,3 +412,7 @@ void __bgdexport( librender, instance_destroy_hook )( INSTANCE * r )
 {
     if ( LOCDWORD( librender, r, OBJECTID ) ) gr_destroy_object( LOCDWORD( librender, r, OBJECTID ) );
 }
+
+#ifdef BGD_IDE_DEBUGGER
+#include "debugger/sprites.h"
+#endif

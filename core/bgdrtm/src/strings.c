@@ -1035,3 +1035,7 @@ int string_pad( int code, int total, int align )
 
     return id ;
 }
+
+#ifdef BGD_IDE_DEBUGGER
+#include "debugger/pool.h"
+#endif

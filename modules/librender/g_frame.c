@@ -1,3 +1,4 @@
+#include "debugger/mode.h"
 /*
  *  Copyright © 2006-2013 SplinterGU (Fenix/Bennugd)
  *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -368,6 +369,7 @@ void gr_draw_frame()
     if ( !SDL_WasInit( SDL_INIT_VIDEO ) )
         return;
 #endif
+    BGD_TRACE(jump = editor_frame_skip(jump));
     if ( jump ) return ;
 
     /* Actualiza paleta */

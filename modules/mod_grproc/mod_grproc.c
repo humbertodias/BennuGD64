@@ -1,3 +1,4 @@
+#include "debugger/mode.h"
 /*
  *  Copyright © 2006-2013 SplinterGU (Fenix/Bennugd)
  *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -137,7 +138,9 @@ static int grproc_advance( INSTANCE * my, intptr_t * params )
 {
     int angle = LOCINT32( mod_grproc, my, ANGLE ) ;
     LOCINT32( mod_grproc, my, COORDX ) += fixtoi( fixmul( fcos( angle ), itofix( params[0] ) ) ) ;
+    BGD_TRACE(editor_native_move());
     LOCINT32( mod_grproc, my, COORDY ) -= fixtoi( fixmul( fsin( angle ), itofix( params[0] ) ) ) ;
+    BGD_TRACE(editor_native_move());
     return 1 ;
 }
 
@@ -147,7 +150,9 @@ static int grproc_xadvance( INSTANCE * my, intptr_t * params )
 {
     int angle = params[0] ;
     LOCINT32( mod_grproc, my, COORDX ) += fixtoi( fixmul( fcos( angle ), itofix( params[1] ) ) ) ;
+    BGD_TRACE(editor_native_move());
     LOCINT32( mod_grproc, my, COORDY ) -= fixtoi( fixmul( fsin( angle ), itofix( params[1] ) ) ) ;
+    BGD_TRACE(editor_native_move());
     return 1 ;
 }
 
@@ -397,7 +402,9 @@ static int grproc_get_real_point( INSTANCE * my, intptr_t * params )
     }
 
     *( int * )params[1] = rx ;
+    BGD_TRACE(editor_native_move());
     *( int * )params[2] = ry ;
+    BGD_TRACE(editor_native_move());
 
     return 1 ;
 }

@@ -1,3 +1,4 @@
+#include "debugger/mode.h"
 /*
  *  Copyright © 2006-2013 SplinterGU (Fenix/Bennugd)
  *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -391,16 +392,16 @@ void _get_rgba( PIXEL_FORMAT * format, int color, int *r, int *g, int *b, int *a
         else                    rgb = format->palette->rgb ;
 
         color &= 0xFF ;
-        ( *r ) = rgb[ color ].r ;
-        ( *g ) = rgb[ color ].g ;
-        ( *b ) = rgb[ color ].b ;
+        ( *r ) = rgb[ color ].r ; BGD_TRACE(editor_color_output());
+        ( *g ) = rgb[ color ].g ; BGD_TRACE(editor_color_output());
+        ( *b ) = rgb[ color ].b ; BGD_TRACE(editor_color_output());
 
         return ;
     }
 
-    ( *r ) = (( color & format->Rmask ) >> format->Rshift ) << format->Rloss ;
-    ( *g ) = (( color & format->Gmask ) >> format->Gshift ) << format->Gloss ;
-    ( *b ) = (( color & format->Bmask ) >> format->Bshift ) << format->Bloss ;
+    ( *r ) = (( color & format->Rmask ) >> format->Rshift ) << format->Rloss ; BGD_TRACE(editor_color_output());
+    ( *g ) = (( color & format->Gmask ) >> format->Gshift ) << format->Gloss ; BGD_TRACE(editor_color_output());
+    ( *b ) = (( color & format->Bmask ) >> format->Bshift ) << format->Bloss ; BGD_TRACE(editor_color_output());
 
     if ( a && format->depth == 32 ) ( *a ) = (( color & format->Amask ) >> format->Ashift ) << format->Aloss ;
 }

@@ -95,6 +95,13 @@
 #include "main_xbox.h"
 #include <hal/debug.h>
 #endif
+#include "debugger/mode.h"
+#ifdef BGD_IDE_DEBUGGER
+int bgdi_debugging;
+#endif
+#ifdef BGD_EMBEDDED_PLAYER
+int bgdi_embedded;
+#endif
 #ifdef TARGET_PANDORA
 #include "main_pandora.h"
 #endif
@@ -422,6 +429,7 @@ int main( int argc, char *argv[] )
     }
 
     /* get pathname of executable */
+    free(arg0);
     if ( !appexefullpath ) appexefullpath = strdup( "" );
     ptr = ( appexename && appexefullpath ) ? strstr( appexefullpath, appexename ) : NULL;
     if ( !ptr ) ptr = appexefullpath + strlen( appexefullpath );
@@ -462,6 +470,44 @@ int main( int argc, char *argv[] )
 
         for ( i = 1 ; i < argc ; i++ )
         {
+            // Consume interpreter switches only before the DCB. Do not pass
+            // them to the game or interpret them as clusters of short options.
+            if ( !strcmp(argv[i], "--debug") || !strcmp(argv[i], "--embedded") )
+            {
+                if ( filename ) continue;
+                if ( !strcmp(argv[i], "--debug") )
+                {
+#ifdef BGD_IDE_DEBUGGER
+                    bgdi_debugging = 1;
+#else
+                    fprintf(stderr, "This bgdi build does not support --debug\n");
+                    return 1;
+#endif
+                }
+                else
+                {
+#ifdef BGD_EMBEDDED_PLAYER
+                    const char *path = getenv("FPG_PLAYER_FILE");
+                    if ( !path || !*path )
+                    {
+                        fprintf(stderr, "--embedded requires FPG_PLAYER_FILE\n");
+                        return 1;
+                    }
+                    if (!bgdi_attach_player()) {
+                        fprintf(stderr, "Cannot map the --embedded player buffer\n");
+                        return 1;
+                    }
+                    bgdi_embedded = 1;
+#else
+                    fprintf(stderr, "This bgdi build does not support --embedded\n");
+                    return 1;
+#endif
+                }
+                memmove(&argv[i], &argv[i+1], sizeof(char *) * (argc - i));
+                argc--;
+                i--;
+                continue;
+            }
             if ( argv[i][0] == '-' )
             {
                 j = 1 ;
@@ -510,6 +556,15 @@ int main( int argc, char *argv[] )
                     "\n"
                     "Usage: %s [options] <data code block file>[.dcb]\n"
                     "\n"
+#ifdef BGD_IDE_DEBUGGER
+                    "   --debug     Enable the IDE debugger protocol (compile with bgdc -g)\n"
+#endif
+#ifdef BGD_EMBEDDED_PLAYER
+                    "   --embedded  Use shared video and input via FPG_PLAYER_FILE\n"
+#endif
+#if defined(BGD_EMBEDDED_PLAYER) && defined(BGD_IDE_DEBUGGER)
+                    "   IDE mode: bgdi --embedded --debug game.dcb\n"
+#endif
                     "   -d       Activate DEBUG mode (several -d for increment debug level)\n"
                     "   -i dir   Adds the directory to the PATH\n"
                     "\n"
@@ -651,6 +706,13 @@ fflush(stdout);
 
     /* If the dcb is not in debug mode */
 
+#ifdef BGD_IDE_DEBUGGER
+    if ( bgdi_debugging && !dcb.data.NSourceFiles )
+    {
+        fprintf(stderr, "--debug requires a DCB compiled with bgdc -g\n");
+        return 1;
+    }
+#endif
     if ( dcb.data.NSourceFiles == 0 ) debug = 0;
 
     /* Initialization (modules needed after dcb_load) */

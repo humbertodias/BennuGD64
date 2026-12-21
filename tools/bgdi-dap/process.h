@@ -1,0 +1,97 @@
+#pragma once
+#include <SDL3/SDL.h>
+#include <filesystem>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+using std::string;
+using Error = std::runtime_error;
+
+// SDL spawns argv directly, so spaces and shell characters in paths are literal.
+class Process {
+    SDL_Process *child = nullptr;
+    string buffer;
+
+  public:
+    Process(const fs::path &cwd, const std::vector<string> &args, bool interactive) {
+        std::vector<const char *> argv;
+        for (const auto &arg : args)
+            argv.push_back(arg.c_str());
+        argv.push_back(nullptr);
+        auto props = SDL_CreateProperties();
+        SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, argv.data());
+        SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING,
+                              cwd.u8string().c_str());
+        SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER,
+                              interactive ? SDL_PROCESS_STDIO_APP : SDL_PROCESS_STDIO_NULL);
+        SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+        SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+        child = SDL_CreateProcessWithProperties(props);
+        SDL_DestroyProperties(props);
+        if (!child)
+            throw Error("Cannot launch " + args.front() + ": " + SDL_GetError());
+    }
+    Process(const Process &)            = delete;
+    Process &operator=(const Process &) = delete;
+    ~Process() {
+        if (!SDL_WaitProcess(child, false, nullptr)) {
+            SDL_KillProcess(child, true);
+            SDL_WaitProcess(child, true, nullptr);
+        }
+        SDL_DestroyProcess(child);
+    }
+    bool exited(int &code) {
+        return SDL_WaitProcess(child, false, &code);
+    }
+    string collect(int &code) {
+        size_t size = 0;
+        auto *data  = static_cast<char *>(SDL_ReadProcess(child, &size, &code));
+        if (!data)
+            return {};
+        string result(data, size);
+        SDL_free(data);
+        return result;
+    }
+    void send(const string &command) {
+        if (command.size() >= 65536 || command.find_first_of("\r\n") != string::npos)
+            throw Error("Invalid or oversized debugger command");
+        string line = command + "\n";
+        auto *input = SDL_GetProcessInput(child);
+        for (size_t pos = 0; pos < line.size();) {
+            auto n = SDL_WriteIO(input, line.data() + pos, line.size() - pos);
+            if (!n)
+                throw Error("Debugger input closed");
+            pos += n;
+        }
+    }
+    bool line(string &out) {
+        auto end = buffer.find('\n');
+        if (end == string::npos) {
+            char bytes[16384];
+            auto n = SDL_ReadIO(SDL_GetProcessOutput(child), bytes, sizeof bytes);
+            if (!n) {
+                if (SDL_GetIOStatus(SDL_GetProcessOutput(child)) == SDL_IO_STATUS_EOF &&
+                    !buffer.empty()) {
+                    out.swap(buffer);
+                    buffer.clear();
+                    return true;
+                }
+                return false;
+            }
+            buffer.append(bytes, n);
+            end = buffer.find('\n');
+            if (end == string::npos) {
+                if (buffer.size() > 8388608)
+                    throw Error("Oversized runtime record");
+                return false;
+            }
+        }
+        out = buffer.substr(0, end);
+        buffer.erase(0, end + 1);
+        if (!out.empty() && out.back() == '\r')
+            out.pop_back();
+        return true;
+    }
+};

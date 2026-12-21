@@ -37,7 +37,7 @@ for f in "${STAGE}"/*.dylib "${STAGE}/modules"/*.dylib; do
   echo "codesign: ${f}"
   sign_lib "${f}"
 done
-for f in "${STAGE}/bgdi" "${STAGE}/bgdc"; do
+for f in "${STAGE}/bgdi" "${STAGE}/bgdc" "${STAGE}/bgdi-dap"; do
   [[ -f "${f}" ]] || continue
   is_macho "${f}" || continue
   echo "codesign: ${f}"

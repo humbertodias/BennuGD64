@@ -2,6 +2,24 @@
 #include "values.h"
 #include "profiler.h"
 
+// The DCB can store relative or absolute filenames. Report the exact keys
+// used by editor_stop, including only lines with an executable instruction.
+static void editor_locations(unsigned shift, unsigned mask) {
+  for (unsigned i = 0; i < dcb.data.NProcs; ++i) {
+    const int *code = procs[i].code;
+    unsigned words = procs[i].code_size / sizeof(*code);
+    for (unsigned j = 0; j + 1 < words; j += 1 + MN_PARAMS(code[j])) {
+      if ((code[j] & MN_MASK) != MN_SENTENCE)
+        continue;
+      unsigned location = code[j + 1], file = location >> shift;
+      if ((location & mask) && file < dcb.data.NSourceFiles && dcb.sourcefiles[file])
+        printf("@dbg\tLINE\t%u\t%s\n", location & mask, dcb.sourcefiles[file]);
+    }
+  }
+  puts("@dbg\tLINES");
+  fflush(stdout);
+}
+
 // Resolve each saved watchpoint against the new instance's DCB. Ignore
 // instances that do not yet exist when rewinding across process creation.
 static char saved_points[24576];
@@ -173,6 +191,10 @@ static int *editor_stop(INSTANCE *r, int *ip, const char *fault) {
       if (!fgets(input, sizeof input, stdin))
         exit(0);
 #endif
+      if (*input == 'l') {
+        editor_locations(shift, mask);
+        continue;
+      }
       if (*input == 'x' && input[1] == ' ' && vm.step == 1)
         bundle_part(input + 2);
       else if (*input != 'p')

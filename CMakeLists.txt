@@ -300,7 +300,7 @@ if (TARGET bennugd_osxcross_rt)
       mod_sound mod_map mod_wpad mod_wm mod_video mod_timers mod_time
       mod_flic mod_debug)
     if (TARGET ${_tgt})
-      target_link_libraries (${_tgt} PRIVATE bennugd_osxcross_rt)
+      target_link_libraries (${_tgt} bennugd_osxcross_rt)
     endif ()
   endforeach ()
 endif ()

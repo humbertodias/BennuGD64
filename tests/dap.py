@@ -114,6 +114,40 @@ begin
     show_score(21);
 end
 """)
+    # The opt-in IDE mode streams live samples between complete stops.
+    with Client() as c:
+        assert c.request("initialize", adapterID="bennugd")["bennuStudio"] == 1
+        c.request("launch", program=str(main), cwd=str(root), stopOnEntry=True, bennuStudio=1)
+        c.event("initialized")
+        c.request("configurationDone")
+
+        def studio_stop():
+            tags = set()
+            while True:
+                if not c.events:
+                    c.receive()
+                    continue
+                if c.events[0]["event"] == "stopped":
+                    assert {"VM", "K"} <= tags, tags
+                    return c.event("stopped")
+                for row in c.event("bennu/telemetry")["records"]:
+                    tags.add(row[0])
+
+        start = studio_stop()
+        assert start["reason"] == "entry"
+        assert start["bennu"]["threads"]
+        c.points(inc, 3)
+        c.request("continue", threadId=start["threadId"])
+        hit = studio_stop()
+        assert hit["reason"] == "breakpoint"
+        view = hit["bennu"]
+        assert len(view["stackFrames"]) >= 3 and view["line"] == 3
+        points = next(v for v in view["variables"] if v["name"] == "POINTS")
+        assert points["value"] == "21"
+        c.request("bennu/editVariable", scope=points["scope"], name="POINTS", value="17")
+        assert any(v["name"] == "POINTS" and v["value"] == "17"
+                   for v in studio_stop()["bennu"]["variables"])
+
     with Client() as c:
         c.launch(main, True)
         valid, invalid = c.points(inc, 3, 1000)

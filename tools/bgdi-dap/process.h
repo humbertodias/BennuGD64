@@ -55,7 +55,8 @@ class Process {
         return result;
     }
     void send(const string &command) {
-        if (command.size() >= 65536 || command.find_first_of("\r\n") != string::npos)
+        if (command.size() >= (command.rfind("z ", 0) == 0 ? 589823u : 65536u) ||
+            command.find_first_of("\r\n") != string::npos)
             throw Error("Invalid or oversized debugger command");
         string line = command + "\n";
         auto *input = SDL_GetProcessInput(child);

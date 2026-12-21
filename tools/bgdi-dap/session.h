@@ -28,7 +28,7 @@ struct Stop {
     int line    = 0;
     bool manual = false;
     string fault;
-    int depth      = 0;
+    int depth       = 0;
     bool stepTarget = false, sourceHit = false, rejected = false, blocked = false;
     std::set<string> armed, changed;
     std::map<int, string> processes;
@@ -36,7 +36,10 @@ struct Stop {
     std::map<string, Json> scopes;
 };
 
+#include "studio.h"
+
 class Session {
+    Studio studio;
     enum class State { Initial, Ready, Configuring, Running, Stopped, Finished };
     State state  = State::Initial;
     int sequence = 1, nextId = 1, lineBase = 1, columnBase = 1;
@@ -133,6 +136,8 @@ class Session {
             output(text + "\n");
             return false;
         }
+        if (studio.enabled && text.rfind("@dbg\tLINE\t", 0) != 0)
+            studio.collect(text);
         auto end   = text.find('\t', 5);
         string tag = text.substr(5, end - 5);
         if (tag == "E")
@@ -146,6 +151,10 @@ class Session {
         if (tag == "M")
             incoming.manual = true;
         if (end == string::npos)
+            return false;
+        // The studio stop already owns the complete tree. Keep only the
+        // fields needed for the standard stopped event in the shared parser.
+        if (studio.enabled && tag != "LINE" && tag != "C" && tag != "D" && tag != "FAULT")
             return false;
         if (tag != "P" && tag != "F" && tag != "C" && tag != "V" && tag != "B" && tag != "FAULT" &&
             tag != "LINE" && tag != "D" && tag != "POINT" && tag != "K" && tag != "R")
@@ -259,7 +268,14 @@ class Session {
         std::vector<string> args{tool(a, "interpreter", "bgdi"), "--debug", dcb.u8string()};
         for (auto &arg : a.value("args", Json::array()))
             args.push_back(arg.get<string>());
-        vm   = std::make_unique<Process>(cwd, args, true);
+        studio.enabled = a.value("bennuStudio", 0) == 1;
+        if (studio.enabled && a.value("embedded", false))
+            args.insert(args.begin() + 1, "--embedded");
+        vm = std::make_unique<Process>(cwd, args, true);
+        if (studio.enabled) {
+            state = State::Configuring;
+            return;
+        }
         stop = inspect();
         if (stop.fault.empty())
             inspect("l");
@@ -647,20 +663,49 @@ class Session {
     bool running() const {
         return state == State::Running;
     }
+    void flushStudio() {
+        if (!studio.batch.empty()) {
+            event("bennu/telemetry", {{"records", std::move(studio.batch)}});
+            studio.batch = Json::array();
+            studio.bytes = 0;
+        }
+    }
     void poll() {
         try {
             string line;
             for (int i = 0; i < 512; ++i) {
                 if (!vm->line(line)) {
+                    flushStudio();
                     int code;
                     if (vm->exited(code))
                         finish(code);
                     return;
                 }
+                if (studio.batch.size() >= 64 || studio.bytes >= 262144)
+                    flushStudio();
                 if (record(line)) {
                     stop     = std::move(incoming);
                     incoming = {};
-                    stopped(false);
+                    if (studio.enabled) {
+                        flushStudio();
+                        if (entry && stop.fault.empty())
+                            inspect("l");
+                        state         = State::Stopped;
+                        string reason = !stop.fault.empty()     ? "exception"
+                                        : stop.manual           ? "pause"
+                                        : stop.sourceHit        ? "breakpoint"
+                                        : !stop.changed.empty() ? "data breakpoint"
+                                        : entry                 ? "entry"
+                                                                : "step";
+                        entry         = false;
+                        event("stopped", {{"threadId", stop.active},
+                                          {"reason", reason},
+                                          {"text", stop.fault},
+                                          {"allThreadsStopped", true},
+                                          {"bennu", std::move(studio.view)}});
+                        studio.view = Json::object();
+                    } else
+                        stopped(false);
                     return;
                 }
             }
@@ -679,7 +724,8 @@ class Session {
                 lineBase   = a.value("linesStartAt1", true);
                 columnBase = a.value("columnsStartAt1", true);
                 state      = State::Ready;
-                body       = {{"supportsConfigurationDoneRequest", true},
+                body       = {{"bennuStudio", 1},
+                              {"supportsConfigurationDoneRequest", true},
                               {"supportsTerminateRequest", true},
                               {"supportsConditionalBreakpoints", true},
                               {"supportsHitConditionalBreakpoints", true},
@@ -705,7 +751,29 @@ class Session {
                 return false;
             } else if (!vm)
                 throw Error("No active debug session");
-            else if (cmd == "setBreakpoints")
+            else if (studio.enabled) {
+                if (cmd == "configurationDone" && state == State::Configuring)
+                    state = State::Running;
+                else if (cmd == "pause") {
+                    // A breakpoint may win the race with a manual pause.
+                    if (state == State::Running)
+                        vm->send("p");
+                } else if (cmd == "setBreakpoints")
+                    body = setBreakpoints(a);
+                else if (state != State::Stopped)
+                    throw Error("Wait for a stopped event");
+                else if (cmd == "bennu/resourceChunk")
+                    vm->send("x " + a.at("hex").get<string>());
+                else {
+                    auto input = studio.command(cmd, a);
+                    if (input.find_first_of("csoun") == 0)
+                        input += resumeCommand(input.front()).substr(1);
+                    vm->send(input);
+                    state = State::Running;
+                    if (cmd == "continue")
+                        body["allThreadsContinued"] = true;
+                }
+            } else if (cmd == "setBreakpoints")
                 body = setBreakpoints(a);
             else if (cmd == "setExceptionBreakpoints") {
                 breakOnFault = false;

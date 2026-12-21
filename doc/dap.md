@@ -127,3 +127,22 @@ paused. Refresh frames and scopes after each successful rewind.
 
 The adapter supports local launch. Attach and visual debugging are outside
 the current DAP interface.
+
+## div-ide desktop profile
+
+The optional capability `bennuStudio: 1` enables div-ide to request the
+same profile in `launch`, with `stopOnEntry: true` and optional
+`embedded: true` for the shared Game Preview. Other clients omit the
+profile and continue using the standard pull-based inspection requests.
+
+After `configurationDone`, this profile streams `bennu/telemetry` batches
+for the visual debugger, profiler, recording and VM replay. Each `stopped`
+event includes a consistent `body.bennu` view of the selected frame, threads,
+stack, variables and data point metadata. The IDE applies its own breakpoint
+rules and logs to the source locations sent through `setBreakpoints`.
+Standard continue, pause, step and stepBack requests control execution.
+
+The additional requests are `bennu/selectProcess`, `bennu/selectFrame`,
+`bennu/editVariable`, `bennu/toggleDataBreakpoint`, `bennu/nextFrame`,
+`bennu/saveSnapshot`, `bennu/restoreSnapshot`, `bennu/resourceChunk`
+and `bennu/seek`. Replay uses a separate adapter until validation succeeds.

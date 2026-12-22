@@ -1,3 +1,4 @@
+#include "debugger/mode.h"
 /*
  *  Copyright © 2006-2013 SplinterGU (Fenix/Bennugd)
  *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -128,8 +129,8 @@ static int modmap_get_point( INSTANCE * my, intptr_t * params )
     /* Use the center as control point if it is not there */
     if ( params[2] == 0 && ( bmp->ncpoints == 0 || bmp->cpoints[0].x == CPOINT_UNDEFINED ) )
     {
-        *( int32_t * )bgd_ptr( params[3] ) = bmp->width / 2;
-        *( int32_t * )bgd_ptr( params[4] ) = bmp->height / 2;
+        { *( int32_t * )bgd_ptr( params[3] ) = bmp->width / 2; BGD_TRACE(editor_native_move()); }
+        { *( int32_t * )bgd_ptr( params[4] ) = bmp->height / 2; BGD_TRACE(editor_native_move()); }
         return 1 ;
     }
 
@@ -138,8 +139,8 @@ static int modmap_get_point( INSTANCE * my, intptr_t * params )
     if ( bmp->cpoints[params[2]].x == CPOINT_UNDEFINED && bmp->cpoints[params[2]].y == CPOINT_UNDEFINED )
         return 0;
 
-    *( int32_t * )bgd_ptr( params[3] ) = bmp->cpoints[params[2]].x ;
-    *( int32_t * )bgd_ptr( params[4] ) = bmp->cpoints[params[2]].y ;
+    { *( int32_t * )bgd_ptr( params[3] ) = bmp->cpoints[params[2]].x ; BGD_TRACE(editor_native_move()); }
+    { *( int32_t * )bgd_ptr( params[4] ) = bmp->cpoints[params[2]].y ; BGD_TRACE(editor_native_move()); }
     return 1 ;
 }
 

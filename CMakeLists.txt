@@ -237,6 +237,26 @@ set (BENNUGD_PACKAGE_VERSION "${BENNUGD_RESOLVED_VERSION}")
 if (USE_LIBDES)
   add_subdirectory (3rdparty)
 endif ()
+# IDE integrations are opt-in at runtime. Other ports keep the original VM.
+set (_bgdi_debug OFF)
+set (_bgdi_embed OFF)
+if (STATIC_MODULES AND NOT COMPILER_ONLY AND NOT BENNUGD_LIBRETRO)
+  if (BENNUGD_TARGET_PLATFORM MATCHES "^(macos|linux|windows)$")
+    set (_bgdi_embed ON)
+    set (_bgdi_debug ON)
+  elseif (EMSCRIPTEN)
+    set (_bgdi_debug ON)
+  endif ()
+endif ()
+option (BENNUGD_ENABLE_DEBUGGER "Enable the bgdi --debug protocol" ${_bgdi_debug})
+option (BENNUGD_ENABLE_EMBEDDED_PLAYER "Enable bgdi --embedded shared video and input" ${_bgdi_embed})
+if (BENNUGD_ENABLE_DEBUGGER AND _bgdi_debug)
+  add_compile_definitions (BGD_IDE_DEBUGGER)
+endif ()
+if (BENNUGD_ENABLE_EMBEDDED_PLAYER AND _bgdi_embed)
+  add_compile_definitions (BGD_EMBEDDED_PLAYER)
+endif ()
+include_directories ("${CMAKE_CURRENT_SOURCE_DIR}/core")
 if (NOT COMPILER_ONLY)
   add_subdirectory (modules)
 endif ()
@@ -256,6 +276,12 @@ if (BENNUGD_TARGET_PLATFORM IN_LIST _port_package_platforms
     AND BENNUGD_${_package_platform}_PACKAGE AND NOT BENNUGD_LIBRETRO AND TARGET bgdi)
   include ("${CMAKE_SOURCE_DIR}/ports/${BENNUGD_TARGET_PLATFORM}/cmake/package.cmake")
 endif ()
+if (TARGET bgdi AND TARGET bgdc AND _bgdi_embed AND BENNUGD_ENABLE_DEBUGGER)
+  option (BENNUGD_BUILD_DAP "Build the desktop Debug Adapter Protocol server" ON)
+  if (BENNUGD_BUILD_DAP)
+    add_subdirectory (tools/bgdi-dap dap)
+  endif ()
+endif ()
 include (${CMAKE_SOURCE_DIR}/cmake/InstallLayout.cmake)
 if (BENNUGD_TARGET_PLATFORM MATCHES "^(ios|tvos)$"
     AND BENNUGD_APPLE_MOBILE_PACKAGE AND NOT BENNUGD_LIBRETRO AND TARGET bgdi)
@@ -269,7 +295,7 @@ include (${CMAKE_SOURCE_DIR}/cmake/SmokeTests.cmake)
 # Shared .dylibs that pull in libSDL3.a need the same @available stub as bgdi.
 if (TARGET bennugd_osxcross_rt)
   foreach (_tgt
-      bgdi bgdc bgdrtm
+      bgdi-dap bgdi bgdc bgdrtm
       sdlhandler video render key joy mouse wm scroll bgload
       mod_sound mod_map mod_wpad mod_wm mod_video mod_timers mod_time
       mod_flic mod_debug)

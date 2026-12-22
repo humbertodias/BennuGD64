@@ -1,0 +1,13 @@
+{
+  "scopeName": "source.bennugd",
+  "patterns": [
+    { "name": "comment.line.double-slash.bennugd", "match": "//.*$" },
+    { "name": "comment.block.bennugd", "begin": "/\\*", "end": "\\*/" },
+    { "name": "string.quoted.double.bennugd", "begin": "\"", "end": "\"", "patterns": [{"match": "\\\\."}] },
+    { "name": "string.quoted.single.bennugd", "begin": "'", "end": "'", "patterns": [{"match": "\\\\."}] },
+    { "name": "keyword.control.bennugd", "match": "(?i)\\b(program|process|function|begin|end|global|local|private|public|const|import|include|if|else|elseif|while|repeat|until|for|from|to|step|loop|switch|case|default|break|continue|return|frame|clone|onexit|onerror)\\b" },
+    { "name": "storage.type.bennugd", "match": "(?i)\\b(int|long|short|byte|word|dword|qword|char|string|float|double|struct|type|pointer|unsigned|signed)\\b" },
+    { "name": "constant.numeric.bennugd", "match": "\\b(0[xX][0-9A-Fa-f]+|[0-9]+(\\.[0-9]+)?)\\b" },
+    { "name": "entity.name.function.bennugd", "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*\\()" }
+  ]
+}

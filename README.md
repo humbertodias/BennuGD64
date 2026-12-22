@@ -119,4 +119,6 @@ retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\ga
 * [Web IDE](https://humbertodias.github.io/BennuGD64/ide/) — edit `.prg`, compile with `bgdc.wasm`, and run in the browser.
 * [API reference](https://humbertodias.github.io/BennuGD64/docs/) — C runtime, compiler, and modules.
 * [FPG Editor](https://github.com/humbertodias/fpg-editor/) — create and edit FPG files.
+* [Debug Adapter Protocol](doc/dap.md) — use `bgdi-dap` with an editor that supports DAP over standard I/O.
+* [Interpreter modes](doc/ide.md) — run, embed or debug a game with a single static `bgdi`.
 * [In-game debugger](DEBUG.md) — `bgdc -g`, `mod_debug`, then step processes in `bgdi`.

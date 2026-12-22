@@ -1,3 +1,4 @@
+#include "debugger/mode.h"
 /*
  *  Copyright © 2006-2013 SplinterGU (Fenix/Bennugd)
  *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -341,6 +342,10 @@ static void process_key_events()
 #endif
 
     /* Actualizar eventos */
+#ifdef BGD_EMBEDDED_PLAYER
+    extern const bool *editor_keyboard(void);
+    if (bgdi_embedded) keystate = editor_keyboard();
+#endif
 
 #ifdef TARGET_LIBRETRO
     /* Dummy SDL never sees the frontend keyboard. key() reads this array. */

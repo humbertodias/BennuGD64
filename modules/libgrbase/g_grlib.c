@@ -351,3 +351,8 @@ void grlib_init()
 }
 
 /* --------------------------------------------------------------------------- */
+
+#ifdef BGD_IDE_DEBUGGER
+#include "g_pal.h"
+#include "debugger/surfaces.h"
+#endif

@@ -2210,3 +2210,7 @@ HOOK __bgdexport( mod_sound, handler_hooks )[] =
 #include "mod_sound_exports.h"
 
 /* ----------------------------------------------------------------- */
+
+#ifdef BGD_IDE_DEBUGGER
+#include "debugger/devices.h"
+#endif

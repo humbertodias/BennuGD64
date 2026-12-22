@@ -117,6 +117,9 @@ download_and_extract() {
   mv "$extracted" "$INSTALL_DIR"
 
   if [[ "$PLATFORM" != "windows" ]]; then
+    if [[ -f "$INSTALL_DIR/bgdi-dap" ]]; then
+      chmod +x "$INSTALL_DIR/bgdi-dap"
+    fi
     chmod +x "$INSTALL_DIR/bgdc" "$INSTALL_DIR/bgdi" 2>/dev/null || true
   fi
 

@@ -1,3 +1,4 @@
+#include "debugger/mode.h"
 /*
  *  Copyright © 2006-2013 SplinterGU (Fenix/Bennugd)
  *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -803,15 +804,15 @@ static int modflic_getinfo( INSTANCE * my, intptr_t * params )
 {
     FLIC * flic = ( FLIC * ) params[0] ;
 
-    if ((( int * ) params[1] ) ) *(( int * ) params[1] ) = flic->x ;
-    if ((( int * ) params[2] ) ) *(( int * ) params[2] ) = flic->y ;
-    if ((( int * ) params[3] ) ) *(( int * ) params[3] ) = flic->z ;
-    if ((( int * ) params[4] ) ) *(( int * ) params[4] ) = flic->angle ;
-    if ((( int * ) params[5] ) ) *(( int * ) params[5] ) = flic->size ;
-    if ((( int * ) params[6] ) ) *(( int * ) params[6] ) = flic->flags ;
-    if ((( int * ) params[7] ) ) *(( int * ) params[7] ) = flic->header.frames ;
-    if ((( int * ) params[8] ) ) *(( int * ) params[8] ) = flic->header.width ;
-    if ((( int * ) params[9] ) ) *(( int * ) params[9] ) = flic->header.height ;
+    if ((( int * ) params[1] ) ) { *(( int * ) params[1] ) = flic->x ; BGD_TRACE(editor_native_move()); }
+    if ((( int * ) params[2] ) ) { *(( int * ) params[2] ) = flic->y ; BGD_TRACE(editor_native_move()); }
+    if ((( int * ) params[3] ) ) { *(( int * ) params[3] ) = flic->z ; BGD_TRACE(editor_native_move()); }
+    if ((( int * ) params[4] ) ) { *(( int * ) params[4] ) = flic->angle ; BGD_TRACE(editor_native_move()); }
+    if ((( int * ) params[5] ) ) { *(( int * ) params[5] ) = flic->size ; BGD_TRACE(editor_native_move()); }
+    if ((( int * ) params[6] ) ) { *(( int * ) params[6] ) = flic->flags ; BGD_TRACE(editor_native_move()); }
+    if ((( int * ) params[7] ) ) { *(( int * ) params[7] ) = flic->header.frames ; BGD_TRACE(editor_native_move()); }
+    if ((( int * ) params[8] ) ) { *(( int * ) params[8] ) = flic->header.width ; BGD_TRACE(editor_native_move()); }
+    if ((( int * ) params[9] ) ) { *(( int * ) params[9] ) = flic->header.height ; BGD_TRACE(editor_native_move()); }
 
     return 1 ;
 }

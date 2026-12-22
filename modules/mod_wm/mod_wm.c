@@ -1,3 +1,4 @@
+#include "debugger/mode.h"
 /*
  *  Copyright © 2006-2013 SplinterGU (Fenix/Bennugd)
  *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -85,8 +86,8 @@ static int bgd_get_window_pos( INSTANCE * my, intptr_t * params )
     if ( full_screen || !window ) return -1;
 
     SDL_GetWindowPosition( window, &x, &y );
-    if ( params[0] ) *(( int * )( params[0] ) ) = x;
-    if ( params[1] ) *(( int * )( params[1] ) ) = y;
+    if ( params[0] ) { *(( int * )( params[0] ) ) = x; BGD_TRACE(editor_native_move()); }
+    if ( params[1] ) { *(( int * )( params[1] ) ) = y; BGD_TRACE(editor_native_move()); }
     return 1 ;
 }
 
@@ -99,10 +100,10 @@ static int bgd_get_window_size( INSTANCE * my, intptr_t * params )
     if ( !window ) return -1;
 
     SDL_GetWindowSize( window, &w, &h );
-    if ( params[0] ) *(( int * )( params[0] ) ) = w;
-    if ( params[1] ) *(( int * )( params[1] ) ) = h;
-    if ( params[2] ) *(( int * )( params[2] ) ) = w;
-    if ( params[3] ) *(( int * )( params[3] ) ) = h;
+    if ( params[0] ) { *(( int * )( params[0] ) ) = w; BGD_TRACE(editor_native_move()); }
+    if ( params[1] ) { *(( int * )( params[1] ) ) = h; BGD_TRACE(editor_native_move()); }
+    if ( params[2] ) { *(( int * )( params[2] ) ) = w; BGD_TRACE(editor_native_move()); }
+    if ( params[3] ) { *(( int * )( params[3] ) ) = h; BGD_TRACE(editor_native_move()); }
     return 1 ;
 }
 
@@ -119,8 +120,8 @@ static int bgd_get_desktop_size( INSTANCE * my, intptr_t * params )
     mode = SDL_GetDesktopDisplayMode( display_id );
     if ( !mode ) return -1;
 
-    if ( params[0] ) *(( int * )( params[0] ) ) = mode->w;
-    if ( params[1] ) *(( int * )( params[1] ) ) = mode->h;
+    if ( params[0] ) { *(( int * )( params[0] ) ) = mode->w; BGD_TRACE(editor_native_move()); }
+    if ( params[1] ) { *(( int * )( params[1] ) ) = mode->h; BGD_TRACE(editor_native_move()); }
     return 1 ;
 }
 

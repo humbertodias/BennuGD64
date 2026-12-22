@@ -1,3 +1,4 @@
+#include "debugger/mode.h"
 /*
  *  Copyright © 2006-2013 SplinterGU (Fenix/Bennugd)
  *  Copyright © 2002-2006 Fenix Team (Fenix)
@@ -284,8 +285,14 @@ int gr_video_present_via_renderer( SDL_Surface * src )
     return 1;
 }
 
+#ifdef BGD_EMBEDDED_PLAYER
+#include "debugger/player.h"
+#endif
 void gr_video_present( SDL_Surface * src )
 {
+#ifdef BGD_EMBEDDED_PLAYER
+    if (bgdi_embedded && src && editor_present(src)) return;
+#endif
     SDL_Surface * winsurf ;
 
     if ( !src ) return ;
@@ -373,6 +380,9 @@ void gr_video_present( SDL_Surface * src )
 
 void gr_video_present_rects( SDL_Surface * src, const SDL_Rect * rects, int count )
 {
+#ifdef BGD_EMBEDDED_PLAYER
+    if (bgdi_embedded && src && editor_present(src)) return;
+#endif
     SDL_Surface * winsurf ;
     int i ;
 
@@ -590,6 +600,9 @@ static int gr_setup_sdl_window( int width, int height, Uint32 window_flags )
             SDL_DestroyWindow( window );
             window = NULL;
         }
+#ifdef BGD_EMBEDDED_PLAYER
+        if (bgdi_embedded) window_flags |= SDL_WINDOW_HIDDEN;
+#endif
         window = SDL_CreateWindow( gr_caption_for_window( apptitle, caption_buf, sizeof( caption_buf ) ), width, height, window_flags );
 #ifdef TARGET_PS2
         gr_video_ps2_after_window();

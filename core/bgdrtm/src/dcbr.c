@@ -156,7 +156,7 @@ static int load_file( const char * filename, int n )
     fp = file_open( filename, "r0" ) ;
     if ( !fp )
     {
-        dcb.sourcefiles[n] = 0 ;
+        dcb.sourcefiles[n] = (uint8_t *)strdup(filename);
         dcb.sourcelines[n] = 0 ;
         dcb.sourcecount[n] = 0 ;
         return 0 ;
@@ -199,7 +199,9 @@ int dcb_load( const char * filename )
         exit( 1 );
     }
 
-    return dcb_load_from( fp, filename, 0 );
+    int loaded = dcb_load_from(fp, filename, 0);
+    if (!loaded || !dcb.data.NFiles) file_close(fp);
+    return loaded;
 }
 
 /* ---------------------------------------------------------------------- */

@@ -6,7 +6,7 @@ highlighting, comment toggling, bracket pairs and a launch configuration
 for the active file. Debugging requires a trusted desktop workspace.
 
 Install matching `bgdi-dap`, `bgdc` and `bgdi` binaries together using the
-[build instructions](../../doc/dap.md). The VSIX contains no runtime.
+[build instructions](../../../doc/dap.md). The VSIX contains no runtime.
 Discovery checks PATH, common macOS installation directories and the open
 workspace's build-dap, build-unified and build directories (including
 stage, Debug and Release). For other locations, set **BennuGD: Adapter Path**

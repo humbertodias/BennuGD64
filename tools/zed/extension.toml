@@ -1,0 +1,10 @@
+id = "bennugd"
+name = "BennuGD"
+version = "0.1.0"
+schema_version = 1
+authors = ["Humberto"]
+description = "BennuGD debugging support for Zed using bgdi-dap"
+repository = "https://github.com/humbertodias/zed-bennugd"
+
+[debug_adapters.bennugd]
+schema_path = "debug_adapter_schemas/bennugd.json"

@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BennuGD Debug Configuration",
+  "type": "object",
+  "required": [
+    "request"
+  ],
+  "properties": {
+    "request": {
+      "type": "string",
+      "enum": [
+        "launch",
+        "attach"
+      ],
+      "default": "launch"
+    },
+    "program": {
+      "type": "string",
+      "description": "Path to the PRG/DCB program to debug."
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Working directory for the debuggee."
+    },
+    "args": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "webRoot": {
+      "type": "string",
+      "description": "Root directory used by the div-ide attach workflow."
+    },
+    "adapterPath": {
+      "type": "string",
+      "description": "Optional path to bgdi-dap."
+    }
+  },
+  "additionalProperties": true
+}

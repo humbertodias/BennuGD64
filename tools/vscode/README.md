@@ -28,7 +28,7 @@ For a fixed entry point while editing other files, add this to
     "name": "Debug game",
     "type": "bennugd",
     "request": "launch",
-    "program": "${workspaceFolder}/code/main.prg",
+    "program": "${file}",
     "cwd": "${workspaceFolder}",
     "stopOnEntry": true
   }]

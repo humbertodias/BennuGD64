@@ -1,0 +1,9 @@
+[
+  {
+    "label": "BennuGD - Debug current PRG",
+    "adapter": "bennugd",
+    "request": "launch",
+    "program": "$ZED_FILE",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  }
+]

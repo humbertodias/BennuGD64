@@ -52,17 +52,25 @@ endif ()
 # Prefer nxdk's prebuilt zlib/png; imported targets are created in FetchDeps.
 set (XBOX_NXDK_LIB_DIR "${NXDK_DIR}/lib")
 
+# Older nxdk images ship lib<name>.lib (and xboxkrnl/libxboxkrnl.lib);
+# newer ones <name>.lib directly under lib/. Resolve whichever exists.
+set (_xbox_nxdk_libs "")
+foreach (_name nxdk_automount_d nxdk_usb nxdk_hal nxdk xboxrt winapi xboxkrnl pdclib)
+  set (_found "")
+  foreach (_cand "${_name}.lib" "lib${_name}.lib" "${_name}/lib${_name}.lib")
+    if (EXISTS "${XBOX_NXDK_LIB_DIR}/${_cand}")
+      set (_found "${XBOX_NXDK_LIB_DIR}/${_cand}")
+      break ()
+    endif ()
+  endforeach ()
+  if (NOT _found)
+    message (FATAL_ERROR "nxdk library '${_name}' not found under ${XBOX_NXDK_LIB_DIR}")
+  endif ()
+  list (APPEND _xbox_nxdk_libs "${_found}")
+endforeach ()
+
 add_library (Xbox::Nxdk INTERFACE IMPORTED GLOBAL)
-target_link_libraries (Xbox::Nxdk INTERFACE
-  "${XBOX_NXDK_LIB_DIR}/libnxdk_automount_d.lib"
-  "${XBOX_NXDK_LIB_DIR}/nxdk_usb.lib"
-  "${XBOX_NXDK_LIB_DIR}/libnxdk_hal.lib"
-  "${XBOX_NXDK_LIB_DIR}/libnxdk.lib"
-  "${XBOX_NXDK_LIB_DIR}/libxboxrt.lib"
-  "${XBOX_NXDK_LIB_DIR}/libwinapi.lib"
-  "${XBOX_NXDK_LIB_DIR}/xboxkrnl/libxboxkrnl.lib"
-  "${XBOX_NXDK_LIB_DIR}/libpdclib.lib"
-)
+target_link_libraries (Xbox::Nxdk INTERFACE ${_xbox_nxdk_libs})
 target_include_directories (Xbox::Nxdk INTERFACE
   "${NXDK_DIR}/lib"
   "${NXDK_DIR}/lib/hal"

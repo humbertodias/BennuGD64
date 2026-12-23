@@ -12,18 +12,10 @@ set (_build_dir "${_source}/${_build_dir}")
 set (_install_dir "${_source}/${_install_dir}")
 
 set (_options)
-foreach (_pair IN ITEMS
-    BENNUGD_VERSION:BENNUGD_VERSION BENNUGD_ZLIB_VERSION:ZLIB_VERSION BENNUGD_LIBPNG_VERSION:LIBPNG_VERSION
-    BENNUGD_SDL3_REF:SDL3_REF BENNUGD_SDL3_MIXER_REF:SDL3_MIXER_REF
-    BENNUGD_SDL3_SWITCH_REF:SDL3_SWITCH_REF BENNUGD_SDL3_WII_REF:SDL3_WII_REF
-    BENNUGD_SDL3_DREAMCAST_REF:SDL3_DREAMCAST_REF BENNUGD_SDL3_PS3_REF:SDL3_PS3_REF
-    BENNUGD_WASI_SDK_VERSION:WASI_SDK_VERSION BENNUGD_WASI_SDK_VERSION_FULL:WASI_SDK_VERSION_FULL
-    BENNUGD_BUNDLE_NAME:BENNUGD_BUNDLE_NAME BENNUGD_BUNDLE_IDENTIFIER:BENNUGD_BUNDLE_IDENTIFIER)
-  string (REPLACE ":" ";" _pair "${_pair}")
-  list (GET _pair 0 _cache)
-  list (GET _pair 1 _environment)
-  if (NOT "$ENV{${_environment}}" STREQUAL "")
-    list (APPEND _options "-D${_cache}=$ENV{${_environment}}")
+# Pinned versions come from versions.env inside the configure; pass only per-build settings.
+foreach (_name IN ITEMS BENNUGD_VERSION BENNUGD_BUNDLE_NAME BENNUGD_BUNDLE_IDENTIFIER)
+  if (NOT "$ENV{${_name}}" STREQUAL "")
+    list (APPEND _options "-D${_name}=$ENV{${_name}}")
   endif ()
 endforeach ()
 

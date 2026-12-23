@@ -4,7 +4,7 @@ find_program (BENNUGD_NACPTOOL nacptool REQUIRED)
 find_program (BENNUGD_ELF2NRO elf2nro REQUIRED)
 
 set (_switch_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/switch-demos")
-bennugd_compile_demos (switch-host "${_switch_dcb_dir}" _switch_dcbs)
+bennugd_compile_demos ("${_switch_dcb_dir}" _switch_dcbs)
 
 set (_switch_manifest "${CMAKE_CURRENT_BINARY_DIR}/switch-romfs-manifest.txt")
 file (GENERATE OUTPUT "${_switch_manifest}"

@@ -1,5 +1,5 @@
 # Sega Dreamcast homebrew: static modules, interpreter only (bgdi.elf → .cdi).
-# Compile .prg on a host with the dreamcast-host preset.
+# Compile .prg on a host with the host preset.
 
 set (STATIC_MODULES ON CACHE BOOL "Dreamcast homebrew is a single ELF/CDI" FORCE)
 set (INTERPRETER_ONLY ON CACHE BOOL "CDI ships the interpreter; compile .prg on a host" FORCE)

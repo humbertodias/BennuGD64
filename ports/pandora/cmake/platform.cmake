@@ -1,5 +1,5 @@
 # OpenPandora homebrew: static modules, interpreter only (bgdi → .pnd).
-# Compile .prg on a host with the pandora-host preset.
+# Compile .prg on a host with the host preset.
 
 set (STATIC_MODULES ON CACHE BOOL "Pandora homebrew is a single bgdi binary" FORCE)
 set (INTERPRETER_ONLY ON CACHE BOOL "PND ships the interpreter; compile .prg on a host" FORCE)

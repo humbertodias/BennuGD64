@@ -1,6 +1,8 @@
 [
   {
     "artifact": "android-arm64",
-    "timeout": 150
+    "timeout": 150,
+    "static": "android-package",
+    "libretro": "android-arm64-libretro"
   }
 ]

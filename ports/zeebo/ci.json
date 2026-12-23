@@ -1,6 +1,8 @@
 [
   {
     "artifact": "zeebo-arm",
-    "timeout": 210
+    "timeout": 210,
+    "static": "zeebo-package",
+    "libretro": "zeebo-arm-libretro"
   }
 ]

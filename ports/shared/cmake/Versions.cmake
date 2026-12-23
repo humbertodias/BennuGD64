@@ -1,4 +1,7 @@
-cmake_minimum_required (VERSION 3.19)
+# Included by projects, toolchain files and scripts; only a direct script run sets the policy version.
+if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
+  cmake_minimum_required (VERSION 3.19)
+endif ()
 
 # Return the variable names in the output and each literal value under that prefix.
 function (read_versions path output)
@@ -38,6 +41,15 @@ function (load_versions path output)
   endif ()
   set ("${output}" "${_loaded}" PARENT_SCOPE)
 endfunction ()
+
+# Read the repository's versions.env once per scope into BENNUGD_PIN_<NAME>.
+# versions.env is the only place that pins versions.
+get_filename_component (BENNUGD_VERSIONS_ENV "${CMAKE_CURRENT_LIST_DIR}/../../../versions.env" ABSOLUTE)
+macro (bennugd_read_pins)
+  if (NOT DEFINED BENNUGD_PIN)
+    read_versions ("${BENNUGD_VERSIONS_ENV}" BENNUGD_PIN)
+  endif ()
+endmacro ()
 
 # Direct invocation writes assignments suitable for GitHub Actions' GITHUB_ENV.
 if (CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)

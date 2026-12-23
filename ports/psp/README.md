@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) is based on [`pspdev/pspdev`](https://hub.docker.com/r/pspdev/pspdev). It provides the PSP SDK, SDL3, CMake, Ninja, and a host C compiler on **linux/amd64**.
 
 ```shell
-bash scripts/build.sh psp
+cmake -P scripts/build.cmake psp
 ```
 
 Inside the toolchain container or a shell configured with the PSP SDK, run the same CMake workflow directly:
@@ -16,7 +16,7 @@ cmake --build --preset psp-package
 cmake --install build-psp-package
 ```
 
-CMake builds the native compiler with `psp-host`, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `psp-mips`. It fixes the imports in a copy of `bgdi.elf`, generates `PARAM.SFO`, and packages both files into `EBOOT.PBP`. Installation puts these files and the demos in `dist/psp-mips-static/`, with `hello.dcb` as `main.dcb`.
+CMake builds the native compiler with the `host` preset, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `psp-mips`. It fixes the imports in a copy of `bgdi.elf`, generates `PARAM.SFO`, and packages both files into `EBOOT.PBP`. Installation puts these files and the demos in `dist/psp-mips-static/`, with `hello.dcb` as `main.dcb`.
 
 Copy the folder to `ms0:/PSP/GAME/bennugd64/` on a homebrew PSP or open `EBOOT.PBP` in PPSSPP. Put your game's `main.dcb` next to `EBOOT.PBP`.
 

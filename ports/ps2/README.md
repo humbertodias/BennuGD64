@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) is based on [`ps2dev/ps2dev`](https://hub.docker.com/r/ps2dev/ps2dev). It provides ps2sdk, gsKit, CMake, Ninja, a host C compiler, and xorriso on **linux/amd64**. The ELF embeds the USB modules `usbd.irx` and `usbhdfsd.irx`.
 
 ```shell
-bash scripts/build.sh ps2
+cmake -P scripts/build.cmake ps2
 ```
 
 Inside the toolchain container or a shell configured with the PS2 SDK, run the same CMake workflow directly:
@@ -16,7 +16,7 @@ cmake --build --preset ps2-package
 cmake --install build-ps2-package
 ```
 
-CMake builds the native compiler with `ps2-host`, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `ps2-mips`. It prepares the release ELF and builds `bennugd64.iso`. Installation puts the ISO, ELF, demos, `SYSTEM.CNF`, and `key2joy.cfg` in `dist/ps2-mips-static/`.
+CMake builds the native compiler with the `host` preset, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `ps2-mips`. It prepares the release ELF and builds `bennugd64.iso`. Installation puts the ISO, ELF, demos, `SYSTEM.CNF`, and `key2joy.cfg` in `dist/ps2-mips-static/`.
 
 **Where `main.dcb` goes:** always in the **same folder as `bgdi.elf`**. The CMake package installs `hello.dcb` there as `main.dcb`. The ISO has the same files as ISO 9660 `MAIN.DCB` / `BGDI.ELF`.
 

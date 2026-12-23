@@ -1,5 +1,5 @@
 # PlayStation Vita homebrew: static modules, interpreter only (bgdi → eboot.bin / VPK).
-# Compile .prg on a host with the vita-host preset.
+# Compile .prg on a host with the host preset.
 
 set (STATIC_MODULES ON CACHE BOOL "Vita homebrew is a single VPK" FORCE)
 set (INTERPRETER_ONLY ON CACHE BOOL "VPK ships the interpreter; compile .prg on a host" FORCE)

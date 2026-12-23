@@ -227,6 +227,34 @@ end
     compiler = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ADAPTER.with_name("bgdc" + ADAPTER.suffix)
     if not compiler.exists():
         compiler = ADAPTER.parent / "core/bgdc/src" / compiler.name
+    # A pause that arrives in the same read as the previous command must still stop the VM.
+    interpreter = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else ADAPTER.with_name("bgdi" + ADAPTER.suffix)
+    if not interpreter.exists():
+        interpreter = ADAPTER.parent / "core/bgdi/src" / interpreter.name
+    vm_dir = root / "vm"
+    vm_dir.mkdir()
+    (vm_dir / "busy.prg").write_text("program busy;\nglobal int n;\nbegin\n loop\n n++;\n end\nend\n")
+    subprocess.run([compiler, "-g", "-o", "busy.dcb", "busy.prg"], cwd=vm_dir, check=True, stdout=subprocess.PIPE)
+    vm = subprocess.Popen([interpreter, "--debug", "busy.dcb"], cwd=vm_dir, stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          env=dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy"))
+    timer = threading.Timer(25, vm.kill)
+    timer.start()
+    try:
+        def vm_stop():
+            for line in vm.stdout:
+                if line.rstrip() == b"@dbg\tE":
+                    return
+            raise AssertionError("bgdi did not stop")
+        vm_stop()
+        vm.stdin.write(b"c\np\n")
+        vm.stdin.flush()
+        vm_stop()
+    finally:
+        timer.cancel()
+        vm.kill()
+        vm.wait()
+
     main.write_text('program direct;\nimport "mod_say";\nbegin\n say(123);\nend\n')
     subprocess.run([compiler, "-g", "-o", "test.dcb", main.name], cwd=root,
                    check=True, stdout=subprocess.PIPE)

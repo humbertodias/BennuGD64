@@ -4,12 +4,13 @@ plugins {
 
 android {
     namespace "org.libsdl.app"
-    compileSdk 34
-    buildToolsVersion "35.0.0"
+    // Versions come from versions.env through ports/android/cmake/assemble-apk.cmake.
+    compileSdk Integer.parseInt(project.property("bennugdCompileSdk"))
+    buildToolsVersion project.property("bennugdBuildTools")
     defaultConfig {
         applicationId "org.bennugd.player"
-        minSdk 28
-        targetSdk 34
+        minSdk Integer.parseInt(project.property("bennugdMinSdk"))
+        targetSdk Integer.parseInt(project.property("bennugdCompileSdk"))
         versionCode 1
         versionName "1.0"
         ndk {

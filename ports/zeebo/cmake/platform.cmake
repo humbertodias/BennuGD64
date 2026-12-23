@@ -1,5 +1,5 @@
 # Zeebo homebrew: static modules, interpreter only (bgdi.elf).
-# Compile .prg on a host with the zeebo-host preset.
+# Compile .prg on a host with the host preset.
 # CPU is ARM1136, soft-float, big-endian. BREW has no pthread.
 
 set (STATIC_MODULES ON CACHE BOOL "Zeebo homebrew is a single bgdi.elf" FORCE)

@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) is based on [`vitasdk/vitasdk`](https://hub.docker.com/r/vitasdk/vitasdk) and provides the Vita SDK, CMake, Ninja, and a host C compiler on **linux/amd64** and **linux/arm64**.
 
 ```shell
-bash scripts/build.sh vita
+cmake -P scripts/build.cmake vita
 ```
 
 Inside the toolchain container or a shell configured with the Vita SDK, run the same CMake workflow directly:
@@ -16,7 +16,7 @@ cmake --build --preset vita-package
 cmake --install build-vita-package
 ```
 
-CMake builds the native compiler with `vita-host`, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `vita-arm`. It packages the executable, `main.dcb`, and `key2joy.cfg` into `dist/vita-arm-static/bennugd64.vpk` with title ID `BGDV00001`. The install directory also provides `eboot.bin`, `main.dcb`, and the unstripped `bgdi.elf` for debugging. Install the VPK on a jailbroken Vita.
+CMake builds the native compiler with the `host` preset, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `vita-arm`. It packages the executable, `main.dcb`, and `key2joy.cfg` into `dist/vita-arm-static/bennugd64.vpk` with title ID `BGDV00001`. The install directory also provides `eboot.bin`, `main.dcb`, and the unstripped `bgdi.elf` for debugging. Install the VPK on a jailbroken Vita.
 
 **Where `main.dcb` goes** (first match wins):
 
@@ -24,7 +24,7 @@ CMake builds the native compiler with `vita-host`, compiles the demos in the bui
 2. `app0:/main.dcb` — bundled in the VPK (`hello.dcb` from `ports/shared/assets/demos/hello.prg`)
 3. `app0:/` cwd as `main.dcb`
 
-Other assets (FPG, WAV, palettes, …) also go in `ux0:/data/bennugd64/` or next to the DCB in the VPK. Compile with the matching `vita-host` `bgdc`, not a random desktop Bennu.
+Other assets (FPG, WAV, palettes, …) also go in `ux0:/data/bennugd64/` or next to the DCB in the VPK. Compile with a `bgdc` built with the `host` preset, not a random desktop Bennu.
 
 On **real hardware**, relative `fopen` does not follow POSIX cwd the way Vita3K does. The interpreter prefixes asset opens with the directory that held `main.dcb` (`ux0:/data/bennugd64/` or `app0:/`) so both the emulator and a device see the same files.
 

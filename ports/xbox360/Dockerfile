@@ -1,5 +1,7 @@
+# check=skip=InvalidDefaultArgInFrom
 # Open Xbox 360 homebrew toolchain. Produces XeLL-loadable ELF32 binaries.
-FROM --platform=linux/amd64 free60/libxenon:latest
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLATFORM=xbox360 \

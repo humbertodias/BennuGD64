@@ -1,12 +1,13 @@
+# check=skip=InvalidDefaultArgInFrom
 # Nintendo Wii homebrew toolchain (linux/amd64: devkitPPC host tools are x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-wii \
-#     -f ports/wii/Dockerfile ports
+#   cmake -P scripts/build.cmake wii image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-wii cmake --preset wii-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 
-FROM devkitpro/devkitppc:latest
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLATFORM=wii \

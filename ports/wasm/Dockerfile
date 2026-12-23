@@ -1,8 +1,7 @@
 # Emscripten web player toolchain.
-#   docker build --build-arg EMSCRIPTEN_VERSION=6.0.6 \
-#     -t bennugd64-wasm -f ports/wasm/Dockerfile ports
+# The build args come from versions.env: cmake -P scripts/build.cmake wasm image
 
-ARG EMSCRIPTEN_VERSION=6.0.6
+ARG EMSCRIPTEN_VERSION
 FROM emscripten/emsdk:${EMSCRIPTEN_VERSION}
 
 ENV DEBIAN_FRONTEND=noninteractive \

@@ -1,10 +1,7 @@
 {
   "name": "BennuGD64 Linux",
-  "build": {
-    "dockerfile": "../ports/linux/Dockerfile",
-    "context": "../ports",
-    "target": "linux"
-  },
+  "initializeCommand": "cmake -P \"${localWorkspaceFolder}/scripts/build.cmake\" linux image",
+  "image": "bennugd64-linux",
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",
   "remoteUser": "root",

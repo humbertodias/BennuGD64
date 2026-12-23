@@ -1,15 +1,30 @@
 cmake_minimum_required (VERSION 3.19)
 
-# Serialize each argument separately. CMake lists split values such as prefetch options on semicolons.
+# Append each argument as a quoted CMake argument. A CMake list would split values
+# such as prefetch options on semicolons; quoted arguments keep them whole.
 function (append_args output)
   math (EXPR _last "${ARGC} - 1")
   foreach (_index RANGE 1 "${_last}")
     string (REPLACE "\\" "\\\\" _value "${ARGV${_index}}")
-    string (REPLACE "\n" "\\n" _value "${_value}")
-    string (REPLACE "\r" "\\r" _value "${_value}")
-    string (APPEND ${output} "${_value}\n")
+    string (REPLACE "\"" "\\\"" _value "${_value}")
+    string (REPLACE "$" "\\$" _value "${_value}")
+    string (APPEND ${output} " \"${_value}\"")
   endforeach ()
   set ("${output}" "${${output}}" PARENT_SCOPE)
+endfunction ()
+
+# Run arguments built with append_args. The command shares this process's terminal,
+# so docker run -it works; a failure stops the launcher with an error.
+function (run_args arguments)
+  cmake_language (EVAL CODE "execute_process (COMMAND${arguments} RESULT_VARIABLE _result)")
+  if (NOT _result EQUAL 0)
+    message (FATAL_ERROR "Command failed (${_result}):${arguments}")
+  endif ()
+endfunction ()
+
+# Print text on stdout without a prefix (message() writes to stderr).
+function (print_lines text)
+  execute_process (COMMAND "${CMAKE_COMMAND}" -E echo "${text}" COMMAND_ERROR_IS_FATAL ANY)
 endfunction ()
 
 function (docker_command output)

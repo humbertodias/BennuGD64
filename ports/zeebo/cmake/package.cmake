@@ -1,7 +1,7 @@
 include ("${CMAKE_SOURCE_DIR}/ports/shared/cmake/HostDemos.cmake")
 find_program (BENNUGD_WINE wine NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 set (_zeebo_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/zeebo-demos")
-bennugd_compile_demos (zeebo-host "${_zeebo_dcb_dir}" _zeebo_dcbs)
+bennugd_compile_demos ("${_zeebo_dcb_dir}" _zeebo_dcbs)
 set (_zeebo_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
 set (_zeebo_prepare "${CMAKE_CURRENT_LIST_DIR}/../scripts/zeebo-elf2mod-prep.py")
 set (_zeebo_elf2mod "${ZEEBO_BREW_TOOLSET}/bin/elf2mod.exe")

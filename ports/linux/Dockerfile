@@ -1,5 +1,5 @@
 # Native Linux toolchain.
-#   docker build --target linux -t bennugd64-linux -f ports/linux/Dockerfile ports
+# The build args come from versions.env: cmake -P scripts/build.cmake linux image
 
 FROM ubuntu:22.04 AS linux
 
@@ -9,7 +9,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
-        cmake \
         curl \
         git \
         ninja-build \
@@ -39,6 +38,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libsamplerate0-dev \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system --add safe.directory '*'
+
+# Ubuntu 22.04 ships CMake 3.22; the presets need the release pinned in versions.env.
+ARG CMAKE_VERSION
+COPY shared/scripts/install-cmake.sh /tmp/
+RUN sh /tmp/install-cmake.sh && rm /tmp/install-cmake.sh
 
 WORKDIR /src
 CMD ["bash"]

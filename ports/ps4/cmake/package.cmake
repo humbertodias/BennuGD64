@@ -7,7 +7,7 @@ find_program (BENNUGD_PS4_CREATE_GP4 create-gp4 HINTS ${_ps4_tool_hints} REQUIRE
 find_package (Python3 REQUIRED COMPONENTS Interpreter)
 
 set (_ps4_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/ps4-demos")
-bennugd_compile_demos (ps4-host "${_ps4_dcb_dir}" _ps4_dcbs)
+bennugd_compile_demos ("${_ps4_dcb_dir}" _ps4_dcbs)
 
 set (_ps4_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
 set (_ps4_icon_script "${CMAKE_CURRENT_LIST_DIR}/../scripts/make-icon.py")

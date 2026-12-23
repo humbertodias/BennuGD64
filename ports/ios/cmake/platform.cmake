@@ -1,5 +1,5 @@
 # Apple iOS: static modules, interpreter-only app bundle (bgdi.app).
-# Compile .prg with the ios-host preset (native Linux/macOS bgdc).
+# Compile .prg with the host preset (native Linux/macOS bgdc).
 # Docker: osxcross + iPhoneOS.sdk (ports/ios/cmake/osxcross-ios.cmake). Native Mac
 # can still pass -G Xcode without a toolchain file.
 

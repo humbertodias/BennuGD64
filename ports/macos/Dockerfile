@@ -2,8 +2,8 @@
 # Apple’s SDK is not in this repo: the image build downloads MacOSX*.sdk.tar.xz
 # (Xcode license: https://www.apple.com/legal/sla/docs/xcode.pdf).
 #
-#   bash scripts/build.sh macos
-#   bash scripts/build.sh macos arm64
+#   cmake -P scripts/build.cmake macos-x86_64-static
+#   cmake -P scripts/build.cmake macos-arm64-static
 #
 # SDL3 is FetchContent (not osxcross-macports libsdl2).
 # MacOSX 15.x libc++ needs Clang 16+; Ubuntu 22.04’s Clang 14 fails with
@@ -11,10 +11,10 @@
 
 FROM ubuntu:24.04
 
-ARG MACOSX_SDK=15.5
-ARG MACOSX_SDK_SHA256=c15cf0f3f17d714d1aa5a642da8e118db53d79429eb015771ba816aa7c6c1cbd
-ARG OSX_VERSION_MIN=11.0
-ARG CMAKE_VERSION=3.28.6
+ARG MACOSX_SDK
+ARG MACOSX_SDK_SHA256
+ARG OSX_VERSION_MIN
+ARG CMAKE_VERSION
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLATFORM=macos \
@@ -72,25 +72,15 @@ ENV SDKROOT=/opt/osxcross/target/SDK/MacOSX.sdk \
 
 # SDL3 3.4 needs CMake 3.24+; keep a current Kitware binary.
 ARG CMAKE_VERSION
-RUN arch="$(uname -m)" \
-    && case "${arch}" in \
-         x86_64) carch=x86_64 ;; \
-         aarch64|arm64) carch=aarch64 ;; \
-         *) echo "unsupported cmake host arch: ${arch}" >&2; exit 1 ;; \
-       esac \
-    && curl -fsSL -o /tmp/cmake.tgz \
-         "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-${carch}.tar.gz" \
-    && tar -xzf /tmp/cmake.tgz -C /opt \
-    && rm /tmp/cmake.tgz \
-    && ln -sfn /opt/cmake-${CMAKE_VERSION}-linux-${carch}/bin/* /usr/local/bin/ \
-    && cmake --version
+COPY shared/scripts/install-cmake.sh /tmp/
+RUN sh /tmp/install-cmake.sh && rm /tmp/install-cmake.sh
 
 # Ad-hoc signer for Mach-O after install_name_tool (osxcross cctools do not re-sign):
 # rcodesign (apple-codesign), used by ports/macos/scripts/codesign.sh.
 # rcodesign reads every RCODESIGN_* variable as a setting and rejects unknown ones: do not use that prefix.
-ARG APPLE_CODESIGN_VERSION=0.29.0
-ARG APPLE_CODESIGN_SHA256_X86_64=dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
-ARG APPLE_CODESIGN_SHA256_AARCH64=4af92c87ddf52f5f2d1258a3b4e56c7dcb8f1b2468df744976c5f139e031961f
+ARG APPLE_CODESIGN_VERSION
+ARG APPLE_CODESIGN_SHA256_X86_64
+ARG APPLE_CODESIGN_SHA256_AARCH64
 RUN arch="$(uname -m)" \
     && case "${arch}" in \
          x86_64) rarch=x86_64; sha="${APPLE_CODESIGN_SHA256_X86_64}" ;; \

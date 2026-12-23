@@ -20,7 +20,7 @@ if (BENNUGD_PS3_PKG MATCHES "\\.py$")
 endif ()
 
 set (_ps3_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/ps3-demos")
-bennugd_compile_demos (ps3-host "${_ps3_dcb_dir}" _ps3_dcbs)
+bennugd_compile_demos ("${_ps3_dcb_dir}" _ps3_dcbs)
 
 set (_ps3_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
 set (_ps3_app "${CMAKE_CURRENT_BINARY_DIR}/ps3-app")

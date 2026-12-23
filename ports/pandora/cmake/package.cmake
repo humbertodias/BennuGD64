@@ -1,7 +1,7 @@
 include ("${CMAKE_SOURCE_DIR}/ports/shared/cmake/HostDemos.cmake")
 find_program (BENNUGD_MKSQUASHFS mksquashfs REQUIRED)
 set (_pandora_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/pandora-demos")
-bennugd_compile_demos (pandora-host "${_pandora_dcb_dir}" _pandora_dcbs)
+bennugd_compile_demos ("${_pandora_dcb_dir}" _pandora_dcbs)
 set (_pandora_xml "${CMAKE_CURRENT_LIST_DIR}/../assets/PXML.xml")
 set (_pandora_tree "${CMAKE_CURRENT_BINARY_DIR}/pandora-app")
 set (_pandora_pnd "${CMAKE_CURRENT_BINARY_DIR}/bennugd64.pnd")

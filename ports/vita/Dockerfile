@@ -1,5 +1,6 @@
+# check=skip=InvalidDefaultArgInFrom
 # PlayStation Vita homebrew toolchain (linux/amd64 and linux/arm64).
-#   docker build -t bennugd64-vita -f ports/vita/Dockerfile ports
+#   cmake -P scripts/build.cmake vita image   (build args come from versions.env)
 #   docker run --rm -v "$PWD":/src -w /src \
 #     bennugd64-vita cmake --preset vita-package
 #
@@ -7,7 +8,8 @@
 # Compiler, vitasdk, CMake, vita-elf-create / vita-make-fself / vita-pack-vpk
 # come from vitasdk/vitasdk (Ubuntu 24.04). Host gcc/ninja are added for native bgdc.
 
-FROM vitasdk/vitasdk:latest
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ENV PLATFORM=vita
 

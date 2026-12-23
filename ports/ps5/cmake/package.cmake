@@ -2,7 +2,7 @@ include ("${CMAKE_SOURCE_DIR}/ports/shared/cmake/HostDemos.cmake")
 find_package (Python3 REQUIRED COMPONENTS Interpreter)
 set (PS5_NATIVE_TOOLS "/opt/ps5-native" CACHE PATH "PS5 native application tools")
 set (_ps5_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/ps5-demos")
-bennugd_compile_demos (ps5-host "${_ps5_dcb_dir}" _ps5_dcbs)
+bennugd_compile_demos ("${_ps5_dcb_dir}" _ps5_dcbs)
 
 # The native title needs different SDL settings from the standalone payload.
 set (_ps5_native_build "${CMAKE_CURRENT_BINARY_DIR}/native")

@@ -1,6 +1,6 @@
 include (ExternalProject)
-set (BENNUGD_WASI_SDK_VERSION "33" CACHE STRING "WASI SDK version")
-set (BENNUGD_WASI_SDK_VERSION_FULL "${BENNUGD_WASI_SDK_VERSION}.0" CACHE STRING "WASI SDK release")
+set (BENNUGD_WASI_SDK_VERSION "${BENNUGD_PIN_WASI_SDK_VERSION}" CACHE STRING "WASI SDK version")
+set (BENNUGD_WASI_SDK_VERSION_FULL "${BENNUGD_PIN_WASI_SDK_VERSION_FULL}" CACHE STRING "WASI SDK release")
 set (_wasi_binary "${CMAKE_CURRENT_BINARY_DIR}/wasi")
 set (_wasi_bgdc "${_wasi_binary}/core/bgdc/src/bgdc.wasm")
 ExternalProject_Add (wasm_wasi_compiler

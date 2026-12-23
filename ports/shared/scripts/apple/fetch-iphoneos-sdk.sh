@@ -1,11 +1,11 @@
 #!/bin/sh
-# Sparse-checkout one iPhoneOS.sdk from xybp888/iOS-SDKs (headers + TBD stubs).
+# Sparse-checkout one iPhoneOS.sdk (headers + TBD stubs) from the repository pinned in versions.env.
 # Apple's SDK license: https://www.apple.com/legal/sla/docs/xcode.pdf
 set -eu
 DEST="${1:-/opt/apple/iPhoneOS.sdk}"
-SDK_NAME="${IPHONEOS_SDK_NAME:-iPhoneOS17.5.sdk}"
-REPO="${IPHONEOS_SDK_REPO:-https://github.com/xybp888/iOS-SDKs.git}"
-REF="${IPHONEOS_SDK_REF:-1b92ff4a8928f582876e1d388d1381c6a0c59eb9}"
+SDK_NAME="${IPHONEOS_SDK_NAME:?set IPHONEOS_SDK_NAME from versions.env}"
+REPO="${IPHONEOS_SDK_REPO:?set IPHONEOS_SDK_REPO from versions.env}"
+REF="${IPHONEOS_SDK_REF:?set IPHONEOS_SDK_REF from versions.env}"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT

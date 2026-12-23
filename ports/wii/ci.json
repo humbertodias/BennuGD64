@@ -1,6 +1,8 @@
 [
   {
     "artifact": "wii-powerpc",
-    "timeout": 150
+    "timeout": 150,
+    "static": "wii-package",
+    "libretro": "wii-powerpc-libretro"
   }
 ]

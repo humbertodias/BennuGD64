@@ -3,9 +3,9 @@
 Run the commands below from the repository root. See the [common build guide](../../BUILDING.md) for prerequisites and build modes.
 
 ```shell
-bash scripts/build.sh linux
-bash scripts/build.sh linux shared
-bash scripts/build.sh linux libretro
+cmake -P scripts/build.cmake static
+cmake -P scripts/build.cmake shared
+cmake -P scripts/build.cmake libretro
 ```
 
 Artifacts are written to `dist/linux-static/`, `dist/linux-shared/`, and

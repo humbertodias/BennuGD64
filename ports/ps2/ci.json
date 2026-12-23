@@ -1,6 +1,8 @@
 [
   {
     "artifact": "ps2-mips",
-    "timeout": 150
+    "timeout": 150,
+    "static": "ps2-package",
+    "libretro": "ps2-mips-libretro"
   }
 ]

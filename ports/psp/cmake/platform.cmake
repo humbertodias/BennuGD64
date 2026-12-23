@@ -1,5 +1,5 @@
 # PlayStation Portable homebrew: static modules, interpreter only (bgdi.elf → EBOOT.PBP).
-# Compile .prg on a host with the psp-host preset.
+# Compile .prg on a host with the host preset.
 
 set (STATIC_MODULES ON CACHE BOOL "PSP homebrew is a single ELF/PBP" FORCE)
 set (INTERPRETER_ONLY ON CACHE BOOL "PBP ships the interpreter; compile .prg on a host" FORCE)

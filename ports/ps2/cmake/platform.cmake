@@ -1,5 +1,5 @@
 # PlayStation 2 homebrew: static modules, interpreter only (bgdi.elf).
-# Compile .prg on a host with the ps2-host preset.
+# Compile .prg on a host with the host preset.
 
 set (STATIC_MODULES ON CACHE BOOL "PS2 homebrew is a single ELF" FORCE)
 set (INTERPRETER_ONLY ON CACHE BOOL "ELF ships the interpreter; compile .prg on a host" FORCE)

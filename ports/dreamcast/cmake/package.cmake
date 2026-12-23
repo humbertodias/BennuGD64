@@ -4,7 +4,7 @@ find_program (BENNUGD_MKDCDISC mkdcdisc HINTS /opt/toolchains/dc/bin
   NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 
 set (_dreamcast_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/dreamcast-demos")
-bennugd_compile_demos (dreamcast-host "${_dreamcast_dcb_dir}" _dreamcast_dcbs)
+bennugd_compile_demos ("${_dreamcast_dcb_dir}" _dreamcast_dcbs)
 
 set (_dreamcast_manifest "${CMAKE_CURRENT_BINARY_DIR}/dreamcast-disc-manifest.txt")
 file (GENERATE OUTPUT "${_dreamcast_manifest}" CONTENT "${_dreamcast_dcbs}\n")

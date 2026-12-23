@@ -1,6 +1,8 @@
 [
   {
     "artifact": "web-wasm32",
-    "timeout": 120
+    "timeout": 120,
+    "static": "wasm-package",
+    "libretro": "wasm-libretro"
   }
 ]

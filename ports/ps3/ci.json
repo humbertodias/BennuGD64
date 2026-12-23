@@ -1,6 +1,8 @@
 [
   {
     "artifact": "ps3-ppu",
-    "timeout": 210
+    "timeout": 210,
+    "static": "ps3-package",
+    "libretro": "ps3-ppu-libretro"
   }
 ]

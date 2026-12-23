@@ -1,6 +1,8 @@
 [
   {
     "artifact": "switch-aarch64",
-    "timeout": 150
+    "timeout": 150,
+    "static": "switch-package",
+    "libretro": "switch-aarch64-libretro"
   }
 ]

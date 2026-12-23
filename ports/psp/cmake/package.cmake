@@ -8,7 +8,7 @@ find_program (BENNUGD_PACK_PBP pack-pbp HINTS "${PSPDEV}/bin"
   NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 
 set (_psp_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/psp-demos")
-bennugd_compile_demos (psp-host "${_psp_dcb_dir}" _psp_dcbs)
+bennugd_compile_demos ("${_psp_dcb_dir}" _psp_dcbs)
 
 set (_psp_app "${CMAKE_CURRENT_BINARY_DIR}/psp-app")
 set (_psp_elf "${_psp_app}/bgdi.elf")

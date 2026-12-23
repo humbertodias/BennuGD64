@@ -208,7 +208,7 @@ static void ps3_missing_dcb( void )
         SDL_RenderDebugText( renderer, 16, 120, "The PKG also looks in USRDIR:" );
         SDL_RenderDebugText( renderer, 16, 136, "/dev_hdd0/game/" BENNUGD_PS3_TITLE_ID "/USRDIR/main.dcb" );
         SDL_RenderDebugText( renderer, 16, 168, "Compile with this tree's" );
-        SDL_RenderDebugText( renderer, 16, 184, "ps3-host bgdc (not PC Bennu)." );
+        SDL_RenderDebugText( renderer, 16, 184, "host-preset bgdc (not PC Bennu)." );
         SDL_RenderDebugText( renderer, 16, 216, "Log: /dev_hdd0/tmp/bennugd64/bgdi.log" );
         SDL_RenderDebugText( renderer, 16, 232, "CROSS / START / SELECT: quit" );
         SDL_RenderPresent( renderer );

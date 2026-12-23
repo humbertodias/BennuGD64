@@ -62,7 +62,7 @@ jobs:
       - name: Resolve wasm install directory
         id: paths
         run: |
-          config="$(bash scripts/build.sh --build-config wasm)"
+          config="$(cmake -P scripts/build.cmake --build-config wasm-package)"
           mapfile -t fields <<< "$config"
           printf 'install_dir=%s\n' "${fields[2]}" >> "$GITHUB_OUTPUT"
 

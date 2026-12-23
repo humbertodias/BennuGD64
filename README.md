@@ -77,10 +77,10 @@ cmake --install build-static --prefix dist/bennugd64
 <summary>Docker ports</summary>
 
 ```shell
-bash scripts/build.sh switch
-bash scripts/build.sh wasm
-bash scripts/build.sh macos arm64
-bash scripts/build.sh windows shared
+cmake -P scripts/build.cmake switch
+cmake -P scripts/build.cmake wasm
+cmake -P scripts/build.cmake macos-arm64-static
+cmake -P scripts/build.cmake windows-shared
 ```
 
 </details>
@@ -89,8 +89,8 @@ bash scripts/build.sh windows shared
 <summary>Libretro core</summary>
 
 ```shell
-bash scripts/build.sh macos arm64 libretro
-bash scripts/build.sh switch libretro
+cmake -P scripts/build.cmake macos-arm64-libretro
+cmake -P scripts/build.cmake switch-aarch64-libretro
 ```
 
 See the [native Libretro build instructions](BUILDING.md#libretro-retroarch) to use the `libretro` CMake preset.

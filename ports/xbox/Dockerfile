@@ -1,13 +1,14 @@
+# check=skip=InvalidDefaultArgInFrom
 # Original Xbox homebrew toolchain (linux/amd64: nxdk host tools are x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-xbox \
-#     -f ports/xbox/Dockerfile ports
+#   cmake -P scripts/build.cmake xbox image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
-#     --entrypoint /bin/sh bennugd64-xbox -c 'eval $($NXDK_DIR/bin/activate -s); cmake --preset xbox-i386'
+#     bennugd64-xbox cmake --preset xbox-i386   (NXDK_DIR and PATH are set in the image)
 #
 # Based on xboxdev/nxdk. Adds cmake/ninja/zip for BennuGD64 host+cross builds.
 # Does not clone this repo or bake Bennu into the image.
 
-FROM --platform=linux/amd64 xboxdev/nxdk:latest
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLATFORM=xbox \

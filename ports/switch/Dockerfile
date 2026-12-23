@@ -1,12 +1,13 @@
+# check=skip=InvalidDefaultArgInFrom
 # Nintendo Switch homebrew toolchain (linux/amd64: devkitA64 host tools are x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-switch \
-#     -f ports/switch/Dockerfile ports
+#   cmake -P scripts/build.cmake switch image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-switch cmake --preset switch-package
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.
 
-FROM devkitpro/devkita64:latest
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLATFORM=switch \

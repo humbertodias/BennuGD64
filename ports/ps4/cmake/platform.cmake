@@ -1,5 +1,5 @@
 # PlayStation 4 homebrew: static modules, interpreter only (bgdi → eboot.bin / PKG).
-# Compile .prg on a host with the ps4-host preset.
+# Compile .prg on a host with the host preset.
 #
 # SDL3 provides software surfaces/timers; Bennu drives OpenOrbis VideoOut,
 # AudioOut and Pad directly.

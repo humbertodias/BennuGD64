@@ -1,6 +1,5 @@
 # PlayStation 4 homebrew toolchain (linux/amd64: OpenOrbis host tools are x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-ps4 \
-#     -f ports/ps4/Dockerfile ports
+#   cmake -P scripts/build.cmake ps4 image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-ps4 cmake --preset ps4-package
 #
@@ -9,8 +8,8 @@
 # cmake, ninja, and gcc are on Ubuntu 24.04 for native bgdc + Orbis cross.
 # PkgTool.Core is netcoreapp3.0 and needs libssl1.1 (not in Ubuntu 24.04).
 
-ARG OO_PS4_TOOLCHAIN_VERSION=v0.5.4
-ARG OO_PS4_TOOLCHAIN_ASSET=toolchain-llvm-18.tar.gz
+ARG OO_PS4_TOOLCHAIN_VERSION
+ARG OO_PS4_TOOLCHAIN_ASSET
 
 FROM ubuntu:24.04 AS setup
 

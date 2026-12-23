@@ -9,7 +9,7 @@ Microsoft XDK headers or generate an XEX.
 Run the commands below from the repository root. See the [common build guide](../../BUILDING.md) for prerequisites and build modes.
 
 ```sh
-bash scripts/build.sh xbox360
+cmake -P scripts/build.cmake xbox360
 ```
 
 The package is written to `dist/xbox360-powerpc-static/`. The toolchain image

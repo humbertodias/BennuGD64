@@ -178,7 +178,7 @@ static void vita_missing_dcb( void )
         SDL_RenderDebugText( renderer, 16, 104, "The VPK also looks in:" );
         SDL_RenderDebugText( renderer, 16, 120, "app0:/main.dcb" );
         SDL_RenderDebugText( renderer, 16, 152, "Compile with this tree's" );
-        SDL_RenderDebugText( renderer, 16, 168, "vita-host bgdc (not PC Bennu)." );
+        SDL_RenderDebugText( renderer, 16, 168, "host-preset bgdc (not PC Bennu)." );
         SDL_RenderDebugText( renderer, 16, 200, "Log: ux0:/data/bennugd64/bgdi.log" );
         SDL_RenderDebugText( renderer, 16, 216, "CROSS / START / SELECT: quit" );
         SDL_RenderPresent( renderer );

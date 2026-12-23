@@ -2,6 +2,8 @@
   {
     "artifact": "windows-x86_64",
     "timeout": 150,
-    "shared": true
+    "static": "windows-static",
+    "shared": "windows-shared",
+    "libretro": "windows-libretro"
   }
 ]

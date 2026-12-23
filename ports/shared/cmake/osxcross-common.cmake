@@ -2,7 +2,9 @@
 # CMakeFindBinUtils requires install_name_tool on Darwin (libpng enables ASM).
 
 set (CMAKE_SYSTEM_NAME Darwin)
-set (CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
+include (${CMAKE_CURRENT_LIST_DIR}/Versions.cmake)
+bennugd_read_pins ()
+set (CMAKE_OSX_DEPLOYMENT_TARGET "${BENNUGD_PIN_OSXCROSS_OSX_VERSION_MIN}" CACHE STRING "")
 
 if (DEFINED ENV{SDKROOT} AND EXISTS "$ENV{SDKROOT}")
   set (CMAKE_OSX_SYSROOT "$ENV{SDKROOT}" CACHE PATH "")

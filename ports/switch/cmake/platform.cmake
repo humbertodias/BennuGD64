@@ -1,5 +1,5 @@
 # Nintendo Switch homebrew: static modules, interpreter only (bgdi.elf → .nro).
-# Compile .prg on a host with the switch-host preset.
+# Compile .prg on a host with the host preset.
 
 set (STATIC_MODULES ON CACHE BOOL "Switch homebrew is a single NRO" FORCE)
 set (INTERPRETER_ONLY ON CACHE BOOL "NRO ships the interpreter; compile .prg on a host" FORCE)

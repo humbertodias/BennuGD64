@@ -1,12 +1,7 @@
 {
   "name": "BennuGD64 Web (Emscripten)",
-  "build": {
-    "dockerfile": "../../ports/wasm/Dockerfile",
-    "context": "../../ports",
-    "args": {
-      "EMSCRIPTEN_VERSION": "6.0.6"
-    }
-  },
+  "initializeCommand": "cmake -P \"${localWorkspaceFolder}/scripts/build.cmake\" wasm image",
+  "image": "bennugd64-wasm",
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",
   "remoteUser": "root",

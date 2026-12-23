@@ -85,18 +85,26 @@ RUN arch="$(uname -m)" \
     && ln -sfn /opt/cmake-${CMAKE_VERSION}-linux-${carch}/bin/* /usr/local/bin/ \
     && cmake --version
 
-# Ad-hoc signer for Mach-O after install_name_tool (osxcross cctools do not re-sign).
-# Pin v0.1.3: later sigtool needs libplist and fails to build bundle.cpp on Clang 18.
-RUN git clone --depth 1 --branch v0.1.3 https://github.com/thefloweringash/sigtool.git /tmp/sigtool \
-    && cmake -S /tmp/sigtool -B /tmp/sigtool/build \
-         -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
-    && cmake --build /tmp/sigtool/build --parallel \
-    && install -m755 /tmp/sigtool/build/sigtool /usr/local/bin/sigtool \
-    && install -m755 /tmp/sigtool/build/codesign /usr/local/bin/osxcross-codesign \
-    && rm -rf /tmp/sigtool \
-    && ca="$(echo /opt/osxcross/target/bin/*-codesign_allocate | awk '{print $1}')" \
-    && test -x "${ca}" \
-    && ln -sfn "${ca}" /usr/local/bin/codesign_allocate
+# Ad-hoc signer for Mach-O after install_name_tool (osxcross cctools do not re-sign):
+# rcodesign (apple-codesign), used by ports/macos/scripts/codesign.sh.
+# rcodesign reads every RCODESIGN_* variable as a setting and rejects unknown ones: do not use that prefix.
+ARG APPLE_CODESIGN_VERSION=0.29.0
+ARG APPLE_CODESIGN_SHA256_X86_64=dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
+ARG APPLE_CODESIGN_SHA256_AARCH64=4af92c87ddf52f5f2d1258a3b4e56c7dcb8f1b2468df744976c5f139e031961f
+RUN arch="$(uname -m)" \
+    && case "${arch}" in \
+         x86_64) rarch=x86_64; sha="${APPLE_CODESIGN_SHA256_X86_64}" ;; \
+         aarch64|arm64) rarch=aarch64; sha="${APPLE_CODESIGN_SHA256_AARCH64}" ;; \
+         *) echo "unsupported rcodesign host arch: ${arch}" >&2; exit 1 ;; \
+       esac \
+    && name="apple-codesign-${APPLE_CODESIGN_VERSION}-${rarch}-unknown-linux-musl" \
+    && curl -fsSL --retry 3 -o "/tmp/${name}.tar.gz" \
+         "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F${APPLE_CODESIGN_VERSION}/${name}.tar.gz" \
+    && echo "${sha}  /tmp/${name}.tar.gz" | sha256sum -c - \
+    && tar -xzf "/tmp/${name}.tar.gz" -C /tmp \
+    && install -m755 "/tmp/${name}/rcodesign" /usr/local/bin/rcodesign \
+    && rm -rf "/tmp/${name}" "/tmp/${name}.tar.gz" \
+    && rcodesign --version
 
 WORKDIR /src
 CMD ["bash"]

@@ -121,4 +121,5 @@ retroarch.exe -L dist/windows-x86_64-libretro/bennugd_libretro.dll C:\path\to\ga
 * [FPG Editor](https://github.com/humbertodias/fpg-editor/) — create and edit FPG files.
 * [Debug Adapter Protocol](doc/dap.md) — use `bgdi-dap` with an editor that supports DAP over standard I/O.
 * [Interpreter modes](doc/ide.md) — run games with `bgdi`; embed or debug them with `bgdi-debug`.
+* [bgdi and bgdi-debug](doc/bgdi-debug.md) — why there are two interpreters, how they are built, and how to add debugger code.
 * [In-game debugger](DEBUG.md) — `bgdc -g`, `mod_debug`, then step processes in `bgdi`.

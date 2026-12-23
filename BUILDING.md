@@ -17,6 +17,7 @@
 | `ports/shared/cmake/DockerPackage.cmake` | Package build commands and SDK settings |
 | `ports/shared/cmake/PrefetchSources.cmake` | FetchContent source reuse and prefetch |
 | `ports/shared/cmake/BuildConfig.cmake` | Port, build and install directories of a preset |
+| `cmake/IdeVariant.cmake` | Sources compiled a second time for `bgdi-debug` ([details](doc/bgdi-debug.md)) |
 
 ## Docker
 
@@ -283,6 +284,9 @@ Docker builds already install into `dist/<target>/`.
 | `STATIC_MODULES` | ON | Link modules into `bgdi` (`OFF` builds shared `.so`/`.dll`) |
 | `NO_SOUND` | OFF | Build without SDL3_mixer |
 | `COMPILER_ONLY` | OFF | Build only `bgdc` (no `bgdi` / modules). Forced ON for WASI |
+| `BENNUGD_ENABLE_DEBUGGER` | ON for static desktop and web | Build `bgdi-debug` with `--debug` (see [bgdi and bgdi-debug](doc/bgdi-debug.md)) |
+| `BENNUGD_ENABLE_EMBEDDED_PLAYER` | ON for static desktop | Build `bgdi-debug` with `--embedded` |
+| `BENNUGD_BUILD_DAP` | ON | Build `bgdi-dap` (static desktop builds with the debugger enabled) |
 | `INTERPRETER_ONLY` | OFF | Build only `bgdi` (no `bgdc`). Used by the Emscripten, Android, tvOS, and iOS player builds |
 | `BENNUGD_WASI` | OFF | Cross-compile `bgdc` to wasm32-wasip1 (downloads wasi-sdk if needed) |
 | `BENNUGD_WASI_SDK_VERSION` | `WASI_SDK_VERSION` in `versions.env` | wasi-sdk major version to fetch when `BENNUGD_WASI=ON` |

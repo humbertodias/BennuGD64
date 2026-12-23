@@ -43,8 +43,9 @@ belong to the game. The existing `-d` diagnostic option and the
 Use `-DBENNUGD_ENABLE_DEBUGGER=OFF` or
 `-DBENNUGD_ENABLE_EMBEDDED_PLAYER=OFF` to omit the corresponding integration
 from `bgdi-debug`; with both off, no `bgdi-debug` is built. Only the runtime and
-module sources that change with them are compiled twice
-([cmake/IdeVariant.cmake](../cmake/IdeVariant.cmake)).
+module sources that change with them are compiled twice. See
+[bgdi and bgdi-debug](bgdi-debug.md) for the build and for adding debugger code
+to a source.
 The extensions are disabled for shared modules, libretro and console targets.
 `ctest -R ide.modes` runs `tests/ide_modes.py`, which exercises the four modes
 of `bgdi-debug`, the invalid inputs and the rejection in `bgdi`. Pass a folder

@@ -75,3 +75,6 @@ target_link_libraries (
   ${BENNUGD_SDL3_TARGET}
   ZLIB::ZLIB
 )
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (video g_video.c)

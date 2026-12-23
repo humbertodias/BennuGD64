@@ -567,3 +567,19 @@ if (BENNUGD_PS5_NATIVE_TITLE AND (PLATFORM_PS5 OR PS5))
   include ("${CMAKE_CURRENT_SOURCE_DIR}/../../../ports/ps5/cmake/native-title.cmake")
 endif ()
 endif ()
+
+# bgdi-debug: the same interpreter with the IDE integrations (--debug, --embedded).
+# It links the IDE copies of the few runtime and module sources that change with them
+# (cmake/IdeVariant.cmake) ahead of the libraries that bgdi uses unchanged.
+if (BENNUGD_IDE_DEFINITIONS)
+  get_target_property (_bgdi_sources bgdi SOURCES)
+  get_target_property (_bgdi_libraries bgdi LINK_LIBRARIES)
+  add_executable (bgdi-debug ${_bgdi_sources})
+  bennugd_link_ide_objects (bgdi-debug)
+  target_compile_definitions (bgdi-debug PRIVATE ${BENNUGD_IDE_DEFINITIONS})
+  target_link_libraries (bgdi-debug ${_bgdi_libraries})
+  add_dependencies (bgdi-debug bennugd_git_header)
+  if (EMSCRIPTEN)
+    bennugd_emscripten_link (bgdi-debug)
+  endif ()
+endif ()

@@ -24,3 +24,9 @@ install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.js" "$<TARGET_FILE_DIR:bgdi>/bgdi.w
 install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.js.map" "$<TARGET_FILE_DIR:bgdi>/bgdi.wasm.map" DESTINATION . OPTIONAL)
 install (DIRECTORY "${CMAKE_SOURCE_DIR}/ports/wasm/ide/" DESTINATION ide)
 install (DIRECTORY "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/" DESTINATION samples FILES_MATCHING PATTERN "*.prg")
+if (TARGET bgdi-debug)
+  # Hosts that drive --debug (doc/ide.md) load bgdi-debug.js instead of bgdi.js.
+  add_dependencies (wasm_package bgdi-debug)
+  install (FILES "$<TARGET_FILE_DIR:bgdi-debug>/bgdi-debug.js" "$<TARGET_FILE_DIR:bgdi-debug>/bgdi-debug.wasm"
+    "$<TARGET_FILE_DIR:bgdi-debug>/bgdi-debug.data" DESTINATION .)
+endif ()

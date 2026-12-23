@@ -172,3 +172,6 @@ if (STATIC_MODULES)
     mod_wpad
   )
 endif ()
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (bgdrtm interpreter.c strings.c ../../common/files.c)

@@ -331,7 +331,7 @@ jobs:
           - **zeebo-arm-static** — SD card tree `mif/bgdi.mif` and `mod/bgdi/bgdi.mod` (BREW applet BennuGD64). Copy both folders to the card root. Add this console's `bgdi.sig` under `mod/bgdi/`
           - **wii-powerpc-static** — homebrew DOL (`apps/bennugd64/boot.dol`); copy the folder to the SD card and launch from the Homebrew Channel
 
-          Editor extensions (debugging needs `bgdi-dap`, `bgdc`, and `bgdi` installed separately):
+          Editor extensions (debugging needs `bgdi-dap`, `bgdc`, and `bgdi-debug` installed separately):
           - **bennugd64-vscode-<version>.vsix** — VS Code; run `code --install-extension <file>.vsix`
           - **bennugd64-zed-<version>.zip** — Zed sources; extract, run `zed: install dev extension`, and select `zed-bennugd/` (requires Rust)
 

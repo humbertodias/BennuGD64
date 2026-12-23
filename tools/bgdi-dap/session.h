@@ -265,7 +265,7 @@ class Session {
                 throw Error("Compilation failed. See the debug console.");
         } else if (ext != ".dcb")
             throw Error("Expected a PRG source or a DCB compiled with -g");
-        std::vector<string> args{tool(a, "interpreter", "bgdi"), "--debug", dcb.u8string()};
+        std::vector<string> args{tool(a, "interpreter", "bgdi-debug"), "--debug", dcb.u8string()};
         for (auto &arg : a.value("args", Json::array()))
             args.push_back(arg.get<string>());
         studio.enabled = a.value("bennuStudio", 0) == 1;

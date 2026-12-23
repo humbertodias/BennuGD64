@@ -65,3 +65,6 @@ target_link_libraries (
   bgdrtm
   video
 )
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (key libkey.c)

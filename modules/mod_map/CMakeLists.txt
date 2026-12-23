@@ -37,3 +37,6 @@ target_link_libraries (
   video
   grbase
 )
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (mod_map mod_map.c)

@@ -228,7 +228,7 @@ end
     if not compiler.exists():
         compiler = ADAPTER.parent / "core/bgdc/src" / compiler.name
     # A pause that arrives in the same read as the previous command must still stop the VM.
-    interpreter = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else ADAPTER.with_name("bgdi" + ADAPTER.suffix)
+    interpreter = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else ADAPTER.with_name("bgdi-debug" + ADAPTER.suffix)
     if not interpreter.exists():
         interpreter = ADAPTER.parent / "core/bgdi/src" / interpreter.name
     vm_dir = root / "vm"

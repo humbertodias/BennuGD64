@@ -22,7 +22,7 @@ function findAdapter(folder) {
         } catch { /* Missing or inaccessible executable. */ }
     }
     throw new Error(configured ? 'Cannot execute bennugd.adapterPath: ' + configured :
-        'Install bgdi-dap with bgdc and bgdi on PATH or set bennugd.adapterPath in Settings.');
+        'Install bgdi-dap with bgdc and bgdi-debug on PATH or set bennugd.adapterPath in Settings.');
 }
 
 function activate(context) {

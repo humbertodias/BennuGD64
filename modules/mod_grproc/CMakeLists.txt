@@ -23,3 +23,6 @@ target_link_libraries (
   grbase
   scroll
 )
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (mod_grproc mod_grproc.c)

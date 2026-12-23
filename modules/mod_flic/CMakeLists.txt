@@ -19,3 +19,6 @@ target_link_libraries (
   blit
   grbase
 )
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (mod_flic mod_flic.c)

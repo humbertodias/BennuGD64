@@ -11,7 +11,8 @@ interpreters from the same runtime:
 Players and published games use `bgdi`. Editors, `bgdi-dap` and the IDE hosts
 described in [Interpreter modes](ide.md) start `bgdi-debug`. Shared-module,
 Libretro and console builds have no IDE integrations, so they build only
-`bgdi`.
+`bgdi`. The shared release packages borrow `bgdi-debug` from the static build
+(see [Packaging](#packaging)).
 
 ## Why two binaries
 
@@ -136,7 +137,19 @@ nm build-static/core/bgdi/src/bgdi-debug | grep -c editor_    # more than 0
 |---------|-------|
 | Linux, macOS, Windows `*-static` | `bgdi`, `bgdi-debug`, `bgdi-dap`, `bgdc` |
 | `web-wasm32-static` | `bgdi.js`/`.wasm`/`.data` and `bgdi-debug.js`/`.wasm`/`.data` |
-| Shared, Libretro, consoles | `bgdi` only |
+| Linux, macOS, Windows `*-shared` | `bgdi`, `bgdc`, `modules/`, plus `bgdi-debug` and `bgdi-dap` from the static package |
+| Libretro, consoles | `bgdi` only |
+
+A shared build cannot make its own `bgdi-debug`. There the sources that change
+with the integrations live in shared libraries (`libbgdrtm`, `libgrbase`,
+`mod_map` and others), which `bgdi` and every module load at run time. A
+second, debug copy of those libraries would have to win over the normal one in
+each module's library lookup, and Linux, macOS and Windows resolve libraries
+differently. Instead, the release job copies the static `bgdi-debug`, `bgdi-dap`,
+the nlohmann-json license and the MinGW runtime DLLs into the matching shared package. The
+static interpreter has every module built in, so it does not use `modules/`; it
+runs the same DCB files. A local build with the `shared` preset does not include
+them.
 
 The web IDE in `ports/wasm/ide` does not use `--debug`, so it loads `bgdi.js`.
 `bgdi-debug.data` holds the same demo files as `bgdi.data`.

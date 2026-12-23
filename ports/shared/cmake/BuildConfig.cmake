@@ -2,6 +2,10 @@ cmake_minimum_required (VERSION 3.19)
 
 include ("${CMAKE_CURRENT_LIST_DIR}/PresetPaths.cmake")
 
+# Docker builds put each preset's binaryDir under this folder (BENNUGD_BUILD_PREFIX in
+# CMakePresets.json), apart from the native build of the same preset.
+set (BENNUGD_DOCKER_BUILD_PREFIX "build-docker/")
+
 # Describe how the Docker launcher builds a configure preset. Call load_preset_index first.
 # A port name alone selects <port>-package. Sets PRESET, PLATFORM (the port whose image
 # builds it), BUILD_DIR, INSTALL_DIR, LIBRETRO, APPLE_VARIANT and NATIVE_APPLE_SIM.
@@ -42,6 +46,13 @@ function (resolve_build_config name)
     set (_native 1)
   endif ()
 
+  # Docker builds use their own build trees, so a native build of the same preset never
+  # finds a cache that points at /src. The container gets the same prefix.
+  if (_native)
+    unset (ENV{BENNUGD_BUILD_PREFIX})
+  else ()
+    set (ENV{BENNUGD_BUILD_PREFIX} "${BENNUGD_DOCKER_BUILD_PREFIX}")
+  endif ()
   preset_paths ("${name}" _build_dir _install_dir)
   set (PRESET "${name}" PARENT_SCOPE)
   set (PLATFORM "${_platform}" PARENT_SCOPE)

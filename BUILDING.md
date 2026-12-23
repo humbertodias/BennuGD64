@@ -37,12 +37,18 @@ builds the image of the port in the preset name (`static`, `shared` and `libretr
 image). A port name alone builds `<port>-package`. Any `*-libretro` preset in `CMakePresets.json`
 builds the Libretro core for that port.
 
+Docker builds keep their build trees under `build-docker/` (for example
+`build-docker/build-static`), because a CMake cache records the `/src` path of the container.
+A [native build](#native-cmake) of the same preset uses `build-static` and never sees the
+Docker cache. Both install to the same `installDir`. The launcher sets `BENNUGD_BUILD_PREFIX`,
+which the `binaryDir` of every preset starts with; leave it unset for native builds.
+
 Use `cmake -P scripts/build.cmake --build-config <preset>` to print
 the preset and its `binaryDir` and `installDir` from `CMakePresets.json` without starting Docker.
 
-Use `cmake -P scripts/build.cmake <preset> clean` to delete that preset's `binaryDir` and
-`installDir` (a port name alone cleans `<port>-package`). It works for native presets too and
-does not start Docker. To keep the configuration and remove only the compiled objects, run
+Use `cmake -P scripts/build.cmake <preset> clean` to delete that preset's native and Docker
+build trees and its `installDir` (a port name alone cleans `<port>-package`). It works for native
+presets too and does not start Docker. To keep the configuration and remove only the compiled objects, run
 `cmake --build --preset <preset> --target clean` where the preset was built (inside the image
 for Docker builds).
 

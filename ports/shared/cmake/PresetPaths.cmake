@@ -40,6 +40,11 @@ function (preset_directory source preset field output)
     message (FATAL_ERROR "${_name}: set ${field} to a directory")
   endif ()
   string (JSON _path GET "${preset}" "${field}")
+  # Expand $env{NAME} as CMake does; an unset variable expands to nothing.
+  # Docker builds set BENNUGD_BUILD_PREFIX to keep their trees apart from native ones.
+  while (_path MATCHES [[\$env\{([A-Za-z_][A-Za-z0-9_]*)\}]])
+    string (REPLACE "${CMAKE_MATCH_0}" "$ENV{${CMAKE_MATCH_1}}" _path "${_path}")
+  endwhile ()
 
   # Package paths are mounted in Docker. Prefetch can copy from external caches.
   if ("CHECKOUT" IN_LIST ARGN)

@@ -1,6 +1,6 @@
+# check=skip=InvalidDefaultArgInFrom
 # OpenPandora homebrew toolchain (linux/amd64: Ångström cross gcc is x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-pandora \
-#     -f ports/pandora/Dockerfile ports
+#   cmake -P scripts/build.cmake pandora image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-pandora cmake --preset pandora-arm
 #
@@ -8,7 +8,8 @@
 # Compiler, sysroot, CMake, and Ninja come from
 # scummvm/dockerized-toolchains:openpandora (GCC 8.3, glibc 2.9).
 
-FROM scummvm/dockerized-toolchains:openpandora
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLATFORM=pandora \

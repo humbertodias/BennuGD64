@@ -9,7 +9,7 @@ if (PLATFORM MATCHES "^(android|dreamcast|pandora|ps2|ps3|ps4|psp|switch|wii|xbo
   set (_platform linux/amd64)
 endif ()
 # Images that install the Kitware CMake release pinned in versions.env.
-if (PLATFORM MATCHES "^(android|linux|windows|macos|ios|tvos)$")
+if (PLATFORM MATCHES "^(android|linux|windows|macos|ios|tvos|zeebo)$")
   set (_build_arg_names CMAKE_VERSION)
 endif ()
 if (PLATFORM STREQUAL "linux")
@@ -31,6 +31,11 @@ elseif (PLATFORM STREQUAL "dreamcast")
   set (_build_arg_names KOS_GIT_REF)
 elseif (PLATFORM STREQUAL "wasm")
   set (_build_arg_names EMSCRIPTEN_VERSION)
+endif ()
+# Third-party base images are pinned by digest in versions.env as <PORT>_BASE_IMAGE.
+string (TOUPPER "${PLATFORM}_BASE_IMAGE" _base_image)
+if (_base_image IN_LIST _versions)
+  list (APPEND _build_arg_names "BASE_IMAGE=${_base_image}")
 endif ()
 
 set (_build_args)

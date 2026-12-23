@@ -1,5 +1,5 @@
 # PlayStation 5 payload and native application toolchain.
-#   docker build -t bennugd64-ps5 -f ports/ps5/Dockerfile ports
+#   cmake -P scripts/build.cmake ps5 image   (build args come from versions.env)
 #   docker run --rm -v "$PWD":/src -w /src bennugd64-ps5 cmake --preset ps5-x86_64
 #
 # Toolchain only: does not clone this repo or bake Bennu into the image.

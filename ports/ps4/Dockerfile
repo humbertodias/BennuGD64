@@ -1,6 +1,5 @@
 # PlayStation 4 homebrew toolchain (linux/amd64: OpenOrbis host tools are x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-ps4 \
-#     -f ports/ps4/Dockerfile ports
+#   cmake -P scripts/build.cmake ps4 image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-ps4 cmake --preset ps4-package
 #

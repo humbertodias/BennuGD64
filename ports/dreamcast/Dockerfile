@@ -1,6 +1,6 @@
+# check=skip=InvalidDefaultArgInFrom
 # Sega Dreamcast homebrew toolchain (linux/amd64).
-#   docker build --platform linux/amd64 -t bennugd64-dreamcast \
-#     -f ports/dreamcast/Dockerfile ports
+#   cmake -P scripts/build.cmake dreamcast image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-dreamcast cmake --preset dreamcast-package
 #
@@ -15,7 +15,8 @@
 # entrypoint and environ.sh.master; the new doc/environ.sh.sample still
 # points at /opt/toolchains/dc.
 
-FROM kallistios/dc-kos-toolchain:latest
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ENV PLATFORM=dreamcast \
     PATH="/opt/toolchains/dc/bin:/opt/toolchains/dc/sh-elf/bin:/opt/toolchains/dc/kos/utils/build_wrappers:${PATH}"

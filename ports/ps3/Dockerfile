@@ -1,6 +1,6 @@
+# check=skip=InvalidDefaultArgInFrom
 # PlayStation 3 homebrew toolchain (linux/amd64: PPU host tools are x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-ps3 \
-#     -f ports/ps3/Dockerfile ports
+#   cmake -P scripts/build.cmake ps3 image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-ps3 cmake --preset ps3-package
 #
@@ -8,7 +8,8 @@
 # Compiler and PSL1GHT (sprxlinker, make_self_npdrm, sfo.py, pkg.py) come from
 # hldtux/ps3dev. Host gcc/ninja/cmake/python3 are on Ubuntu 24.04 for native bgdc.
 
-FROM --platform=linux/amd64 hldtux/ps3dev:latest AS ps3dev
+ARG BASE_IMAGE
+FROM --platform=linux/amd64 ${BASE_IMAGE} AS ps3dev
 
 FROM ubuntu:24.04
 

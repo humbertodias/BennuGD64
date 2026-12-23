@@ -1,6 +1,6 @@
+# check=skip=InvalidDefaultArgInFrom
 # PlayStation 2 homebrew toolchain (linux/amd64: EE host tools are x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-ps2 \
-#     -f ports/ps2/Dockerfile ports
+#   cmake -P scripts/build.cmake ps2 image   (build args come from versions.env)
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-ps2 cmake --preset ps2-package
 #
@@ -8,7 +8,8 @@
 # Compiler, ps2sdk, gsKit, and bin2c come from ps2dev/ps2dev.
 # Host gcc/ninja/cmake are added for native bgdc.
 
-FROM ps2dev/ps2dev:latest
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ENV PLATFORM=ps2 \
     PS2DEV=/usr/local/ps2dev \

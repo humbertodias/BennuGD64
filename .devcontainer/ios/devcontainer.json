@@ -1,9 +1,7 @@
 {
   "name": "BennuGD64 iOS (osxcross)",
-  "build": {
-    "dockerfile": "../../ports/ios/Dockerfile",
-    "context": "../../ports"
-  },
+  "initializeCommand": "cmake -P \"${localWorkspaceFolder}/scripts/build.cmake\" ios image",
+  "image": "bennugd64-ios",
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",
   "remoteUser": "root",

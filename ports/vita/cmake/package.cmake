@@ -10,7 +10,7 @@ find_program (BENNUGD_VITA_PACK_VPK vita-pack-vpk HINTS "${VITASDK}/bin"
   NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 
 set (_vita_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/vita-demos")
-bennugd_compile_demos (vita-host "${_vita_dcb_dir}" _vita_dcbs)
+bennugd_compile_demos ("${_vita_dcb_dir}" _vita_dcbs)
 
 set (_vita_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
 set (_vita_app "${CMAKE_CURRENT_BINARY_DIR}/vita-app")

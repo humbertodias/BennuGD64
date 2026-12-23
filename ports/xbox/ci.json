@@ -1,6 +1,8 @@
 [
   {
     "artifact": "xbox-i386",
-    "timeout": 210
+    "timeout": 210,
+    "static": "xbox-package",
+    "libretro": "xbox-i386-libretro"
   }
 ]

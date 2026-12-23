@@ -3,7 +3,7 @@ include ("${CMAKE_SOURCE_DIR}/ports/shared/cmake/HostDemos.cmake")
 find_program (BENNUGD_EXTRACT_XISO extract-xiso
   HINTS "${NXDK_DIR}/tools/extract-xiso/build" NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 set (_xbox_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/xbox-demos")
-bennugd_compile_demos (xbox-host "${_xbox_dcb_dir}" _xbox_dcbs)
+bennugd_compile_demos ("${_xbox_dcb_dir}" _xbox_dcbs)
 set (_xbox_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
 set (_xbox_tree "${CMAKE_CURRENT_BINARY_DIR}/xbox-disc")
 set (_xbox_iso "${CMAKE_CURRENT_BINARY_DIR}/bennugd64.iso")

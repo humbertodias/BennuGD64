@@ -28,7 +28,9 @@ configure_file ("${_cxx}" "${_jni}/libc++_shared.so" COPYONLY)
 file (COPY ${DEMOS} DESTINATION "${_app}/assets")
 configure_file ("${HELLO}" "${_app}/assets/main.dcb" COPYONLY)
 file (WRITE "${WORK}/local.properties" "sdk.dir=$ENV{ANDROID_HOME}\n")
-execute_process (COMMAND "${GRADLE}" --no-daemon --no-watch-fs assembleDebug
+execute_process (COMMAND "${GRADLE}" --no-daemon --no-watch-fs
+    "-PbennugdMinSdk=${API}" "-PbennugdCompileSdk=${COMPILE_SDK}" "-PbennugdBuildTools=${BUILD_TOOLS}"
+    assembleDebug
   WORKING_DIRECTORY "${WORK}" COMMAND_ERROR_IS_FATAL ANY)
 file (GLOB _apks "${WORK}/app/build/outputs/apk/debug/*.apk")
 list (LENGTH _apks _count)

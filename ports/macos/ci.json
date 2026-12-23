@@ -2,13 +2,15 @@
   {
     "artifact": "macos-x86_64",
     "timeout": 210,
-    "arch": "x86_64",
-    "shared": true
+    "static": "macos-x86_64-static",
+    "shared": "macos-x86_64-shared",
+    "libretro": "macos-x86_64-libretro"
   },
   {
     "artifact": "macos-arm64",
     "timeout": 210,
-    "arch": "arm64",
-    "shared": true
+    "static": "macos-arm64-static",
+    "shared": "macos-arm64-shared",
+    "libretro": "macos-arm64-libretro"
   }
 ]

@@ -1,6 +1,8 @@
 [
   {
     "artifact": "xbox360-powerpc",
-    "timeout": 210
+    "timeout": 210,
+    "static": "xbox360-package",
+    "libretro": "xbox360-powerpc-libretro"
   }
 ]

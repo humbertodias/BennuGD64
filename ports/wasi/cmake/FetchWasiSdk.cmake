@@ -11,8 +11,8 @@
 # we would then fetch the x86_64 SDK. Running that clang in an arm64 container
 # fails with a missing /lib64/ld-linux-x86-64.so.2 (OrbStack/Apple Silicon).
 
-set (BENNUGD_WASI_SDK_VERSION "33" CACHE STRING "wasi-sdk major version to download")
-set (BENNUGD_WASI_SDK_VERSION_FULL "${BENNUGD_WASI_SDK_VERSION}.0" CACHE STRING "wasi-sdk full version to download")
+set (BENNUGD_WASI_SDK_VERSION "${BENNUGD_PIN_WASI_SDK_VERSION}" CACHE STRING "wasi-sdk major version to download")
+set (BENNUGD_WASI_SDK_VERSION_FULL "${BENNUGD_PIN_WASI_SDK_VERSION_FULL}" CACHE STRING "wasi-sdk full version to download")
 
 set (_bennu_root "${CMAKE_SOURCE_DIR}")
 

@@ -4,8 +4,7 @@ include ("${CMAKE_CURRENT_LIST_DIR}/PresetPaths.cmake")
 function (prefetch_cache_dirs output)
   set (_candidates
     static shared windows-static windows-shared macos-x86_64-static macos-x86_64-shared
-    android-arm64 wasm-host psp-host vita-host tvos-host ios-host ps3-host ps4-host
-    xbox-host xbox360-host pandora-host zeebo-host)
+    android-arm64 host)
   load_preset_index ("${_source}")
 
   # Keep recognizing caches created before Linux adopted the native presets.

@@ -1,5 +1,5 @@
 # Nintendo Wii homebrew: static modules, interpreter only (bgdi.elf → boot.dol).
-# Compile .prg on a host with the wii-host preset.
+# Compile .prg on a host with the host preset.
 
 set (STATIC_MODULES ON CACHE BOOL "Wii homebrew is a single DOL" FORCE)
 set (INTERPRETER_ONLY ON CACHE BOOL "DOL ships the interpreter; compile .prg on a host" FORCE)

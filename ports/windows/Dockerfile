@@ -1,5 +1,5 @@
 # MinGW-w64 toolchain for Windows x86_64. No Windows host or MSYS2 required.
-#   docker build -t bennugd64-windows -f ports/windows/Dockerfile ports
+# The build args come from versions.env: cmake -P scripts/build.cmake windows image
 #   docker run --rm -v "$PWD":/src -w /src bennugd64-windows cmake --preset windows-static
 
 FROM ubuntu:22.04
@@ -10,7 +10,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
-        cmake \
         curl \
         git \
         ninja-build \
@@ -25,6 +24,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && git config --system --add safe.directory '*' \
     && (update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix || true) \
     && (update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix || true)
+
+# Ubuntu 22.04 ships CMake 3.22; the presets need the release pinned in versions.env.
+ARG CMAKE_VERSION
+COPY shared/scripts/install-cmake.sh /tmp/
+RUN sh /tmp/install-cmake.sh && rm /tmp/install-cmake.sh
 
 WORKDIR /src
 CMD ["bash"]

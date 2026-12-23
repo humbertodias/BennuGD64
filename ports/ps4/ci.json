@@ -1,6 +1,8 @@
 [
   {
     "artifact": "ps4-x86_64",
-    "timeout": 210
+    "timeout": 210,
+    "static": "ps4-package",
+    "libretro": "ps4-x86_64-libretro"
   }
 ]

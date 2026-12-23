@@ -16,12 +16,15 @@ endif ()
 
 set (_use_host_user ON)
 if (LIBRETRO)
-  # Older builds may have installed as root. Check writability with Bash on CMake 3.19.
-  execute_process (
-    COMMAND bash -c [=[mkdir -p "$1" 2>/dev/null || :; [[ -d "$1" && -w "$1" ]]]=]
-      bash "${_source}/${INSTALL_DIR}"
-    RESULT_VARIABLE _stage_status
-  )
+  # Older builds may have installed as root. Check that the host user can write there.
+  set (_stage "${_source}/${INSTALL_DIR}")
+  execute_process (COMMAND "${CMAKE_COMMAND}" -E make_directory "${_stage}" RESULT_VARIABLE _stage_status
+    OUTPUT_QUIET ERROR_QUIET)
+  if (_stage_status EQUAL 0)
+    execute_process (COMMAND "${CMAKE_COMMAND}" -E touch "${_stage}/.bennugd-write-test"
+      RESULT_VARIABLE _stage_status OUTPUT_QUIET ERROR_QUIET)
+    file (REMOVE "${_stage}/.bennugd-write-test")
+  endif ()
   if (NOT _stage_status EQUAL 0)
     set (_use_host_user OFF)
   endif ()
@@ -31,21 +34,16 @@ if (_use_host_user)
   execute_process (COMMAND id -g OUTPUT_VARIABLE _gid OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
   append_args (_command -u "${_uid}:${_gid}")
 endif ()
-append_args (_command -e BENNUGD_VERSION -e ZLIB_VERSION -e LIBPNG_VERSION -e SDL3_REF -e SDL3_MIXER_REF)
+# CMake reads the pinned versions from versions.env in /src; only the release version is passed.
+append_args (_command -e BENNUGD_VERSION)
 
 set (_package_cmake_args "")
-if (PLATFORM STREQUAL "android")
-  set (_android_api "$ENV{ANDROID_API}")
-  if (_android_api STREQUAL "")
-    set (_android_api 28)
-  endif ()
-  append_args (_package_cmake_args "-DCONFIGURE_OPTIONS=-DANDROID_PLATFORM=android-${_android_api}")
-elseif (PLATFORM STREQUAL "macos")
+if (PLATFORM STREQUAL "macos")
   append_args (_package_cmake_args -DCODESIGN=ON)
 endif ()
 
 if (LIBRETRO)
-  append_args (_command -e SDL3_SWITCH_REF)
+  # Libretro cores need no port-specific container settings.
 elseif (PLATFORM STREQUAL "android")
   append_args (_command -e GRADLE_USER_HOME=/src/build-android-gradle -e ANDROID_USER_HOME=/tmp/android)
 elseif (PLATFORM MATCHES "^(pandora|xbox|xbox360|zeebo)$")
@@ -66,24 +64,14 @@ elseif (PLATFORM MATCHES "^(pandora|xbox|xbox360|zeebo)$")
       append_args (_command -v "${_toolset}:/opt/brew-toolset:ro")
     endif ()
   endif ()
-elseif (PLATFORM STREQUAL "dreamcast")
-  append_args (_command -e SDL3_DREAMCAST_REF)
 elseif (PLATFORM MATCHES "^(ios|tvos)$")
   append_args (_command -e BENNUGD_BUNDLE_IDENTIFIER -e BENNUGD_BUNDLE_NAME)
 elseif (PLATFORM STREQUAL "linux")
   append_args (_package_cmake_args -DRUN_TESTS=ON)
-elseif (PLATFORM STREQUAL "ps3")
-  append_args (_command -e SDL3_PS3_REF)
 elseif (PLATFORM STREQUAL "ps4")
   append_args (_command -e DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1)
 elseif (PLATFORM STREQUAL "ps5")
   append_args (_command -e PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk)
-elseif (PLATFORM STREQUAL "switch")
-  append_args (_command -e SDL3_SWITCH_REF)
-elseif (PLATFORM STREQUAL "wasm")
-  append_args (_command -e WASI_SDK_VERSION -e WASI_SDK_VERSION_FULL)
-elseif (PLATFORM STREQUAL "wii")
-  append_args (_command -e SDL3_WII_REF)
 endif ()
 
 if (PLATFORM MATCHES "^(ios|tvos)$")

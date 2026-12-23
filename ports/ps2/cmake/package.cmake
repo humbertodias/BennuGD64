@@ -11,7 +11,7 @@ if (NOT BENNUGD_PS2_MKISO)
 endif ()
 
 set (_ps2_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/ps2-demos")
-bennugd_compile_demos (ps2-host "${_ps2_dcb_dir}" _ps2_dcbs)
+bennugd_compile_demos ("${_ps2_dcb_dir}" _ps2_dcbs)
 
 set (_ps2_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
 set (_ps2_app "${CMAKE_CURRENT_BINARY_DIR}/ps2-app")

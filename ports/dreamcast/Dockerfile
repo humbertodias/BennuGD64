@@ -20,8 +20,8 @@ FROM kallistios/dc-kos-toolchain:latest
 ENV PLATFORM=dreamcast \
     PATH="/opt/toolchains/dc/bin:/opt/toolchains/dc/sh-elf/bin:/opt/toolchains/dc/kos/utils/build_wrappers:${PATH}"
 
-# KallistiOS master, 2026-11-14. Has the PVR typedefs and pvr_scene_begin_rtt().
-ARG KOS_GIT_REF=6b1248c4df60a31f1459c40576c02670a522f046
+# KallistiOS revision from versions.env (KOS_GIT_REF).
+ARG KOS_GIT_REF
 
 WORKDIR /tmp
 

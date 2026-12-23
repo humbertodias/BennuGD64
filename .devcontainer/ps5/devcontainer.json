@@ -1,12 +1,7 @@
 {
   "name": "BennuGD64 PS5 (payload SDK)",
-  "build": {
-    "dockerfile": "../../ports/ps5/Dockerfile",
-    "context": "../../ports",
-    "args": {
-      "PS5_PAYLOAD_SDK_VERSION": "v0.45"
-    }
-  },
+  "initializeCommand": "cmake -P \"${localWorkspaceFolder}/scripts/build.cmake\" ps5 image",
+  "image": "bennugd64-ps5",
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",
   "remoteUser": "root",

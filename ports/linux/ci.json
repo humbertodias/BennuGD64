@@ -2,6 +2,8 @@
   {
     "artifact": "linux-x86_64",
     "timeout": 150,
-    "shared": true
+    "static": "static",
+    "shared": "shared",
+    "libretro": "libretro"
   }
 ]

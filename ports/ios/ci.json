@@ -1,11 +1,14 @@
 [
   {
     "artifact": "ios-arm64",
-    "timeout": 210
+    "timeout": 210,
+    "static": "ios-package",
+    "libretro": "ios-arm64-libretro"
   },
   {
     "artifact": "ios-simulator-arm64",
     "timeout": 210,
-    "extra": "simulator"
+    "static": "ios-simulator-cross-package",
+    "libretro": "ios-simulator-arm64-libretro"
   }
 ]

@@ -5,7 +5,7 @@ find_program (BENNUGD_WII_STRIP powerpc-eabi-strip HINTS "${DEVKITPRO}/devkitPPC
 find_package (Python3 REQUIRED COMPONENTS Interpreter)
 
 set (_wii_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/wii-demos")
-bennugd_compile_demos (wii-host "${_wii_dcb_dir}" _wii_dcbs)
+bennugd_compile_demos ("${_wii_dcb_dir}" _wii_dcbs)
 
 set (_wii_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
 set (_wii_package "${CMAKE_CURRENT_BINARY_DIR}/wii-app")

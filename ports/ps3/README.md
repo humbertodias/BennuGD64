@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) adds the [`hldtux/ps3dev`](https://hub.docker.com/r/hldtux/ps3dev) SDK to Ubuntu 24.04 on **linux/amd64**. It provides PSL1GHT, the PPU compiler, and the tools for building `EBOOT.BIN` and packaging a PKG.
 
 ```shell
-bash scripts/build.sh ps3
+cmake -P scripts/build.cmake ps3
 ```
 
 Inside the toolchain container or a shell configured with PSL1GHT, run the same CMake workflow directly:
@@ -16,7 +16,7 @@ cmake --build --preset ps3-package
 cmake --install build-ps3-package
 ```
 
-CMake builds the native compiler with `ps3-host`, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `ps3-ppu`. It prepares the ELF and `EBOOT.BIN`, then packages the demos and metadata under title ID `BGD300001` and content ID `UP0000-BGD300001_00-0000000000000000`. Installation puts `bennugd64.pkg`, `bgdi.elf`, `EBOOT.BIN`, and `main.dcb` in `dist/ps3-ppu-static/`. Install the PKG on a CFW PS3 using Package Manager or MMCM.
+CMake builds the native compiler with the `host` preset, compiles the demos in the build directory, and cross-compiles the interpreter using the settings from `ps3-ppu`. It prepares the ELF and `EBOOT.BIN`, then packages the demos and metadata under title ID `BGD300001` and content ID `UP0000-BGD300001_00-0000000000000000`. Installation puts `bennugd64.pkg`, `bgdi.elf`, `EBOOT.BIN`, and `main.dcb` in `dist/ps3-ppu-static/`. Install the PKG on a CFW PS3 using Package Manager or MMCM.
 
 **Where `main.dcb` goes** (first match wins):
 
@@ -26,7 +26,7 @@ CMake builds the native compiler with `ps3-host`, compiles the demos in the buil
 4. `/app_home/main.dcb` — ps3load / debugger
 5. cwd as `main.dcb`
 
-Other assets (FPG, WAV, …) also go in those search paths. Compile with the matching `ps3-host` `bgdc`, not a random desktop Bennu.
+Other assets (FPG, WAV, …) also go in those search paths. Compile with a `bgdc` built with the `host` preset, not a random desktop Bennu.
 
 If none of those files exist, the screen lists the paths. CROSS / START / SELECT quits. XMB has no console; copy `/dev_hdd0/tmp/bennugd64/bgdi.log` after a silent close. SELECT is Escape (hello's `key(_esc)`); START is Enter.
 

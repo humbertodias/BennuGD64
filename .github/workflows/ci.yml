@@ -36,7 +36,6 @@ jobs:
       matrix: ${{ fromJSON(needs.ports.outputs.matrix) }}
     env:
       PORT: ${{ matrix.platform }}
-      VARIANT: ${{ matrix.extra || matrix.arch }}
       SKIP_DOCKER_BUILD: "1"
 
     steps:
@@ -72,7 +71,7 @@ jobs:
 
       - name: Read toolchain image settings
         id: image
-        run: bash scripts/build.sh "$PORT" image-config >> "$GITHUB_OUTPUT"
+        run: cmake -P scripts/build.cmake "$PORT" image-config >> "$GITHUB_OUTPUT"
 
       - name: Build toolchain image
         uses: docker/build-push-action@v6
@@ -91,19 +90,22 @@ jobs:
       - name: Build static
         env:
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} static
+          PRESET: ${{ matrix.static }}
+        run: cmake -P scripts/build.cmake "$PRESET"
 
       - name: Build shared
         if: ${{ matrix.shared }}
         env:
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} shared
+          PRESET: ${{ matrix.shared }}
+        run: cmake -P scripts/build.cmake "$PRESET"
 
       - name: Build libretro
         if: ${{ matrix.libretro }}
         env:
           BENNUGD_VERSION: ${{ steps.meta.outputs.version }}
-        run: bash scripts/build.sh "$PORT" ${VARIANT:+"$VARIANT"} libretro
+          PRESET: ${{ matrix.libretro }}
+        run: cmake -P scripts/build.cmake "$PRESET"
 
       - name: Upload static
         uses: actions/upload-artifact@v7
@@ -200,6 +202,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Load versions
+        run: cmake -P ports/shared/cmake/Versions.cmake >> "$GITHUB_ENV"
+
       - name: Package VS Code extension
         working-directory: tools/ext/vscode
         run: |
@@ -207,7 +212,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist-extensions"
           npm ci --ignore-scripts
           version="$(node -p "require('./package.json').version")"
-          npx --yes @vscode/vsce@4.1.1 package \
+          npx --yes "@vscode/vsce@${VSCE_VERSION}" package \
             --out "$GITHUB_WORKSPACE/dist-extensions/bennugd64-vscode-${version}.vsix"
 
       - name: Check Zed extension

@@ -1,6 +1,8 @@
 [
   {
     "artifact": "psp-mips",
-    "timeout": 150
+    "timeout": 150,
+    "static": "psp-package",
+    "libretro": "psp-mips-libretro"
   }
 ]

@@ -1,11 +1,14 @@
 [
   {
     "artifact": "tvos-arm64",
-    "timeout": 210
+    "timeout": 210,
+    "static": "tvos-package",
+    "libretro": "tvos-arm64-libretro"
   },
   {
     "artifact": "tvos-simulator-arm64",
     "timeout": 210,
-    "extra": "simulator"
+    "static": "tvos-simulator-cross-package",
+    "libretro": "tvos-simulator-arm64-libretro"
   }
 ]

@@ -2,7 +2,7 @@ include ("${CMAKE_SOURCE_DIR}/ports/shared/cmake/HostDemos.cmake")
 
 find_program (BENNUGD_GRADLE gradle NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 set (_android_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/android-demos")
-bennugd_compile_demos (android-host "${_android_dcb_dir}" _android_dcbs)
+bennugd_compile_demos ("${_android_dcb_dir}" _android_dcbs)
 set (_android_apk "${CMAKE_CURRENT_BINARY_DIR}/bennugd64.apk")
 set (_android_work "${CMAKE_CURRENT_BINARY_DIR}/gradle-app")
 set (_android_jni "${_android_work}/app/src/main/jniLibs/arm64-v8a")
@@ -20,6 +20,7 @@ add_custom_command (OUTPUT "${_android_apk}"
   COMMAND "${CMAKE_COMMAND}"
     "-DAPK=${_android_apk}" "-DWORK=${_android_work}" "-DPROJECT_DIR=${_android_project}"
     "-DGRADLE=${BENNUGD_GRADLE}" "-DNDK=${CMAKE_ANDROID_NDK}" "-DAPI=${_android_api}"
+    "-DCOMPILE_SDK=${BENNUGD_PIN_ANDROID_COMPILE_SDK}" "-DBUILD_TOOLS=${BENNUGD_PIN_ANDROID_BUILD_TOOLS}"
     "-DMAIN=$<TARGET_FILE:bgdi>" "-DSDL=$<TARGET_FILE:${BENNUGD_SDL3_TARGET}>"
     "-DSDL_JAVA=${_android_sdl_java}"
     "-DSDL_BUILD=${sdl3_BINARY_DIR}" "-DDEMOS=${_android_dcbs}"

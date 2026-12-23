@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 The [toolchain image](Dockerfile) provides devkitPPC, libogc, host GCC, CMake, Ninja, and Python 3 on **linux/amd64**.
 
 ```shell
-bash scripts/build.sh wii
+cmake -P scripts/build.cmake wii
 ```
 
 Inside the toolchain container or a local devkitPPC environment, run the same CMake workflow directly:
@@ -16,7 +16,7 @@ cmake --build --preset wii-package
 cmake --install build-wii-package
 ```
 
-CMake builds the native compiler with `wii-host`, compiles the demos in the build directory, and cross-compiles `bgdi.elf` with the settings from `wii-powerpc`. It converts the ELF to a padded DOL and prepares a separate ELF for Dolphin. The Homebrew Channel app is installed to `dist/wii-powerpc-static/apps/bennugd64/` with `hello.dcb` as `main.dcb`.
+CMake builds the native compiler with the `host` preset, compiles the demos in the build directory, and cross-compiles `bgdi.elf` with the settings from `wii-powerpc`. It converts the ELF to a padded DOL and prepares a separate ELF for Dolphin. The Homebrew Channel app is installed to `dist/wii-powerpc-static/apps/bennugd64/` with `hello.dcb` as `main.dcb`.
 
 Copy `apps/bennugd64/` to a real SD card and launch from the Homebrew Channel. Put your game's `main.dcb` next to `boot.dol`.
 

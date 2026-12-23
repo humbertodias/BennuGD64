@@ -1,5 +1,22 @@
 CMAKE_MINIMUM_REQUIRED(VERSION 3.16)
 
+# Pinned versions come only from versions.env (BENNUGD_PIN_<NAME>).
+include (${CMAKE_CURRENT_LIST_DIR}/ports/shared/cmake/Versions.cmake)
+bennugd_read_pins ()
+set_property (DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${BENNUGD_VERSIONS_ENV}")
+
+# Xcode simulator presets set CMAKE_SYSTEM_NAME; the osxcross toolchains read the same pins.
+if (CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+  set (CMAKE_OSX_DEPLOYMENT_TARGET "${BENNUGD_PIN_IOS_DEPLOYMENT_TARGET}" CACHE STRING "Minimum iOS version")
+elseif (CMAKE_SYSTEM_NAME STREQUAL "tvOS" AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+  set (CMAKE_OSX_DEPLOYMENT_TARGET "${BENNUGD_PIN_TVOS_DEPLOYMENT_TARGET}" CACHE STRING "Minimum tvOS version")
+endif ()
+
+# Before project(): the NDK toolchain reads the API level from ANDROID_PLATFORM.
+if (CMAKE_TOOLCHAIN_FILE MATCHES "android\\.toolchain\\.cmake$" AND NOT ANDROID_PLATFORM)
+  set (ANDROID_PLATFORM "android-${BENNUGD_PIN_ANDROID_API}" CACHE STRING "Android API level")
+endif ()
+
 # Must run before project() so the wasi-sdk toolchain can set CMAKE_SYSTEM_NAME.
 #   cmake -B build-wasi -DBENNUGD_WASI=ON
 #   cmake --build build-wasi --target bgdc

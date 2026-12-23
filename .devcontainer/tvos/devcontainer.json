@@ -1,9 +1,7 @@
 {
   "name": "BennuGD64 tvOS (osxcross)",
-  "build": {
-    "dockerfile": "../../ports/tvos/Dockerfile",
-    "context": "../../ports"
-  },
+  "initializeCommand": "cmake -P \"${localWorkspaceFolder}/scripts/build.cmake\" tvos image",
+  "image": "bennugd64-tvos",
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",
   "remoteUser": "root",

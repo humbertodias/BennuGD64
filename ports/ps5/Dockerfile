@@ -7,7 +7,7 @@
 # sysroot, sce stubs). Host clang/lld are the compilers those wrappers call.
 # The native title is published as a homebrew folder, not a package.
 
-ARG PS5_PAYLOAD_SDK_VERSION=v0.45
+ARG PS5_PAYLOAD_SDK_VERSION
 
 FROM ubuntu:24.04 AS setup
 
@@ -76,9 +76,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && command -v llvm-config
 
 # Native application CRT, ELF converter and clean-room libc companion.
-# Source revision used by the ProsperoStore native application boilerplate.
+# ProsperoStore revision from versions.env (PS5_NATIVE_REF).
+ARG PS5_NATIVE_REF
 RUN git init -q /tmp/ps5-native \
-    && git -C /tmp/ps5-native fetch --depth 1 https://github.com/darkxex/ProsperoStore.git 22d5a44a053b4dad4f3a5867fe39d262a80a1b8c \
+    && git -C /tmp/ps5-native fetch --depth 1 https://github.com/darkxex/ProsperoStore.git "${PS5_NATIVE_REF}" \
     && git -C /tmp/ps5-native checkout FETCH_HEAD -- tooling/native runtime/libc.prx.sha256 LICENSE \
     && mv /tmp/ps5-native/tooling/native /opt/ps5-native \
     && cp /tmp/ps5-native/LICENSE /opt/ps5-native/ \

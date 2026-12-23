@@ -1,5 +1,5 @@
 # Apple tvOS: static modules, interpreter-only app bundle (bgdi.app).
-# Compile .prg with the tvos-host preset (native Linux/macOS bgdc).
+# Compile .prg with the host preset (native Linux/macOS bgdc).
 # Docker: osxcross + AppleTVOS.sdk (ports/tvos/cmake/osxcross-tvos.cmake). Native Mac
 # can still pass -G Xcode without a toolchain file.
 

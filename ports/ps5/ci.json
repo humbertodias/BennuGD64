@@ -1,6 +1,8 @@
 [
   {
     "artifact": "ps5-x86_64",
-    "timeout": 210
+    "timeout": 210,
+    "static": "ps5-package",
+    "libretro": "ps5-x86_64-libretro"
   }
 ]

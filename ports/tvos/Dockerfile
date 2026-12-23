@@ -3,19 +3,19 @@
 # (Xcode license: https://www.apple.com/legal/sla/docs/xcode.pdf) and retargets
 # TBD stubs at tvOS so ld64 emits a tvOS Mach-O.
 #
-#   bash scripts/build.sh tvos
+#   cmake -P scripts/build.cmake tvos
 #
 # SDL3 is FetchContent (Metal). MacOSX SDK is still required to build osxcross.
 
 FROM ubuntu:24.04
 
-ARG MACOSX_SDK=15.5
-ARG MACOSX_SDK_SHA256=c15cf0f3f17d714d1aa5a642da8e118db53d79429eb015771ba816aa7c6c1cbd
-ARG OSX_VERSION_MIN=11.0
-ARG CMAKE_VERSION=3.28.6
-ARG IPHONEOS_SDK_NAME=iPhoneOS17.5.sdk
-ARG IPHONEOS_SDK_REPO=https://github.com/xybp888/iOS-SDKs.git
-ARG IPHONEOS_SDK_REF=1b92ff4a8928f582876e1d388d1381c6a0c59eb9
+ARG MACOSX_SDK
+ARG MACOSX_SDK_SHA256
+ARG OSX_VERSION_MIN
+ARG CMAKE_VERSION
+ARG IPHONEOS_SDK_NAME
+ARG IPHONEOS_SDK_REPO
+ARG IPHONEOS_SDK_REF
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLATFORM=tvos \
@@ -72,18 +72,8 @@ ENV SDKROOT=/opt/osxcross/target/SDK/MacOSX.sdk \
     PATH=/opt/osxcross/target/bin:/usr/lib/llvm-18/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 ARG CMAKE_VERSION
-RUN arch="$(uname -m)" \
-    && case "${arch}" in \
-         x86_64) carch=x86_64 ;; \
-         aarch64|arm64) carch=aarch64 ;; \
-         *) echo "unsupported cmake host arch: ${arch}" >&2; exit 1 ;; \
-       esac \
-    && curl -fsSL -o /tmp/cmake.tgz \
-         "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-${carch}.tar.gz" \
-    && tar -xzf /tmp/cmake.tgz -C /opt \
-    && rm /tmp/cmake.tgz \
-    && ln -sfn /opt/cmake-${CMAKE_VERSION}-linux-${carch}/bin/* /usr/local/bin/ \
-    && cmake --version
+COPY shared/scripts/install-cmake.sh /tmp/
+RUN sh /tmp/install-cmake.sh && rm /tmp/install-cmake.sh
 
 COPY shared/scripts/apple/fetch-iphoneos-sdk.sh tvos/scripts/iphoneos-to-appletvos-sdk.py shared/scripts/apple/apple-sdk-to-simulator.py /tmp/
 RUN chmod +x /tmp/fetch-iphoneos-sdk.sh \

@@ -1,6 +1,6 @@
 include (ExternalProject)
 
-function (bennugd_compile_demos host_preset demo_dir output)
+function (bennugd_compile_demos demo_dir output)
   # Build the compiler for the host. Reuse zlib's source with a separate build tree.
   set (_host_build "${CMAKE_CURRENT_BINARY_DIR}/host")
   set (_host_bgdc "${_host_build}/core/bgdc/src/bgdc")
@@ -20,7 +20,7 @@ function (bennugd_compile_demos host_preset demo_dir output)
     BINARY_DIR "${_host_build}"
     CONFIGURE_COMMAND
       ${_host_env}
-      "${CMAKE_COMMAND}" --preset "${host_preset}"
+      "${CMAKE_COMMAND}" --preset host
       -S "<SOURCE_DIR>" -B "<BINARY_DIR>"
       "-DBENNUGD_VERSION=${BENNUGD_PACKAGE_VERSION}"
       "-DBENNUGD_BUNDLE_DEPS=${BENNUGD_BUNDLE_DEPS}"

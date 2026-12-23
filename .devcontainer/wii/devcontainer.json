@@ -1,10 +1,7 @@
 {
   "name": "BennuGD64 Wii (devkitPPC)",
-  "build": {
-    "dockerfile": "../../ports/wii/Dockerfile",
-    "context": "../../ports",
-    "options": ["--platform=linux/amd64"]
-  },
+  "initializeCommand": "cmake -P \"${localWorkspaceFolder}/scripts/build.cmake\" wii image",
+  "image": "bennugd64-wii",
   "runArgs": ["--platform=linux/amd64"],
   "workspaceFolder": "/src",
   "workspaceMount": "source=${localWorkspaceFolder},target=/src,type=bind,consistency=cached",

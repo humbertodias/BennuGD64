@@ -5,7 +5,7 @@ include (FetchContent)
 FetchContent_Declare (
   libretro-common
   GIT_REPOSITORY https://github.com/libretro/libretro-common.git
-  GIT_TAG        0abedaac6a795c093f2e1a22f3028fca9efdf3c9
+  GIT_TAG        ${BENNUGD_PIN_LIBRETRO_COMMON_REF}
 )
 FetchContent_MakeAvailable ( libretro-common )
 set (LIBRETRO_COMMON_DIR "${libretro-common_SOURCE_DIR}" CACHE INTERNAL "libretro-common source")

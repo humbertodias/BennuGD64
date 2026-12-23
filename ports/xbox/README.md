@@ -13,7 +13,7 @@ Direct3D 8 and XDK libraries are not reused.
 Run the commands below from the repository root. See the [common build guide](../../BUILDING.md) for prerequisites and build modes.
 
 ```sh
-bash scripts/build.sh xbox
+cmake -P scripts/build.cmake xbox
 ```
 
 The package is written to `dist/xbox-i386-static/`:

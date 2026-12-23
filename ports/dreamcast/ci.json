@@ -1,6 +1,8 @@
 [
   {
     "artifact": "dreamcast-sh4",
-    "timeout": 150
+    "timeout": 150,
+    "static": "dreamcast-package",
+    "libretro": "dreamcast-sh4-libretro"
   }
 ]

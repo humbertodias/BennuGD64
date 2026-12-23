@@ -7,15 +7,21 @@ if (POLICY CMP0135)
   cmake_policy (SET CMP0135 NEW)
 endif ()
 
-set (BENNUGD_ZLIB_VERSION "1.3.1" CACHE STRING "zlib version to fetch")
-set (BENNUGD_LIBPNG_VERSION "1.6.47" CACHE STRING "libpng version to fetch")
-set (BENNUGD_SDL3_REF "release-3.4.14" CACHE STRING "SDL3 git tag/branch to fetch")
+# Dependencies are declared with a SOURCE_SUBDIR that does not exist, so
+# FetchContent_MakeAvailable only downloads them (the replacement for the
+# deprecated FetchContent_Populate(<name>), CMP0169). This file then patches
+# the sources where needed and calls add_subdirectory itself.
+set (_bennugd_populate_only SOURCE_SUBDIR bennugd-populate-only)
+
+set (BENNUGD_ZLIB_VERSION "${BENNUGD_PIN_ZLIB_VERSION}" CACHE STRING "zlib version to fetch")
+set (BENNUGD_LIBPNG_VERSION "${BENNUGD_PIN_LIBPNG_VERSION}" CACHE STRING "libpng version to fetch")
+set (BENNUGD_SDL3_REF "${BENNUGD_PIN_SDL3_REF}" CACHE STRING "SDL3 git tag/branch to fetch")
 set (BENNUGD_SDL3_GIT_REPOSITORY "https://github.com/libsdl-org/SDL.git" CACHE STRING "SDL3 git repository")
-set (BENNUGD_SDL3_SWITCH_REF "switch-sdl-3.4" CACHE STRING "devkitPro SDL3 Switch branch")
-set (BENNUGD_SDL3_DREAMCAST_REF "dreamcastSDL3" CACHE STRING "GPF SDL3 Dreamcast branch")
-set (BENNUGD_SDL3_WII_REF "fixes" CACHE STRING "libogc2 SDL3 Wii branch")
-set (BENNUGD_SDL3_PS3_REF "ps3" CACHE STRING "onesixromcom SDL3 PS3 branch")
-set (BENNUGD_SDL3_MIXER_REF "release-3.2.4" CACHE STRING "SDL3_mixer git tag/branch to fetch")
+set (BENNUGD_SDL3_SWITCH_REF "${BENNUGD_PIN_SDL3_SWITCH_REF}" CACHE STRING "devkitPro SDL3 Switch branch")
+set (BENNUGD_SDL3_DREAMCAST_REF "${BENNUGD_PIN_SDL3_DREAMCAST_REF}" CACHE STRING "GPF SDL3 Dreamcast branch")
+set (BENNUGD_SDL3_WII_REF "${BENNUGD_PIN_SDL3_WII_REF}" CACHE STRING "libogc2 SDL3 Wii branch")
+set (BENNUGD_SDL3_PS3_REF "${BENNUGD_PIN_SDL3_PS3_REF}" CACHE STRING "onesixromcom SDL3 PS3 branch")
+set (BENNUGD_SDL3_MIXER_REF "${BENNUGD_PIN_SDL3_MIXER_REF}" CACHE STRING "SDL3_mixer git tag/branch to fetch")
 
 if (NINTENDO_SWITCH)
   set (BENNUGD_SDL3_GIT_REPOSITORY "https://github.com/devkitPro/SDL.git")
@@ -228,10 +234,11 @@ set (ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 FetchContent_Declare (
   zlib
   URL "https://github.com/madler/zlib/releases/download/v${BENNUGD_ZLIB_VERSION}/zlib-${BENNUGD_ZLIB_VERSION}.tar.gz"
+  ${_bennugd_populate_only}
 )
 FetchContent_GetProperties (zlib)
 if (NOT zlib_POPULATED)
-  FetchContent_Populate (zlib)
+  FetchContent_MakeAvailable (zlib)
 endif ()
 add_subdirectory (${zlib_SOURCE_DIR} ${zlib_BINARY_DIR} EXCLUDE_FROM_ALL)
 
@@ -273,10 +280,11 @@ endif ()
 FetchContent_Declare (
   libpng
   URL "https://github.com/pnggroup/libpng/archive/refs/tags/v${BENNUGD_LIBPNG_VERSION}.tar.gz"
+  ${_bennugd_populate_only}
 )
 FetchContent_GetProperties (libpng)
 if (NOT libpng_POPULATED)
-  FetchContent_Populate (libpng)
+  FetchContent_MakeAvailable (libpng)
   add_subdirectory (${libpng_SOURCE_DIR} ${libpng_BINARY_DIR} EXCLUDE_FROM_ALL)
 endif ()
 
@@ -546,6 +554,7 @@ FetchContent_Declare (
   GIT_REPOSITORY "${BENNUGD_SDL3_GIT_REPOSITORY}"
   GIT_TAG "${BENNUGD_SDL3_REF}"
   GIT_SHALLOW TRUE
+  ${_bennugd_populate_only}
 )
 if (PLATFORM_XBOX OR XBOX)
   include ("${CMAKE_SOURCE_DIR}/ports/xbox/cmake/sdl-patches.cmake")
@@ -555,7 +564,7 @@ if (PLATFORM_PS4 OR PS4)
 endif ()
 FetchContent_GetProperties (sdl3)
 if (NOT sdl3_POPULATED)
-  FetchContent_Populate (sdl3)
+  FetchContent_MakeAvailable (sdl3)
   if (PLATFORM_XBOX360 OR XBOX360 OR PLATFORM_ZEEBO OR ZEEBO)
     # libXenon and Zeebo newlib are single-process bare-metal environments.
     # SDL's generic no-thread primitives are sufficient.
@@ -906,19 +915,21 @@ if (NOT NO_SOUND)
     GIT_SHALLOW TRUE
     GIT_SUBMODULES ""
     GIT_SUBMODULES_RECURSE OFF
+    ${_bennugd_populate_only}
   )
   FetchContent_GetProperties (sdl3_mixer)
   if (NOT sdl3_mixer_POPULATED)
-    FetchContent_Populate (sdl3_mixer)
-    # Use the libxmp revision pinned by SDL3_mixer release-3.2.4.
+    FetchContent_MakeAvailable (sdl3_mixer)
+    # Use the libxmp revision pinned by the SDL3_mixer release (LIBXMP_REF in versions.env).
     # Populate the submodule path for both Git checkouts and source archives.
     FetchContent_Declare (
       libxmp
-      URL "https://codeload.github.com/libsdl-org/libxmp/tar.gz/75e85f8a5be65f9f95fb946086bee17da158166f"
-      URL_HASH SHA256=56d0191149fd289594ff2d735bb4ec5da2a693a38ef36d5cffb2ee9870efee44
+      URL "https://codeload.github.com/libsdl-org/libxmp/tar.gz/${BENNUGD_PIN_LIBXMP_REF}"
+      URL_HASH "SHA256=${BENNUGD_PIN_LIBXMP_SHA256}"
       SOURCE_DIR "${sdl3_mixer_SOURCE_DIR}/external/libxmp"
+      ${_bennugd_populate_only}
     )
-    FetchContent_Populate (libxmp)
+    FetchContent_MakeAvailable (libxmp)
     if (PLATFORM_PS4 OR PS4 OR PLATFORM_PS5 OR PS5)
       # try_compile is STATIC_LIBRARY, so the version-script link probe fails.
       # prospero-lld / OpenOrbis ld.lld support --version-script.

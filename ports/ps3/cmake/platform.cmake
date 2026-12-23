@@ -1,5 +1,5 @@
 # PlayStation 3 homebrew: static modules, interpreter only (bgdi.elf → EBOOT.BIN / PKG).
-# Compile .prg on a host with the ps3-host preset.
+# Compile .prg on a host with the host preset.
 
 set (STATIC_MODULES ON CACHE BOOL "PS3 homebrew is a single PKG" FORCE)
 set (INTERPRETER_ONLY ON CACHE BOOL "PKG ships the interpreter; compile .prg on a host" FORCE)
@@ -54,7 +54,7 @@ endif ()
 
 # Host zlib's CMake renames zconf.h in the source tree. A previous PPU
 # configure with FETCHCONTENT_SOURCE_DIR_ZLIB still has zlib_SOURCE_DIR
-# pointing at build-ps3-host/_deps/zlib-src (no zconf.h).
+# pointing at the host build's _deps/zlib-src (no zconf.h).
 unset (FETCHCONTENT_SOURCE_DIR_ZLIB CACHE)
 unset (FETCHCONTENT_SOURCE_DIR_ZLIB)
 if (DEFINED zlib_SOURCE_DIR)

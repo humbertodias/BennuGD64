@@ -1,5 +1,5 @@
 # PlayStation 5 homebrew: static modules, interpreter only (bgdi.elf payload).
-# Compile .prg on a host with the ps5-host preset.
+# Compile .prg on a host with the host preset.
 #
 # SDL3 provides software surfaces and codecs. Bennu drives sceVideoOut and
 # scePad and sceAudioOut directly.

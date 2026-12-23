@@ -5,7 +5,7 @@ Run the commands below from the repository root. See the [common build guide](..
 Needs Docker. `ports/ps5/Dockerfile` installs [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) and the native application tools from [ProsperoStore](https://github.com/darkxex/ProsperoStore/tree/22d5a44a053b4dad4f3a5867fe39d262a80a1b8c/tooling/native).
 
 ```shell
-bash scripts/build.sh ps5
+cmake -P scripts/build.cmake ps5
 ```
 
 The build compiles the demos with host `bgdc` and writes these files to `dist/ps5-x86_64-static/`:
@@ -30,7 +30,7 @@ The title folder runs on firmware **13.60** after **kstuff 1.13** and then **Sha
 
 `eboot.bin` and `libc.prx` must stay executable (`755`). A copy that drops those bits will not start.
 
-`/app0` is the running eboot's own folder. It does not appear in the file manager; that view shows `/data` and `/mnt`. The native title opens the first `main.dcb` it finds: `/mnt/usb0/bennugd64/`, `/mnt/ext0/bennugd64/`, `/mnt/ext1/bennugd64/`, `/data/bennugd64/`, `/user/homebrew/bennugd64/`, then `PPSA64001/data/main.dcb` under `/mnt/ext1/homebrew/`, `/mnt/ext0/homebrew/`, `/data/homebrew/` and `/mnt/usb0/homebrew/`, then `/app0/data/main.dcb` and `/app0/main.dcb`. To ship a different game, compile it with the matching `ps5-host` `bgdc` and replace that `main.dcb`. Put the game's assets in the same directory.
+`/app0` is the running eboot's own folder. It does not appear in the file manager; that view shows `/data` and `/mnt`. The native title opens the first `main.dcb` it finds: `/mnt/usb0/bennugd64/`, `/mnt/ext0/bennugd64/`, `/mnt/ext1/bennugd64/`, `/data/bennugd64/`, `/user/homebrew/bennugd64/`, then `PPSA64001/data/main.dcb` under `/mnt/ext1/homebrew/`, `/mnt/ext0/homebrew/`, `/data/homebrew/` and `/mnt/usb0/homebrew/`, then `/app0/data/main.dcb` and `/app0/main.dcb`. To ship a different game, compile it with a `bgdc` built with the `host` preset and replace that `main.dcb`. Put the game's assets in the same directory.
 
 **Standalone payload `main.dcb` search order** (first match wins):
 
@@ -40,7 +40,7 @@ The title folder runs on firmware **13.60** after **kstuff 1.13** and then **Sha
 4. `/app0/main.dcb`
 5. `main.dcb` in the loader's working directory
 
-Other assets (FPG, WAV, …) also go in those search paths. Compile with the matching `ps5-host` `bgdc`.
+Other assets (FPG, WAV, …) also go in those search paths. Compile with a `bgdc` built with the `host` preset.
 
 If no DCB is found, the interpreter displays a fallback pattern. CROSS or OPTIONS quits the fallback screen. For a silent close, look for `/data/bennugd64/bgdi.log` or, for the native title, `/download0/bgdi.log`. The native title also emits an early marker to the PS5 kernel log. During gameplay, OPTIONS is Enter and the touch pad is Escape.
 

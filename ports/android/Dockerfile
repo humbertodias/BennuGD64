@@ -1,17 +1,15 @@
 # Android NDK + SDK toolchain (linux/amd64: NDK host tools are x86_64).
-#   docker build --platform linux/amd64 -t bennugd64-android \
-#     --build-arg ANDROID_NDK_VERSION=27.0.12077973 \
-#     -f ports/android/Dockerfile ports
+# The build args come from versions.env: cmake -P scripts/build.cmake android image
 #   docker run --platform linux/amd64 --rm -v "$PWD":/src -w /src \
 #     bennugd64-android cmake --preset android-arm64
 
 FROM ubuntu:22.04
 
-ARG ANDROID_NDK_VERSION=27.0.12077973
-ARG ANDROID_CMDLINE_TOOLS=11076708
-ARG ANDROID_COMPILE_SDK=34
-ARG ANDROID_BUILD_TOOLS=35.0.0
-ARG GRADLE_VERSION=8.12
+ARG ANDROID_NDK_VERSION
+ARG ANDROID_CMDLINE_TOOLS
+ARG ANDROID_COMPILE_SDK
+ARG ANDROID_BUILD_TOOLS
+ARG GRADLE_VERSION
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLATFORM=android \
@@ -23,7 +21,6 @@ ENV ANDROID_NDK=${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION} \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
-        cmake \
         curl \
         git \
         ninja-build \
@@ -38,6 +35,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && git config --system --add safe.directory '*' \
     && ln -sfn "$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")" /usr/lib/jvm/java-17 \
     && test -x /usr/lib/jvm/java-17/bin/java
+
+# Ubuntu 22.04 ships CMake 3.22; the presets need the release pinned in versions.env.
+ARG CMAKE_VERSION
+COPY shared/scripts/install-cmake.sh /tmp/
+RUN sh /tmp/install-cmake.sh && rm /tmp/install-cmake.sh
 
 ENV JAVA_HOME=/usr/lib/jvm/java-17
 ENV PATH="${JAVA_HOME}/bin:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:/opt/gradle/bin:${PATH}"

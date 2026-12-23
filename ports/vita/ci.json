@@ -1,6 +1,8 @@
 [
   {
     "artifact": "vita-arm",
-    "timeout": 210
+    "timeout": 210,
+    "static": "vita-package",
+    "libretro": "vita-arm-libretro"
   }
 ]

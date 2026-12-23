@@ -65,3 +65,6 @@ target_link_libraries (
   video
   grbase
 )
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (render g_frame.c g_instance.c)

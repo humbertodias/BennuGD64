@@ -49,7 +49,7 @@
             "stopOnEntry": { "type": "boolean", "default": false },
             "args": { "type": "array", "items": { "type": "string" } },
             "compiler": { "type": "string", "description": "Path to bgdc." },
-            "interpreter": { "type": "string", "description": "Path to bgdi." }
+            "interpreter": { "type": "string", "description": "Path to bgdi-debug." }
           }
         }
       },

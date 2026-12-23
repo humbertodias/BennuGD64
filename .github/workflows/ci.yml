@@ -307,10 +307,10 @@ jobs:
           Builds of `bgdc` and `bgdi` for Linux, Windows, macOS, WebAssembly, Android, Nintendo Switch, Sega Dreamcast, PlayStation Portable, PlayStation Vita, Apple tvOS, Apple iOS, PlayStation 2, PlayStation 3, PlayStation 4, PlayStation 5, Original Xbox, Xbox 360, OpenPandora, Zeebo, and Nintendo Wii.
 
           Archives are named `bennugd64-<tag>-<os>-<arch>-<static|shared|libretro>.tar.gz` (`.zip` on Windows, wasm, Android, Switch, Dreamcast, PSP, Vita, tvOS, iOS, PS2, PS3, PS4, PS5, Xbox, Pandora, Zeebo, and Wii):
-          - **static** — modules linked into `bgdi`
+          - **static** — modules linked into `bgdi`; Linux, Windows and macOS also ship `bgdi-debug` (the interpreter for IDEs and `bgdi-dap`) and `bgdi-dap`
           - **shared** — modules as `.so`/`.dll`/`.dylib` under `modules/`
           - **libretro** — RetroArch core (`bennugd_libretro.so` / `.dll` / `.dylib`, or `.a`/`.lib` on consoles without shared libraries)
-          - **web-wasm32-static** — browser interpreter (`index.html`, `bgdi.js`, `bgdi.wasm`, `bgdi.data`) plus Web IDE (`ide/`, `bgdc.wasm`, `samples/`); serve the folder over HTTP
+          - **web-wasm32-static** — browser interpreter (`index.html`, `bgdi.js`, `bgdi.wasm`, `bgdi.data`; `bgdi-debug.*` for debugger hosts) plus Web IDE (`ide/`, `bgdc.wasm`, `samples/`); serve the folder over HTTP
           - **wasi-wasm32-static** — WASI compiler (`bgdc.wasm`); run with `wasmtime --dir=. ./bgdc.wasm -- -o out.dcb in.prg`
           - **android-arm64-static** — debug APK (`bennugd64.apk`) plus `libmain.so` / `libSDL3.so`; install the APK (arm64-v8a, API 28+)
           - **switch-aarch64-static** — homebrew NRO (`bennugd64.nro`) and `repack.py`; copy the NRO to `sdmc:/switch/` or send with `nxlink`
@@ -331,7 +331,7 @@ jobs:
           - **zeebo-arm-static** — SD card tree `mif/bgdi.mif` and `mod/bgdi/bgdi.mod` (BREW applet BennuGD64). Copy both folders to the card root. Add this console's `bgdi.sig` under `mod/bgdi/`
           - **wii-powerpc-static** — homebrew DOL (`apps/bennugd64/boot.dol`); copy the folder to the SD card and launch from the Homebrew Channel
 
-          Editor extensions (debugging needs `bgdi-dap`, `bgdc`, and `bgdi` installed separately):
+          Editor extensions (debugging needs `bgdi-dap`, `bgdc`, and `bgdi-debug` installed separately):
           - **bennugd64-vscode-<version>.vsix** — VS Code; run `code --install-extension <file>.vsix`
           - **bennugd64-zed-<version>.zip** — Zed sources; extract, run `zed: install dev extension`, and select `zed-bennugd/` (requires Rust)
 

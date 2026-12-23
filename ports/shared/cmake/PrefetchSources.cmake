@@ -9,13 +9,20 @@ function (prefetch_cache_dirs output)
 
   # Keep recognizing caches created before Linux adopted the native presets.
   set (_dirs "${_source}/build-linux-static" "${_source}/build-linux-shared")
+  # Sources are copied, so both the Docker and the native build trees can serve them.
+  set (_prefix "$ENV{BENNUGD_BUILD_PREFIX}")
   foreach (_name IN LISTS _candidates)
     find_configure_preset ("${_name}" _preset)
     if (NOT _preset STREQUAL "")
-      preset_directory ("${_source}" "${_preset}" binaryDir _cache)
-      list (APPEND _dirs "${_cache}")
+      foreach (_each IN ITEMS "${_prefix}" "")
+        set (ENV{BENNUGD_BUILD_PREFIX} "${_each}")
+        preset_directory ("${_source}" "${_preset}" binaryDir _cache)
+        list (APPEND _dirs "${_cache}")
+      endforeach ()
     endif ()
   endforeach ()
+  set (ENV{BENNUGD_BUILD_PREFIX} "${_prefix}")
+  list (REMOVE_DUPLICATES _dirs)
   set ("${output}" "${_dirs}" PARENT_SCOPE)
 endfunction ()
 

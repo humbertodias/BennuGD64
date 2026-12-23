@@ -46,3 +46,6 @@ target_link_libraries (
   grbase
   ${BENNUGD_SDL3_MIXER_TARGET}
 )
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (mod_sound mod_sound.c)

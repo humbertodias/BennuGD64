@@ -18,3 +18,6 @@ add_library (
 target_link_libraries (
   grbase
 )
+
+# Compiled again with the IDE integrations for bgdi-debug.
+bennugd_ide_sources (grbase g_grlib.c g_pal.c)

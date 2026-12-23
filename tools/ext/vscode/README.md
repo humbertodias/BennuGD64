@@ -5,7 +5,7 @@ Open a saved `.prg`, set a breakpoint on an executable line and press
 highlighting, comment toggling, bracket pairs and a launch configuration
 for the active file. Debugging requires a trusted desktop workspace.
 
-Install matching `bgdi-dap`, `bgdc` and `bgdi` binaries together using the
+Install matching `bgdi-dap`, `bgdc` and `bgdi-debug` binaries together using the
 [build instructions](../../../doc/dap.md). The VSIX contains no runtime.
 Discovery checks PATH, common macOS installation directories and the open
 workspace's build-dap, build-unified and build directories (including

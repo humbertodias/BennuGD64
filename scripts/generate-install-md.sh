@@ -144,6 +144,13 @@ Replace `data/main.dcb` to ship another game and put its assets under `data/`. F
     ;;
 esac
 
+# Static desktop and web packages also carry the IDE interpreter.
+if [[ -e "${output_dir}/bgdi-debug" || -e "${output_dir}/bgdi-debug.exe" ]]; then
+  install+=' `bgdi-debug` is the same interpreter with the IDE integrations: `bgdi-dap` and IDEs start it with `--debug` or `--embedded`.'
+elif [[ -e "${output_dir}/bgdi-debug.js" ]]; then
+  install+=' `bgdi-debug.js` is the interpreter with the `--debug` protocol for IDE hosts.'
+fi
+
 if [[ "${artifact}" == *-libretro ]]; then
   install='Load `bennugd_libretro` in RetroArch (`.so` / `.dll` / `.dylib` on desktop and Android, static `.a` on most consoles) and open a `.dcb` / `.dat` game.'
   data='Place the DCB and its assets together; RetroArch serves files from the selected game directory.'

@@ -120,7 +120,7 @@ download_and_extract() {
     if [[ -f "$INSTALL_DIR/bgdi-dap" ]]; then
       chmod +x "$INSTALL_DIR/bgdi-dap"
     fi
-    chmod +x "$INSTALL_DIR/bgdc" "$INSTALL_DIR/bgdi" 2>/dev/null || true
+    chmod +x "$INSTALL_DIR/bgdc" "$INSTALL_DIR/bgdi" "$INSTALL_DIR/bgdi-debug" 2>/dev/null || true
   fi
 
   cleanup

@@ -21,7 +21,7 @@ target_link_libraries (bgdi-dap Threads::Threads nlohmann_json::nlohmann_json ${
 if (MINGW)
   target_link_options (bgdi-dap PRIVATE -static-libgcc -static-libstdc++)
 endif ()
-add_dependencies (bgdi-dap bgdc bgdi)
+add_dependencies (bgdi-dap bgdc bgdi-debug)
 install (TARGETS bgdi-dap RUNTIME DESTINATION .)
 install (FILES LICENSE.nlohmann-json.txt DESTINATION .)
 
@@ -31,7 +31,11 @@ if (NOT CMAKE_CROSSCOMPILING)
     enable_testing ()
     add_test (NAME dap.integration COMMAND "${Python3_EXECUTABLE}"
       "${PROJECT_SOURCE_DIR}/tests/dap.py" "$<TARGET_FILE:bgdi-dap>" "$<TARGET_FILE:bgdc>"
-      "$<TARGET_FILE:bgdi>")
+      "$<TARGET_FILE:bgdi-debug>")
     set_tests_properties (dap.integration PROPERTIES TIMEOUT 60)
+    add_test (NAME ide.modes COMMAND "${Python3_EXECUTABLE}"
+      "${PROJECT_SOURCE_DIR}/tests/ide_modes.py" "$<TARGET_FILE:bgdc>" "$<TARGET_FILE:bgdi>"
+      "$<TARGET_FILE:bgdi-debug>")
+    set_tests_properties (ide.modes PROPERTIES TIMEOUT 120)
   endif ()
 endif ()

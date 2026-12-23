@@ -1,16 +1,21 @@
 # Interpreter modes
 
-Static desktop builds for Linux, macOS and Windows include both integrations.
-The same interpreter runs standalone games and communicates with an IDE.
-Compile the game with source information for debugging.
+Static desktop builds for Linux, macOS and Windows ship two interpreters. `bgdi`
+runs games and has no IDE integration, so it keeps the interpreter loop free of
+debugger checks. `bgdi-debug` is the same runtime with both integrations and is
+the one an IDE or `bgdi-dap` starts. Web builds ship `bgdi-debug.js` with the
+debugger only. Compile the game with source information for debugging.
 
 ```sh
 bgdc -g -o game.dcb main.prg
 bgdi game.dcb
-bgdi --debug game.dcb
-bgdi --embedded game.dcb
-bgdi --embedded --debug game.dcb
+bgdi-debug --debug game.dcb
+bgdi-debug --embedded game.dcb
+bgdi-debug --embedded --debug game.dcb
 ```
+
+`bgdi --debug` and `bgdi --embedded` fail with a message that points to
+`bgdi-debug`.
 
 Put the switches before the DCB in either order. Arguments after the DCB
 belong to the game. The existing `-d` diagnostic option and the
@@ -29,17 +34,22 @@ belong to the game. The existing `-d` diagnostic option and the
   `ready` to 1. After copying pixels the host resets it to 0 and supplies
   keyboard and pointer state. A negative value signals an oversized frame.
   Without the switch the interpreter ignores this variable.
-- Emscripten builds support `--debug` through the same `bgdi.js` and
-  `bgdi.wasm`. The host supplies commands via `globalThis.debugInput`
+- Emscripten builds support `--debug` through `bgdi-debug.js` and
+  `bgdi-debug.wasm`. The host supplies commands via `globalThis.debugInput`
   and embeds the existing canvas directly.
 
 ## Building
 
 Use `-DBENNUGD_ENABLE_DEBUGGER=OFF` or
-`-DBENNUGD_ENABLE_EMBEDDED_PLAYER=OFF` to omit the corresponding integration.
+`-DBENNUGD_ENABLE_EMBEDDED_PLAYER=OFF` to omit the corresponding integration
+from `bgdi-debug`; with both off, no `bgdi-debug` is built. Only the runtime and
+module sources that change with them are compiled twice. See
+[bgdi and bgdi-debug](bgdi-debug.md) for the build and for adding debugger code
+to a source.
 The extensions are disabled for shared modules, libretro and console targets.
-Run `python3 tests/ide_modes.py /path/to/tools` against a desktop build
-containing both bgdc and bgdi to exercise the four modes and invalid inputs.
+`ctest -R ide.modes` runs `tests/ide_modes.py`, which exercises the four modes
+of `bgdi-debug`, the invalid inputs and the rejection in `bgdi`. Pass a folder
+with `bgdc`, `bgdi` and `bgdi-debug` to run it against an installation.
 
 The IDE integration in `core/debugger` was adapted from div-ide. This is a
 modified BennuGD runtime, with hooks in the interpreter and native modules.

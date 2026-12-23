@@ -16,7 +16,7 @@ ctest --test-dir build-dap -R dap.integration --output-on-failure
 cmake --install build-dap --prefix "$PWD/build-dap/stage"
 ```
 
-Install the matching `bgdc`, `bgdi` and `bgdi-dap` together. Static desktop
+Install the matching `bgdc`, `bgdi-debug` and `bgdi-dap` together; the adapter starts `bgdi-debug`. Static desktop
 builds with the compiler and debugger enabled build the adapter by default.
 Use `-DBENNUGD_BUILD_DAP=OFF` to omit it. The C++17 target uses SDL3 and
 nlohmann/json 3.11 or newer. CMake downloads a pinned release if needed.

@@ -480,7 +480,7 @@ int main( int argc, char *argv[] )
 #ifdef BGD_IDE_DEBUGGER
                     bgdi_debugging = 1;
 #else
-                    fprintf(stderr, "This bgdi build does not support --debug\n");
+                    fprintf(stderr, "--debug needs bgdi-debug (desktop and web builds)\n");
                     return 1;
 #endif
                 }
@@ -499,7 +499,7 @@ int main( int argc, char *argv[] )
                     }
                     bgdi_embedded = 1;
 #else
-                    fprintf(stderr, "This bgdi build does not support --embedded\n");
+                    fprintf(stderr, "--embedded needs bgdi-debug (desktop builds)\n");
                     return 1;
 #endif
                 }
@@ -563,7 +563,7 @@ int main( int argc, char *argv[] )
                     "   --embedded  Use shared video and input via FPG_PLAYER_FILE\n"
 #endif
 #if defined(BGD_EMBEDDED_PLAYER) && defined(BGD_IDE_DEBUGGER)
-                    "   IDE mode: bgdi --embedded --debug game.dcb\n"
+                    "   IDE mode: bgdi-debug --embedded --debug game.dcb\n"
 #endif
                     "   -d       Activate DEBUG mode (several -d for increment debug level)\n"
                     "   -i dir   Adds the directory to the PATH\n"

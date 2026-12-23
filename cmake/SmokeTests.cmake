@@ -55,6 +55,15 @@ elseif (_can_run_native)
         -P "${_smoke_dir}/smoke_banner.cmake"
     )
   endif ()
+  if (TARGET bgdi-debug)
+    add_test (
+      NAME smoke.bgdi-debug.help
+      COMMAND "${CMAKE_COMMAND}"
+        -DBINARY=$<TARGET_FILE:bgdi-debug>
+        -DPATTERN=--debug
+        -P "${_smoke_dir}/smoke_banner.cmake"
+    )
+  endif ()
   # Shared builds load plugins from <appexepath>/modules/; that layout exists
   # after cmake --install, not in the build tree.
   if (STATIC_MODULES)

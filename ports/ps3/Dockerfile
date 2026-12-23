@@ -9,7 +9,7 @@
 # hldtux/ps3dev. Host gcc/ninja/cmake/python3 are on Ubuntu 24.04 for native bgdc.
 
 ARG BASE_IMAGE
-FROM --platform=linux/amd64 ${BASE_IMAGE} AS ps3dev
+FROM ${BASE_IMAGE} AS ps3dev
 
 FROM ubuntu:24.04
 

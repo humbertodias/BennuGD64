@@ -39,6 +39,12 @@ builds the Libretro core for that port.
 Use `cmake -P scripts/build.cmake --build-config <preset>` to print
 the preset and its `binaryDir` and `installDir` from `CMakePresets.json` without starting Docker.
 
+Use `cmake -P scripts/build.cmake <preset> clean` to delete that preset's `binaryDir` and
+`installDir` (a port name alone cleans `<port>-package`). It works for native presets too and
+does not start Docker. To keep the configuration and remove only the compiled objects, run
+`cmake --build --preset <preset> --target clean` where the preset was built (inside the image
+for Docker builds).
+
 | Preset | Port guide | Output |
 |---------|-------|--------|
 | `static` / `shared` / `libretro` | [Linux](ports/linux/README.md) | `dist/linux-{static,shared,libretro}/` |

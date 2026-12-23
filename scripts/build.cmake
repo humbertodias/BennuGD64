@@ -4,6 +4,7 @@ cmake_minimum_required (VERSION 3.19)
 #   cmake -P scripts/build.cmake <preset|port>          build a configure preset (a port alone builds <port>-package)
 #   cmake -P scripts/build.cmake <port> image|shell     build the toolchain image, or open a shell in it
 #   cmake -P scripts/build.cmake <port> image-config    print the image settings (used by CI)
+#   cmake -P scripts/build.cmake <preset|port> clean    delete the preset's build and install directories
 #   cmake -P scripts/build.cmake --build-config <preset|port>   print the preset, build and install directories
 # Builds the port's toolchain image, then runs the preset in it.
 # Native builds do not need this script: use the CMake presets directly.
@@ -40,6 +41,7 @@ endwhile ()
 set (_usage
   "usage: cmake -P scripts/build.cmake [--build-config] <preset|port>\n"
   "       cmake -P scripts/build.cmake <port> image|shell|image-config\n"
+  "       cmake -P scripts/build.cmake <preset|port> clean\n"
   "See BUILDING.md for the presets each port builds.")
 list (LENGTH _args _count)
 set (_config_only OFF)
@@ -49,6 +51,9 @@ if (_count EQUAL 2 AND _args MATCHES "^--build-config;")
   list (GET _args 1 _name)
 elseif (_count EQUAL 1)
   list (GET _args 0 _name)
+elseif (_count EQUAL 2 AND _args MATCHES ";clean$")
+  list (GET _args 0 _name)
+  set (ACTION clean)
 elseif (_count EQUAL 2)
   list (GET _args 0 PLATFORM)
   list (GET _args 1 ACTION)
@@ -58,6 +63,29 @@ elseif (_count EQUAL 2)
   endif ()
 else ()
   message (FATAL_ERROR ${_usage})
+endif ()
+
+# Clean works for every configure preset, native ones included, and needs no Docker.
+if (ACTION STREQUAL "clean")
+  load_preset_index ("${_source}")
+  find_configure_preset ("${_name}" _preset)
+  if (_preset STREQUAL "")
+    find_configure_preset ("${_name}-package" _preset)
+  endif ()
+  if (_preset STREQUAL "")
+    message (FATAL_ERROR "Unknown configure preset or port '${_name}'. Run cmake --list-presets.")
+  endif ()
+  # Native presets such as host have no installDir.
+  foreach (_field IN ITEMS binaryDir installDir)
+    string (JSON _type ERROR_VARIABLE _error TYPE "${_preset}" "${_field}")
+    if (NOT _error)
+      preset_directory ("${_source}" "${_preset}" "${_field}" _dir CHECKOUT)
+      file (RELATIVE_PATH _relative "${_source}" "${_dir}")
+      message (STATUS "Removing ${_relative}")
+      file (REMOVE_RECURSE "${_dir}")
+    endif ()
+  endforeach ()
+  return ()
 endif ()
 
 set (NATIVE_APPLE_SIM OFF)

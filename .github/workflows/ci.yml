@@ -264,6 +264,21 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-assets
+          # Shared builds have no IDE interpreter (doc/bgdi-debug.md). Ship the
+          # self-contained bgdi-debug and bgdi-dap of the matching static build.
+          for shared_dir in artifacts/bennugd64-*-shared/; do
+            [[ -d "$shared_dir" ]] || continue
+            static_dir="${shared_dir%-shared/}-static"
+            [[ -d "$static_dir" ]] || continue
+            echo "Adding bgdi-debug from $(basename "$static_dir") to $(basename "$shared_dir")"
+            find "$static_dir" -maxdepth 1 -type f \( -name 'bgdi-debug*' -o -name 'bgdi-dap*' \
+              -o -name LICENSE.nlohmann-json.txt \) -exec cp -p {} "$shared_dir" \;
+            # MinGW runtime DLLs that the static executables load.
+            for dll in "$static_dir"/*.dll; do
+              [[ -f "$dll" && ! -e "$shared_dir/$(basename "$dll")" ]] || continue
+              cp -p "$dll" "$shared_dir"
+            done
+          done
           for art_dir in artifacts/*/; do
             [[ -d "$art_dir" ]] || continue
             base="$(basename "$art_dir")"
@@ -308,7 +323,7 @@ jobs:
 
           Archives are named `bennugd64-<tag>-<os>-<arch>-<static|shared|libretro>.tar.gz` (`.zip` on Windows, wasm, Android, Switch, Dreamcast, PSP, Vita, tvOS, iOS, PS2, PS3, PS4, PS5, Xbox, Pandora, Zeebo, and Wii):
           - **static** — modules linked into `bgdi`; Linux, Windows and macOS also ship `bgdi-debug` (the interpreter for IDEs and `bgdi-dap`) and `bgdi-dap`
-          - **shared** — modules as `.so`/`.dll`/`.dylib` under `modules/`
+          - **shared** — modules as `.so`/`.dll`/`.dylib` under `modules/`, plus `bgdi-debug` and `bgdi-dap` from the static build
           - **libretro** — RetroArch core (`bennugd_libretro.so` / `.dll` / `.dylib`, or `.a`/`.lib` on consoles without shared libraries)
           - **web-wasm32-static** — browser interpreter (`index.html`, `bgdi.js`, `bgdi.wasm`, `bgdi.data`; `bgdi-debug.*` for debugger hosts) plus Web IDE (`ide/`, `bgdc.wasm`, `samples/`); serve the folder over HTTP
           - **wasi-wasm32-static** — WASI compiler (`bgdc.wasm`); run with `wasmtime --dir=. ./bgdc.wasm -- -o out.dcb in.prg`

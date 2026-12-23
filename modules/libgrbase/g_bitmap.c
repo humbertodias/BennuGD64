@@ -297,7 +297,10 @@ void bitmap_destroy( GRAPH * map )
 
     if ( map->cpoints ) free( map->cpoints ) ;
 
-    if ( map->code > 999 ) bit_clr( map_code_bmp, map->code - 1000 );
+    /* Only codes handed out by bitmap_next_code are in the table. A map
+       created with an explicit code above 999 may come before the table. */
+    if ( map->code > 999 && map->code - 1000 < map_code_allocated )
+        bit_clr( map_code_bmp, map->code - 1000 );
 
     if ( map->data && !( map->info_flags & GI_EXTERNAL_DATA ) ) free( map->data ) ;
 

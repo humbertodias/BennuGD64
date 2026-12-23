@@ -75,5 +75,11 @@ elseif (_can_run_native)
         -DOUT=${_hello_dcb}
         -P "${_smoke_dir}/smoke_compile.cmake"
     )
+    find_package (Python3 3.9 QUIET COMPONENTS Interpreter)
+    if (TARGET bgdi AND NOT BENNUGD_LIBRETRO AND Python3_Interpreter_FOUND)
+      add_test (NAME fpg.codes COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/fpg_codes.py" $<TARGET_FILE:bgdc> $<TARGET_FILE:bgdi>)
+      set_tests_properties (fpg.codes PROPERTIES TIMEOUT 60)
+    endif ()
   endif ()
 endif ()

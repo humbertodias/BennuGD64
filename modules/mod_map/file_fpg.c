@@ -28,6 +28,9 @@
 
 /* --------------------------------------------------------------------------- */
 
+#include <stdint.h>
+#include <stdio.h>
+
 #include "mod_map.h"
 #ifdef TARGET_PS2
 #include "file_fpg_ps2.h"
@@ -47,6 +50,28 @@ struct
 } chunk ;
 
 /* --------------------------------------------------------------------------- */
+
+/* Skip the control points and pixels of the record whose header was just
+   read. Returns 0 if the sizes are invalid or the seek fails. */
+static int gr_skip_record( file * fp, int width, int height, int bpp, int ncpoints )
+{
+    int64_t row, size ;
+
+    if ( width < 0 || height < 0 || ncpoints < 0 ) return 0 ;
+    switch ( bpp )
+    {
+        case 32: row = ( int64_t ) width * 4 ; break ;
+        case 16: row = ( int64_t ) width * 2 ; break ;
+        case 8:  row = width ; break ;
+        default: row = ( ( int64_t ) width + 7 ) / 8 ; break ;
+    }
+    size = ( int64_t ) ncpoints * 4 + row * height ;
+    if ( size > INT32_MAX ) return 0 ;
+    if ( size == 0 ) return 1 ;
+    /* Every file type returns a negative value only on failure (XFILE
+       returns the new position, native files fseek's 0). */
+    return file_seek( fp, ( int ) size, SEEK_CUR ) >= 0 ;
+}
 
 /* Static convenience function */
 static int gr_read_lib( file * fp )
@@ -98,6 +123,20 @@ static int gr_read_lib( file * fp )
         ARRANGE_DWORD( &chunk.width ) ;
         ARRANGE_DWORD( &chunk.height ) ;
         ARRANGE_DWORD( &chunk.flags ) ;
+
+        /* FPG graphics use codes 1-999. Editors keep other records, such as
+           the comments stored under code 1001, and grlib_add_map would put
+           them in the system library that every FPG shares. */
+        if ( chunk.code < 1 || chunk.code > 999 )
+        {
+            if ( !gr_skip_record( fp, chunk.width, chunk.height, bpp, chunk.flags ) )
+            {
+                grlib_destroy( libid ) ;
+                if ( bpp == 8 ) pal_destroy( pal ) ;
+                return -1 ;
+            }
+            continue ;
+        }
 
         /* Cabecera del gráfico */
 

@@ -712,6 +712,9 @@ fflush(stdout);
         fprintf(stderr, "--debug requires a DCB compiled with bgdc -g\n");
         return 1;
     }
+    /* The running VM polls the stdin pipe for pause requests. A buffered stdin
+       could read a pause together with the previous command and hide it there. */
+    if ( bgdi_debugging ) setvbuf( stdin, NULL, _IONBF, 0 );
 #endif
     if ( dcb.data.NSourceFiles == 0 ) debug = 0;
 

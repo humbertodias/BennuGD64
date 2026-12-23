@@ -30,7 +30,8 @@ if (NOT CMAKE_CROSSCOMPILING)
   if (Python3_Interpreter_FOUND)
     enable_testing ()
     add_test (NAME dap.integration COMMAND "${Python3_EXECUTABLE}"
-      "${PROJECT_SOURCE_DIR}/tests/dap.py" "$<TARGET_FILE:bgdi-dap>" "$<TARGET_FILE:bgdc>")
+      "${PROJECT_SOURCE_DIR}/tests/dap.py" "$<TARGET_FILE:bgdi-dap>" "$<TARGET_FILE:bgdc>"
+      "$<TARGET_FILE:bgdi>")
     set_tests_properties (dap.integration PROPERTIES TIMEOUT 60)
   endif ()
 endif ()

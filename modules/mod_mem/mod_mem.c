@@ -27,6 +27,7 @@
  */
 
 #include <stdint.h>
+#include <limits.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -91,6 +92,9 @@
  * Dynamic memory
  */
 
+/* The memory functions return int (module ABI): sizes above INT_MAX bytes are clamped to INT_MAX */
+#define MEM_CLAMP( v )  ( ( uint64_t )( v ) > INT_MAX ? INT_MAX : ( int )( v ) )
+
 /* Linux utility function */
 
 #ifdef TARGET_LINUX
@@ -129,24 +133,24 @@ static int kernel_version_type( void )
 
 /**
  * @brief The free physical memory of the system, for information only.
- * @return Free memory in bytes; -1 if the system does not answer; 0 on systems where the module cannot tell, such as macOS
+ * @return Free memory in bytes, at most 2147483647 (0x7FFFFFFF): larger amounts are reported as that value; -1 if the system does not answer; 0 on systems where the module cannot tell, such as macOS
  */
 static int modmem_memory_free( INSTANCE * my, intptr_t * params )
 {
 #if defined(WIN32) && !defined(TARGET_XBOX)
     MEMORYSTATUS mem ;
     GlobalMemoryStatus( &mem ) ;
-    return mem.dwAvailPhys ;
+    return MEM_CLAMP( mem.dwAvailPhys ) ;
 
 #elif defined(TARGET_BEOS)
     system_info info;
     get_system_info( &info );
-    return B_PAGE_SIZE * ( info.max_pages - info.used_pages );
+    return MEM_CLAMP( ( uint64_t ) B_PAGE_SIZE * ( info.max_pages - info.used_pages ) );
 
 #elif defined(TARGET_ANDROID) || defined(TARGET_PANDORA)
     struct sysinfo meminf;
     if ( sysinfo( &meminf ) == -1 ) return -1;
-    return ( int )( meminf.freeram * meminf.mem_unit );
+    return MEM_CLAMP( ( uint64_t ) meminf.freeram * meminf.mem_unit );
 
 #elif !defined(BGD_NO_SYSINFO_MEM)
     /* Linux and other Unix (?) */
@@ -158,9 +162,9 @@ static int modmem_memory_free( INSTANCE * my, intptr_t * params )
     if ( !( fv = kernel_version_type() ) ) return -1;
 
     if ( fv == 1 )
-        return meminf.freeram * meminf.mem_unit;
+        return MEM_CLAMP( ( uint64_t ) meminf.freeram * meminf.mem_unit );
     else
-        return meminf.freeram;
+        return MEM_CLAMP( meminf.freeram );
 
     return -1;
 
@@ -172,24 +176,24 @@ static int modmem_memory_free( INSTANCE * my, intptr_t * params )
 
 /**
  * @brief The total physical memory of the system.
- * @return Total memory in bytes; -1 if the system does not answer; 0 on systems where the module cannot tell, such as macOS
+ * @return Total memory in bytes, at most 2147483647 (0x7FFFFFFF): larger amounts are reported as that value; -1 if the system does not answer; 0 on systems where the module cannot tell, such as macOS
  */
 static int modmem_memory_total( INSTANCE * my, intptr_t * params )
 {
 #if defined(WIN32) && !defined(TARGET_XBOX)
     MEMORYSTATUS mem ;
     GlobalMemoryStatus( &mem ) ;
-    return mem.dwTotalPhys ;
+    return MEM_CLAMP( mem.dwTotalPhys ) ;
 
 #elif defined(TARGET_BEOS)
     system_info info;
     get_system_info( &info );
-    return  B_PAGE_SIZE * ( info.max_pages );
+    return MEM_CLAMP( ( uint64_t ) B_PAGE_SIZE * ( info.max_pages ) );
 
 #elif defined(TARGET_ANDROID) || defined(TARGET_PANDORA)
     struct sysinfo meminf;
     if ( sysinfo( &meminf ) == -1 ) return -1;
-    return ( int )( meminf.totalram * meminf.mem_unit );
+    return MEM_CLAMP( ( uint64_t ) meminf.totalram * meminf.mem_unit );
 
 #elif !defined(BGD_NO_SYSINFO_MEM)
     /* Linux and other Unix (?) */
@@ -201,9 +205,9 @@ static int modmem_memory_total( INSTANCE * my, intptr_t * params )
     if ( !( fv = kernel_version_type() ) ) return -1;
 
     if ( fv == 1 )
-        return meminf.totalram * meminf.mem_unit;
+        return MEM_CLAMP( ( uint64_t ) meminf.totalram * meminf.mem_unit );
     else
-        return meminf.totalram;
+        return MEM_CLAMP( meminf.totalram );
 
     return -1;
 

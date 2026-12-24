@@ -247,7 +247,7 @@ __DIR_ST * dir_open( const char * path )
     char * fptr;
     int r;
 
-    hDir->pattern = malloc( strlen( path ) * 4 );
+    hDir->pattern = malloc( strlen( path ) * 4 + 1 );
     if ( !hDir->pattern )
     {
         free ( hDir->path );
@@ -448,7 +448,7 @@ __DIR_FILEINFO_ST * dir_read( __DIR_ST * hDir )
 
     hDir->info.attributes    = (( S_ISDIR( s.st_mode )          ) ? DIR_FI_ATTR_DIRECTORY : 0 ) |
                                (( hDir->info.filename[0] == '.' ) ? DIR_FI_ATTR_HIDDEN    : 0 ) |
-                               (( !( s.st_mode & 0444 )         ) ? DIR_FI_ATTR_READONLY  : 0 );
+                               (( !( s.st_mode & 0200 )         ) ? DIR_FI_ATTR_READONLY  : 0 ); /* no owner write permission */
 
     hDir->info.size          = s.st_size;
 

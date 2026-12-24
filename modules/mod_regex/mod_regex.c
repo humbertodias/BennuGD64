@@ -59,10 +59,29 @@ DLVARFIXUP __bgdexport( mod_regex, globals_fixup) [] =   {
 
 /* ----------------------------------------------------------------- */
 
+/* Translate table that maps upper case letters to lower case, used by
+   REGEX to compare without regard to letter case */
+
+static char * icase_table( void )
+{
+    static char table[256] ;
+    static int ready = 0 ;
+    int i ;
+
+    if ( !ready )
+    {
+        for ( i = 0 ; i < 256 ; i++ ) table[i] = ( i >= 'A' && i <= 'Z' ) ? i - 'A' + 'a' : i ;
+        ready = 1 ;
+    }
+    return table ;
+}
+
+/* ----------------------------------------------------------------- */
+
 /**
  * @brief Searches a text for a POSIX extended regular expression.
  * Fills REGEX_REG[0] with the match and REGEX_REG[1] to REGEX_REG[15] with the groups of the expression.
- * In this function + and ? match themselves, \+ and \? are the operators, and letter case matters.
+ * Letter case is ignored.
  * @param pattern Regular expression
  * @param text Text to search
  * @return Position of the match, in bytes from 0; -1 if there is none or the expression is not valid
@@ -91,8 +110,9 @@ static int modregex_regex (INSTANCE * my, intptr_t * params)
     re.num_regs = 16;
     re.start = start;
     re.end = end;
+    pb.translate = icase_table();
 
-    re_syntax_options = RE_SYNTAX_POSIX_MINIMAL_EXTENDED | REG_ICASE;
+    re_syntax_options = RE_SYNTAX_POSIX_MINIMAL_EXTENDED;
 
     /* Match the regex */
 
@@ -124,7 +144,7 @@ static int modregex_regex (INSTANCE * my, intptr_t * params)
 
 /**
  * @brief Replaces every match of a POSIX extended regular expression in a text.
- * REGEX_REG is filled with the first match and its groups, as REGEX does.
+ * REGEX_REG is filled with the first match and its groups, as REGEX does. Unlike REGEX, letter case matters.
  * @param pattern Regular expression
  * @param replacement Text to put in place of each match; \0 stands for the match and \1 to \9 for its groups
  * @param text Text to search
@@ -301,6 +321,7 @@ static int modregex_regex_replace (INSTANCE * my, intptr_t * params)
 
 /**
  * @brief Splits a text at each match of a POSIX extended regular expression.
+ * Letter case matters.
  * @param pattern Regular expression that matches the separators
  * @param text Text to split
  * @param array Address of the first element of a string array, which receives the pieces
@@ -412,6 +433,7 @@ static int modregex_join (INSTANCE * my, intptr_t * params)
     result = string_new(buffer);
     free(buffer);
     string_use(result);
+    string_discard(params[0]);
     return result;
 }
 

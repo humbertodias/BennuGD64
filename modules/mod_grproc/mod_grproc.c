@@ -223,8 +223,11 @@ static int inline get_distance( int x1, int y1, int r1, int x2, int y2, int r2 )
     RESOLXY_RES( x1, y1, r1 );
     RESOLXY_RES( x2, y2, r2 );
 
-    double dx = ( x2 - x1 ) * ( x2 - x1 ) ;
-    double dy = ( y2 - y1 ) * ( y2 - y1 ) ;
+    double dx = ( double ) x2 - ( double ) x1 ;
+    double dy = ( double ) y2 - ( double ) y1 ;
+
+    dx *= dx ;
+    dy *= dy ;
 
     if ( r1 > 0 ) return ( int )sqrt( dx + dy ) * r1 ;
     else if ( r1 < 0 ) return ( int )sqrt( dx + dy ) / -r1 ;
@@ -248,8 +251,11 @@ static int inline get_distance_xy( INSTANCE * a, int x2, int y2, int r2 )
 
         RESOLXY_RES( x2, y2, r2 );
 
-        double dx = ( x2 - x1 ) * ( x2 - x1 ) ;
-        double dy = ( y2 - y1 ) * ( y2 - y1 ) ;
+        double dx = ( double ) x2 - ( double ) x1 ;
+        double dy = ( double ) y2 - ( double ) y1 ;
+
+        dx *= dx ;
+        dy *= dy ;
 
         if ( res > 0 ) return ( int )sqrt( dx + dy ) * res ;
         else if ( res < 0 ) return ( int )sqrt( dx + dy ) / -res ;
@@ -284,7 +290,7 @@ static int grproc_get_dist( INSTANCE * a, intptr_t * params )
 
 /**
  * @brief Where a control point of the graphic of the process is, after its size, size_x, size_y, angle (unless it uses xgraph) and B_HMIRROR/B_VMIRROR flags.
- * If point 0 (the center) is not defined, it is set to the middle of the map.
+ * If point 0 (the center) is not defined, the middle of the map is used; the map is not modified.
  * @param point Number of the control point
  * @param x Variable that receives the horizontal position, in the units of the process's x
  * @param y Variable that receives the vertical position, in the units of the process's y
@@ -299,28 +305,20 @@ static int grproc_get_real_point( INSTANCE * my, intptr_t * params )
     b = instance_graph( my ) ;
     if ( !b )  return 0 ;
 
-    /* Point 0 is the graphic center, but it may be not defined */
-    if ( params[0] == 0 && ( b->ncpoints == 0 || b->cpoints[0].x == CPOINT_UNDEFINED ) )
+    /* Point 0 is the graphic center, but it may be not defined: then the middle of the map is used below */
+    if ( params[0] != 0 )
     {
-        if ( b->ncpoints == 0 )
-            bitmap_add_cpoint( b, b->width / 2, b->height / 2 );
-        else
-        {
-            b->cpoints[0].x = b->width / 2;
-            b->cpoints[0].y = b->height / 2;
-        }
-    }
-    else
         if (( uint32_t )params[0] >= b->ncpoints || params[0] < 0)
             return 0 ;
 
-    if ( b->cpoints[params[0]].x == CPOINT_UNDEFINED && b->cpoints[params[0]].y == CPOINT_UNDEFINED )
-        return 0;
+        if ( b->cpoints[params[0]].x == CPOINT_UNDEFINED && b->cpoints[params[0]].y == CPOINT_UNDEFINED )
+            return 0;
+    }
 
     r = LOCINT32( mod_grproc, my, REGIONID ) ;
     if ( r < 0 || r > 31 ) r = 0 ;
 
-    if ( b->cpoints[0].x != CPOINT_UNDEFINED && b->cpoints[0].y != CPOINT_UNDEFINED )
+    if ( b->ncpoints > 0 && b->cpoints[0].x != CPOINT_UNDEFINED && b->cpoints[0].y != CPOINT_UNDEFINED )
     {
         centerx = b->cpoints[0].x ;
         centery = b->cpoints[0].y ;

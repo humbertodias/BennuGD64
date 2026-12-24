@@ -189,58 +189,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  extensions:
-    name: editor-extensions
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Load versions
-        run: cmake -P ports/shared/cmake/Versions.cmake >> "$GITHUB_ENV"
-
-      - name: Package VS Code extension
-        working-directory: tools/ext/vscode
-        run: |
-          set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/dist-extensions"
-          npm ci --ignore-scripts
-          version="$(node -p "require('./package.json').version")"
-          npx --yes "@vscode/vsce@${VSCE_VERSION}" package \
-            --out "$GITHUB_WORKSPACE/dist-extensions/bennugd64-vscode-${version}.vsix"
-
-      - name: Check Zed extension
-        working-directory: tools/ext/zed
-        run: |
-          rustup target add wasm32-wasip2
-          cargo build --release --locked --target wasm32-wasip2
-
-      # Zed compiles dev extensions on install, so ship the tracked sources.
-      - name: Package Zed extension
-        run: |
-          set -euo pipefail
-          version="$(sed -n 's/^version = "\(.*\)"/\1/p' tools/ext/zed/extension.toml)"
-          test -n "$version"
-          git archive --format=zip --prefix=zed-bennugd/ \
-            --output="dist-extensions/bennugd64-zed-${version}.zip" HEAD:tools/ext/zed
-
-      - name: Upload extensions
-        uses: actions/upload-artifact@v7
-        with:
-          name: editor-extensions
-          path: dist-extensions/
-          if-no-files-found: error
-          retention-days: 14
-
   release:
     name: Publish GitHub Release
-    needs: [build, build-wasi, extensions]
+    needs: [build, build-wasi]
     # A failed platform must not skip the tag. Publish the artifacts that did upload.
     if: >-
       always() &&
@@ -304,13 +255,6 @@ jobs:
           ls -lah release-assets
           test -n "$(ls -A release-assets)"
 
-      - name: Download editor extensions
-        if: ${{ needs.extensions.result == 'success' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: editor-extensions
-          path: release-assets
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -346,9 +290,7 @@ jobs:
           - **zeebo-arm-static** — SD card tree `mif/bgdi.mif` and `mod/bgdi/bgdi.mod` (BREW applet BennuGD64). Copy both folders to the card root. Add this console's `bgdi.sig` under `mod/bgdi/`
           - **wii-powerpc-static** — homebrew DOL (`apps/bennugd64/boot.dol`); copy the folder to the SD card and launch from the Homebrew Channel
 
-          Editor extensions (debugging needs `bgdi-dap`, `bgdc`, and `bgdi-debug` installed separately; completion and errors need `bgdc-lsp` and `bgdc`):
-          - **bennugd64-vscode-<version>.vsix** — VS Code; run `code --install-extension <file>.vsix`
-          - **bennugd64-zed-<version>.zip** — Zed sources; extract, run `zed: install dev extension`, and select `zed-bennugd/` (requires Rust)
+          Editor extensions for VS Code and Zed are released from [BennuGD64-extensions](https://github.com/humbertodias/BennuGD64-extensions/releases).
 
           Third-party libraries are linked statically (zlib, libpng, SDL3, SDL3_mixer, bundled DES).
           Linux, Windows, wasm, Android, Switch, Dreamcast, PSP, Vita, PS2, PS3, PS4, PS5, Xbox 360, Pandora, Wii, macOS (x86_64 and arm64), tvOS, and iOS CI images come from `ports/linux/Dockerfile` (`--target linux`), `ports/wasm/Dockerfile` (`emscripten/emsdk`), `ports/windows/Dockerfile` (MinGW-w64), `ports/android/Dockerfile` (NDK/SDK), `ports/switch/Dockerfile` (devkitA64 / libnx), `ports/dreamcast/Dockerfile` (`kallistios/dc-kos-toolchain`), `ports/psp/Dockerfile` (`pspdev/pspdev`), `ports/vita/Dockerfile` (`vitasdk/vitasdk`), `ports/ps2/Dockerfile` (`ps2dev/ps2dev`), `ports/ps3/Dockerfile` (`hldtux/ps3dev`), `ports/ps4/Dockerfile` (OpenOrbis), `ports/ps5/Dockerfile` (ps5-payload-sdk), `ports/xbox360/Dockerfile` (`free60/libxenon`), `ports/pandora/Dockerfile` (`scummvm/dockerized-toolchains:openpandora`), `ports/zeebo/Dockerfile` (`hldtux/zeebo-sdk`), `ports/wii/Dockerfile` (`devkitpro/devkitppc`), `ports/macos/Dockerfile` (osxcross), `ports/tvos/Dockerfile` (osxcross + AppleTVOS/AppleTVSimulator.sdk), and `ports/ios/Dockerfile` (osxcross + iPhoneOS/iPhoneSimulator.sdk).

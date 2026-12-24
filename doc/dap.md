@@ -24,7 +24,7 @@ The integration test uses Python 3.9 or newer and real child processes.
 
 ## VS Code
 
-Install the [BennuGD64 extension](../tools/ext/vscode/README.md), open a saved
+Install the [BennuGD64 extension](https://github.com/humbertodias/BennuGD64-extensions/blob/main/vscode/README.md), open a saved
 PRG in a trusted workspace and press F5. Use the native Run and Debug view
 for breakpoints, watches, variables and process stacks.
 
@@ -126,7 +126,7 @@ history. With no earlier checkpoint the request fails and execution stays
 paused. Refresh frames and scopes after each successful rewind.
 
 The native adapter supports local launch. To attach a stdio DAP client
-to an existing browser VM use the [loopback bridge](../tools/ext/vscode/README.md#attach-to-a-browser-game).
+to an existing browser VM use the [loopback bridge](https://github.com/humbertodias/BennuGD64-extensions/blob/main/vscode/README.md#attach-to-a-browser-game).
 The browser retains ownership of the interpreter and Game Preview.
 
 ## Web IDE

@@ -146,7 +146,7 @@ bgdc-lsp --compiler /path/to/bgdc
 | `compiler` | Path to `bgdc`, instead of the one next to `bgdc-lsp` |
 | `mainFile` | The main program, absolute or relative to the first workspace folder |
 
-The [VS Code extension](../tools/ext/vscode/README.md) starts `bgdc-lsp` for
+The [VS Code extension](https://github.com/humbertodias/BennuGD64-extensions/blob/main/vscode/README.md) starts `bgdc-lsp` for
 `.prg` files. Its settings `bennugd.serverPath`, `bennugd.compilerPath` and
 `bennugd.mainFile` map to the server path and the two options above. Other
 editors (Neovim, Helix, Emacs, Sublime Text) can start it as a stdio server

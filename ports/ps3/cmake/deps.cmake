@@ -1,0 +1,95 @@
+# Dependencies on PS3: included by cmake/FetchDeps.cmake, which calls the
+# bennugd_deps_* macros defined here at the matching step (in its scope).
+
+set (BENNUGD_SDL3_GIT_REPOSITORY "https://github.com/onesixromcom/SDL.git")
+set (BENNUGD_SDL3_REF "${BENNUGD_SDL3_PS3_REF}")
+
+# As on PS2: ps3dev portlibs zlib is 1.2.x, FetchContent libpng 1.6
+# wants 1.3.1. Prefer a matching portlibs pair when both are installed.
+# Use EXISTS (not find_path): CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY re-roots
+# absolute HINTS and can miss $PS3DEV/portlibs/ppu/include/zlib.h.
+unset (ZLIB_INCLUDE_DIR CACHE)
+unset (ZLIB_LIBRARY CACHE)
+unset (PNG_PNG_INCLUDE_DIR CACHE)
+unset (PNG_LIBRARY CACHE)
+set (_ps3_ports "")
+if (DEFINED ENV{PS3DEV} AND IS_DIRECTORY "$ENV{PS3DEV}/portlibs/ppu")
+  set (_ps3_ports "$ENV{PS3DEV}/portlibs/ppu")
+elseif (DEFINED PS3DEV AND IS_DIRECTORY "${PS3DEV}/portlibs/ppu")
+  set (_ps3_ports "${PS3DEV}/portlibs/ppu")
+endif ()
+set (_ps3_zlib_h "")
+set (_ps3_zlib_a "")
+set (_ps3_png_h "")
+set (_ps3_png_a "")
+if (NOT _ps3_ports STREQUAL "")
+  if (EXISTS "${_ps3_ports}/include/zlib.h")
+    set (_ps3_zlib_h "${_ps3_ports}/include")
+  endif ()
+  foreach (_ps3_zlib libz.a libzlib.a)
+    if (EXISTS "${_ps3_ports}/lib/${_ps3_zlib}")
+      set (_ps3_zlib_a "${_ps3_ports}/lib/${_ps3_zlib}")
+      break ()
+    endif ()
+  endforeach ()
+  foreach (_ps3_pngh "${_ps3_ports}/include/png.h" "${_ps3_ports}/include/libpng16/png.h")
+    if (EXISTS "${_ps3_pngh}")
+      get_filename_component (_ps3_png_h "${_ps3_pngh}" DIRECTORY)
+      break ()
+    endif ()
+  endforeach ()
+  foreach (_ps3_pnglib libpng16.a libpng.a libpng_static.a)
+    if (EXISTS "${_ps3_ports}/lib/${_ps3_pnglib}")
+      set (_ps3_png_a "${_ps3_ports}/lib/${_ps3_pnglib}")
+      break ()
+    endif ()
+  endforeach ()
+endif ()
+if (_ps3_zlib_h AND _ps3_zlib_a AND _ps3_png_h AND _ps3_png_a)
+  set (ZLIB_INCLUDE_DIR "${_ps3_zlib_h}")
+  set (ZLIB_LIBRARY "${_ps3_zlib_a}")
+  set (PNG_PNG_INCLUDE_DIR "${_ps3_png_h}")
+  set (PNG_LIBRARY "${_ps3_png_a}")
+  bennugd_import_sdk_zlib_png ("${ZLIB_LIBRARY}" "${ZLIB_INCLUDE_DIR}" "${PNG_LIBRARY}" "${PNG_PNG_INCLUDE_DIR}")
+  message (STATUS "PS3: zlib/libpng from ${_ps3_ports}")
+  bennugd_write_find_zlib ("${ZLIB_INCLUDE_DIR}")
+endif ()
+
+macro (bennugd_deps_png_options)
+  # Cell PPU is PowerPC without VSX; libpng would set PNG_POWERPC_VSX_OPT=2.
+  set (PNG_HARDWARE_OPTIMIZATIONS OFF CACHE BOOL "" FORCE)
+  set (PNG_POWERPC_VSX off CACHE STRING "" FORCE)
+endmacro ()
+
+macro (bennugd_deps_sdl3_options)
+  set (SDL_SYSTEM_ICONV OFF CACHE BOOL "" FORCE)
+  set (SDL_OPENGL OFF CACHE BOOL "" FORCE)
+  set (SDL_OPENGLES OFF CACHE BOOL "" FORCE)
+  set (SDL_RENDER_GPU OFF CACHE BOOL "" FORCE)
+  set (SDL_GPU OFF CACHE BOOL "" FORCE)
+  set (SDL_HIDAPI OFF CACHE BOOL "" FORCE)
+  set (SDL_VIRTUAL_JOYSTICK OFF CACHE BOOL "" FORCE)
+  set (SDL_CAMERA OFF CACHE BOOL "" FORCE)
+  set (SDL_HAPTIC OFF CACHE BOOL "" FORCE)
+  set (SDL_SENSOR OFF CACHE BOOL "" FORCE)
+  set (HAVE_FDATASYNC OFF CACHE BOOL "" FORCE)
+  set (HAVE_GETHOSTNAME OFF CACHE BOOL "" FORCE)
+  # try_compile is STATIC_LIBRARY; unistd.h declares sysconf but PSL1GHT
+  # libc has no symbol (SDL_cpuinfo then fails at bgdi link).
+  set (HAVE_SYSCONF OFF CACHE BOOL "" FORCE)
+  set (HAVE_GETPAGESIZE OFF CACHE BOOL "" FORCE)
+endmacro ()
+
+macro (bennugd_deps_sdl3_target)
+  if (TARGET SDL3-static)
+    # Prefer the same zlib libpng uses (FetchContent or portlibs), not -lz
+    # from CMAKE_FIND_ROOT_PATH which can mix 1.2.x and 1.3.1.
+    if (TARGET ZLIB::ZLIB)
+      target_link_libraries (SDL3-static PUBLIC
+        gcm_sys rsx sysutil io audio rt lv2 m ZLIB::ZLIB)
+    else ()
+      target_link_libraries (SDL3-static PUBLIC
+        gcm_sys rsx sysutil io audio rt lv2 m z)
+    endif ()
+  endif ()
+endmacro ()

@@ -1,4 +1,5 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 3.16)
+# CMakePresets.json version 3 needs 3.21; find_* REQUIRED already needed 3.18.
+cmake_minimum_required (VERSION 3.21)
 
 # Pinned versions come only from versions.env (BENNUGD_PIN_<NAME>).
 include (${CMAKE_CURRENT_LIST_DIR}/ports/shared/cmake/Versions.cmake)

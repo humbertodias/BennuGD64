@@ -52,11 +52,24 @@ jobs:
           set -euo pipefail
           RUN_ID="${{ github.event.workflow_run.id }}"
           if [[ -z "$RUN_ID" ]]; then
+            # A manual run publishes the tip of main. Its CI/CD run on main may
+            # have been cancelled while a tag run of the same commit succeeded,
+            # so match by commit rather than by branch.
+            MAIN_SHA="$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)"
             RUN_ID="$(gh run list --repo "${{ github.repository }}" \
-              --workflow "CI/CD" --branch main --status success \
-              --limit 1 --json databaseId --jq '.[0].databaseId')"
+              --workflow "CI/CD" --commit "$MAIN_SHA" --status success \
+              --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+            if [[ -z "$RUN_ID" ]]; then
+              RUN_ID="$(gh run list --repo "${{ github.repository }}" \
+                --workflow "CI/CD" --branch main --status success \
+                --limit 1 --json databaseId,headSha \
+                --jq '.[0] | "\(.databaseId) \(.headSha)"')"
+              echo "::warning::No successful CI/CD run for main@${MAIN_SHA:0:7}; publishing the last successful main run (${RUN_ID#* }) instead. Re-run CI/CD on main to publish the latest code."
+              RUN_ID="${RUN_ID%% *}"
+            fi
           fi
           [[ -n "$RUN_ID" ]]
+          echo "Using CI/CD run ${RUN_ID}"
           echo "run_id=${RUN_ID}" >> "$GITHUB_OUTPUT"
 
       - name: Resolve wasm install directory

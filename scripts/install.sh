@@ -117,10 +117,11 @@ download_and_extract() {
   mv "$extracted" "$INSTALL_DIR"
 
   if [[ "$PLATFORM" != "windows" ]]; then
-    if [[ -f "$INSTALL_DIR/bgdi-dap" ]]; then
-      chmod +x "$INSTALL_DIR/bgdi-dap"
-    fi
-    chmod +x "$INSTALL_DIR/bgdc" "$INSTALL_DIR/bgdi" "$INSTALL_DIR/bgdi-debug" 2>/dev/null || true
+    for tool in bgdc bgdi bgdi-debug bgdi-dap bgdc-lsp; do
+      if [[ -f "$INSTALL_DIR/$tool" ]]; then
+        chmod +x "$INSTALL_DIR/$tool"
+      fi
+    done
   fi
 
   cleanup

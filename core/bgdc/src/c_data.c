@@ -411,6 +411,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, in
     int total_length ;
     int size, count ;
     int code ;
+    int decl_file = 0, decl_line = 0 ;
     expresion_result res ;
     VARIABLE * var ;
     int unsigned_prefix = 0;
@@ -666,6 +667,8 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, in
         if ( constants_search( token.code ) ) compile_error( MSG_CONSTANT_REDECLARED_AS_VARIABLE ) ;
 
         code = token.code ;
+        decl_file = token.file ;
+        decl_line = token.line ;
         n->vars[n->count].code = token.code ;
         n->vars[n->count].offset = data->current;
 
@@ -712,7 +715,9 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, in
             }
             varspace_init( members ) ;
 
+            symbols_push_container( code ) ;
             size = compile_varspace( members, data, 0, count, 0, NULL, 0, duplicateignore ) ;
+            symbols_pop_container() ;
 
             type.varspace = members ;
 
@@ -734,6 +739,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, in
 
             n->size += typedef_size( type ) ;
             n->vars[n->count].type = type ;
+            symbols_variable( n, code, decl_file, decl_line, type ) ;
             n->count++ ;
 
             continue ;  /* No ; */
@@ -905,6 +911,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, in
         /* Variables tipo proceso, asigno varspace al tipo. Splinter */
         if ( proc ) n->vars[n->count].type.varspace = proc->pubvars;
 
+        symbols_variable( n, code, decl_file, decl_line, n->vars[n->count].type ) ;
         n->count++ ;
 
         token_next() ;

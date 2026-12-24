@@ -356,6 +356,8 @@ void compile_error( const char *fmt, ... )
     fprintf( stdout, " ( token error: " );
     token_dump() ;
     fprintf( stdout, " ).\n" );
+    symbols_diagnostic( 1, fname, ( import_filename ) ? import_line : line_count, text ) ;
+    symbols_write( 0 ) ;
     exit( 2 ) ;
 }
 
@@ -376,6 +378,7 @@ void compile_warning( int notoken, const char *fmt, ... )
             fname ? fname : "N/A",
             ( import_filename ) ? import_line : line_count,
             text ) ;
+    symbols_diagnostic( 0, fname, ( import_filename ) ? import_line : line_count, text ) ;
     if ( !notoken )
     {
         fprintf( stdout, " ( token warning: " );
@@ -431,9 +434,12 @@ void compile_type()
     t.varspace = v ;
     typedef_name( t, code ) ;
     segment_name( s, code ) ;
+    symbols_type( code, token.file, token.line ) ;
 
     /* (2006/11/19 19:34 GMT-03:00, Splinter - jj_arg@yahoo.com) */
+    symbols_push_container( code ) ;
     compile_varspace( v, s, 0, 1, 0, NULL, 0, 0 ) ;
+    symbols_pop_container() ;
     if ( token.code != identifier_end ) compile_error( MSG_NO_END ) ;
 }
 
@@ -469,6 +475,7 @@ static void import_module( const char * filename )
     DLSYSFUNCS  * functions_exports = NULL;
     char        ** modules_dependency = NULL;
     char        ** types_def = NULL;
+    const char  * old_module ;
 
     char        soname[ __MAX_PATH ], fullsoname[ __MAX_PATH ], **spath ;
     char        * ptr;
@@ -510,6 +517,8 @@ static void import_module( const char * filename )
 
     filename = soname;
     libid = string_new( soname );
+    old_module = symbols_get_module() ;
+    if ( symbols_enabled ) symbols_set_module( strdup( soname ) ) ;
 
     imports_aux[nimports_aux++] = libid;
 
@@ -525,7 +534,10 @@ static void import_module( const char * filename )
         spath++;
     }
 
-    if ( !library ) library  = dlibopen( filename ) ;
+    /* An editor analyses sources it did not choose to trust: load modules only
+       from the compiler's own folders, never from the system search path, which
+       includes the current (source) directory on Windows. */
+    if ( !library && !symbols_enabled ) library  = dlibopen( filename ) ;
 
     if ( !library ) compile_error( MSG_LIBRARY_NOT_FOUND, filename ) ;
 
@@ -556,6 +568,7 @@ static void import_module( const char * filename )
         {
             int code = identifier_search_or_add( constants_def->name ) ;
             constants_add( code, typedef_new( constants_def->type ), constants_def->code ) ;
+            symbols_constant( code, -1, 0, typedef_new( constants_def->type ), constants_def->code ) ;
             constants_def++ ;
         }
     }
@@ -598,6 +611,7 @@ static void import_module( const char * filename )
             functions_exports++;
         }
     }
+    symbols_set_module( old_module ) ;
 }
 
 /* ---------------------------------------------------------------------- */
@@ -653,7 +667,7 @@ void compile_import( void )
 
 void compile_constants()
 {
-    int code;
+    int code, decl_file, decl_line;
     expresion_result res;
 
     for ( ;; )
@@ -680,6 +694,8 @@ void compile_constants()
         if ( token.code < reserved_words ) compile_error( MSG_INVALID_IDENTIFIER );
 
         code = token.code ;
+        decl_file = token.file ;
+        decl_line = token.line ;
 
         token_next() ;
         if ( token.type != IDENTIFIER || token.code != identifier_equal ) compile_error( MSG_EXPECTED, "=" ) ;
@@ -688,6 +704,7 @@ void compile_constants()
         if ( !typedef_is_float( res.type ) && !typedef_is_string( res.type ) && !typedef_is_integer( res.type ) ) compile_error( MSG_INVALID_TYPE );
 
         constants_add( code, res.type, typedef_base( res.type ) == TYPE_FLOAT ? *( int * )&res.fvalue : res.value ) ;
+        symbols_constant( code, decl_file, decl_line, res.type, typedef_base( res.type ) == TYPE_FLOAT ? *( int * )&res.fvalue : res.value ) ;
 
         token_next() ;
         if ( token.type == IDENTIFIER && token.code == identifier_semicolon ) continue ;
@@ -711,6 +728,7 @@ void compile_process()
 
     int signed_prefix = 0;
     int unsigned_prefix = 0;
+    int decl_file, decl_line ;
 
     tcode = token.code ;
 
@@ -766,6 +784,8 @@ void compile_process()
     if ( token.type != IDENTIFIER || token.code < reserved_words ) compile_error( MSG_PROCNAME_EXP ) ;
 
     code = token.code ;
+    decl_file = token.file ;
+    decl_line = token.line ;
 
     /* Create the process if it is not defined already */
     proc = procdef_search( code ) ;
@@ -1114,6 +1134,8 @@ void compile_process()
 
         proc->paramname[params] = token.code;
 
+        symbols_param( proc, token.code, token.file, token.line, ctype ) ;
+
         params++ ;
 
         if ( params == MAX_PARAMS ) compile_error( MSG_TOO_MANY_PARAMS ) ;
@@ -1130,6 +1152,9 @@ void compile_process()
 
     if ( proc->params == -1 ) proc->params = params ;
     else if ( proc->params != params ) compile_error( MSG_INCORRECT_PARAMC, identifier_name( code ), proc->params ) ;
+
+    /* Before the body, so that an error in it keeps the process. */
+    symbols_process( proc, decl_file, decl_line, NULL, !is_declare ) ;
 
     token_next() ;
 
@@ -1175,6 +1200,7 @@ void compile_process()
 
     if ( token.type != IDENTIFIER || token.code != identifier_end ) compile_error( MSG_NO_END ) ;
 
+    if ( !is_declare ) symbols_scope( proc->identifier, decl_file, decl_line, token.file, token.line ) ;
     if ( !is_declare ) codeblock_add( &proc->code, MN_END, 0 ) ;
 
     proc->declared = 1 ;
@@ -1226,6 +1252,8 @@ void compile_program()
         }
         else if ( token.type == IDENTIFIER && token.code == identifier_begin )
         {
+            int begin_file = token.file, begin_line = token.line ;
+
             if ( mainproc->defined )
             {
                 /* Hack para poder redefinir el proceso principal */
@@ -1240,6 +1268,7 @@ void compile_program()
 
             if ( token.type != IDENTIFIER || token.code != identifier_end ) compile_error( MSG_NO_END ) ;
 
+            symbols_scope( mainproc->identifier, begin_file, begin_line, token.file, token.line ) ;
             codeblock_add( &mainproc->code, MN_END, 0 ) ;
         }
         else if ( token.type == IDENTIFIER && token.code == identifier_type ) compile_type(); /* Tipo de dato definido por el usuario */
@@ -1273,7 +1302,8 @@ void compile_program()
 
     if ( debug ) program_dumpprocesses() ;
 
-    if ( !libmode && !mainproc->defined ) compile_error( MSG_NO_MAIN ) ;
+    /* An editor also analyses files that other sources include. */
+    if ( !libmode && !mainproc->defined && !symbols_enabled ) compile_error( MSG_NO_MAIN ) ;
 
     if ( debug )
     {

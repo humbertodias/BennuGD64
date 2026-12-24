@@ -1,10 +1,10 @@
 {
   "name": "bennugd64",
   "displayName": "BennuGD64",
-  "description": "Edit BennuGD programs and debug games with bgdi-dap.",
+  "description": "Edit BennuGD programs with bgdc-lsp and debug games with bgdi-dap.",
   "publisher": "humbertodias",
   "version": "0.1.0",
-  "dependencies": { "ws": "8.23.4" },
+  "dependencies": { "vscode-languageclient": "9.0.1", "ws": "8.23.4" },
   "repository": "https://github.com/humbertodias/BennuGD64",
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Programming Languages", "Debuggers"],
@@ -30,6 +30,18 @@
         "bennugd.adapterPath": {
           "type": "string", "default": "", "scope": "machine",
           "description": "Absolute path to bgdi-dap. Leave empty for automatic discovery."
+        },
+        "bennugd.serverPath": {
+          "type": "string", "default": "", "scope": "machine",
+          "description": "Absolute path to bgdc-lsp, for completion, go to definition, hover and errors. Leave empty for automatic discovery."
+        },
+        "bennugd.compilerPath": {
+          "type": "string", "default": "", "scope": "machine",
+          "description": "Absolute path to the bgdc that bgdc-lsp runs. Leave empty to use the bgdc next to bgdc-lsp."
+        },
+        "bennugd.mainFile": {
+          "type": "string", "default": "", "scope": "resource",
+          "description": "Main PRG of the workspace, relative to its folder. Files it includes are analysed through it. Leave empty to detect it from the include statements of the PRG files in the workspace."
         }
       }
     },

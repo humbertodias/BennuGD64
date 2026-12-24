@@ -192,6 +192,17 @@ TYPEDEF * typedef_by_name( int code )
     return 0 ;
 }
 
+/* The name of a TYPE, by its members; 0 for an unnamed STRUCT. */
+int typedef_name_of( TYPEDEF t )
+{
+    int n ;
+
+    if ( !t.varspace ) return 0 ;
+    for ( n = 0 ; n < named_count ; n++ )
+        if ( named_types[n].varspace == t.varspace ) return named_codes[n] ;
+    return 0 ;
+}
+
 void typedef_name( TYPEDEF t, int code )
 {
     if ( named_count >= named_reserved )

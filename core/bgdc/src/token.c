@@ -199,14 +199,18 @@ char *source_data[MAX_SOURCES];             /* Includes */
 int load_file( char * filename )
 {
     long   size;
-    file * fp = file_open( filename, "rb0" );
+    file * fp = NULL;
     int n;
 
     for( n = 0; n < n_files; n++ ) if ( !strcmp( files[n], filename ) ) break;
 
     if ( n >= n_files )
     {
+        /* bgdc --symbols reads an editor's unsaved text from another file. */
+        const char * overlay = symbols_source_for( filename, n_files );
+
         if ( n_files == MAX_SOURCES ) compile_error( MSG_TOO_MANY_FILES );
+        fp = file_open( overlay ? overlay : filename, "rb0" );
         strcpy( files[n_files], filename );
         if ( !fp ) compile_error( MSG_FILE_NOT_FOUND, filename );
         size = file_size( fp );
@@ -265,7 +269,11 @@ void include_file( int bprepro )
                 token_next();
         }
 
-        load_file( buffer );
+        {
+            int from = current_file;
+            int included = load_file( buffer );
+            symbols_include( from, actual_line, included );
+        }
         token_next();
         return;
     }
@@ -600,6 +608,7 @@ void preprocessor_expand( DEFINE * def )
 void preprocessor()
 {
     int i, ifdef;
+    int define_file = 0, define_line = 0;
     char * ptr;
     int actual_line_count;
 
@@ -641,6 +650,8 @@ void preprocessor()
         }
 
         defines[defines_count].code = token.code;
+        define_file = token.file;
+        define_line = token.line;
 
         /* Check for parameters: no space allowed between name and ( */
 
@@ -691,6 +702,7 @@ void preprocessor()
         strncpy( defines[defines_count].text, source_ptr, ptr - source_ptr + 1 );
         defines[defines_count].text[ptr - source_ptr + 1] = 0;
 
+        symbols_define( defines[defines_count].code, define_file, define_line, defines[defines_count].text );
         defines_count++;
 
         source_ptr = ptr + 1;

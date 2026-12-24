@@ -1,0 +1,105 @@
+# Edit BennuGD64 with a language server
+
+`bgdc-lsp` is a [Language Server Protocol](https://microsoft.github.io/language-server-protocol/)
+server for BennuGD sources. It reads framed JSON-RPC messages from stdin and
+writes responses and notifications to stdout, like `bgdi-dap` does for
+debugging. It offers:
+
+| Feature | LSP request |
+|---------|-------------|
+| Compiler errors and warnings while you type | `textDocument/publishDiagnostics` |
+| Completion: keywords, module functions, constants, types, globals, locals, processes, and the parameters and private variables of the current process; members after `name.` | `textDocument/completion` |
+| Go to definition, including into included files | `textDocument/definition` |
+| Hover: declaration, type, constant value, module of a function, members of a type | `textDocument/hover` |
+| Parameters of the process or module function being called | `textDocument/signatureHelp` |
+| Outline: processes with their parameters and private variables, types with their members, constants, globals and locals | `textDocument/documentSymbol` |
+
+## How it works
+
+The server does not parse BennuGD itself. For every change it runs the
+compiler on the program the document belongs to:
+
+```sh
+bgdc --symbols report.json --overlay game.prg unsaved-copy.prg game.prg
+```
+
+`--symbols` makes `bgdc` write the declarations it saw, with their file and
+line, and the first error, instead of a DCB. `--overlay` reads a file from
+another path, so the analysis sees the editor's unsaved text. The compiler
+resolves `include`, `#define`, `import` and the functions of each module, so
+the editor sees exactly what a build sees. The report format is described at
+the top of `core/bgdc/src/c_symbols.c`.
+
+An analysis of a 800-line program takes about 3 ms in `bgdc` and under 10 ms
+through the server (macOS arm64).
+
+### Which program a file belongs to
+
+A file that only declares processes for another program cannot be compiled on
+its own, so the server analyses it through the program that includes it:
+
+1. When the client starts the server, it compiles the `.prg` files of the
+   workspace (up to 64, three folders deep, skipping hidden and `build*`
+   folders) to learn their `include` statements.
+2. A file that one of them includes is analysed through it.
+3. Otherwise the file is analysed on its own. Without a main `BEGIN` block,
+   `bgdc --symbols` does not report a missing main program.
+
+Set `mainFile` (see below) when the workspace holds several programs that
+include the same file.
+
+## Limits
+
+- **One error at a time.** `bgdc` stops at the first error, like a build.
+  Symbols declared before it stay available; completion uses them.
+- **No references or rename.** The compiler records where each name is
+  declared, not where it is used.
+- **Columns are found by name.** The compiler records lines only. The server
+  finds the declared name on its line, so two declarations of the same name on
+  one line point at the first.
+- **Members of process types.** Completion after `name.` lists the members of
+  `TYPE`s and inline `STRUCT`s, not the public variables of a process type.
+- **Modules come from the compiler's folders only.** An analysis loads the
+  modules of a shared `bgdc` from its `modules/` folder and the others beside
+  it, never from the system library path or the source folder, so opening a
+  folder cannot load a library from it. A static `bgdc` has its modules built in.
+- **Module functions** have no source location: hover shows their signature
+  and module, and go to definition does nothing.
+
+## Build and test
+
+`bgdc-lsp` builds with `bgdc` on desktop hosts (Linux, macOS, Windows, static
+or shared). Turn it off with `-DBENNUGD_BUILD_LSP=OFF`.
+
+```sh
+cmake --preset static
+cmake --build --preset static
+ctest --preset static -R lsp --output-on-failure
+```
+
+`tests/lsp.py` drives the server through a session with a program and an
+included file: errors in unsaved text, completion inside a process and after
+a dot, definitions across files, hover, signature help and the outline.
+
+## Client setup
+
+Install `bgdc-lsp` next to `bgdc`; it starts the `bgdc` in its own folder or
+the build tree. Start it with no arguments over stdio:
+
+```sh
+bgdc-lsp
+bgdc-lsp --compiler /path/to/bgdc
+```
+
+`initializationOptions` may set:
+
+| Option | Meaning |
+|--------|---------|
+| `compiler` | Path to `bgdc`, instead of the one next to `bgdc-lsp` |
+| `mainFile` | The main program, absolute or relative to the first workspace folder |
+
+The [VS Code extension](../tools/ext/vscode/README.md) starts `bgdc-lsp` for
+`.prg` files. Its settings `bennugd.serverPath`, `bennugd.compilerPath` and
+`bennugd.mainFile` map to the server path and the two options above. Other
+editors (Neovim, Helix, Emacs, Sublime Text) can start it as a stdio server
+for `.prg` files with the same options.

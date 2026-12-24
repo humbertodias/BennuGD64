@@ -13,6 +13,19 @@ stage, Debug and Release). For other locations, set **BennuGD: Adapter Path**
 (`bennugd.adapterPath`) to the absolute executable path in User Settings.
 Restart VS Code after changing PATH.
 
+## Language features
+
+With `bgdc-lsp` installed next to `bgdc`, the extension adds completion,
+go to definition, hover, signature help, the outline and compiler errors
+as you type. The server runs `bgdc` on your unsaved text; it writes no DCB.
+Discovery works as for `bgdi-dap`; otherwise set **BennuGD: Server Path**
+(`bennugd.serverPath`). A file that another PRG includes is analysed
+through that PRG. If the workspace has several programs, set
+**BennuGD: Main File** (`bennugd.mainFile`). See
+[bgdc-lsp](../../../doc/lsp.md) for details and limits.
+
+## Debugging
+
 Use **Run and Debug** to inspect Variables, Watch and Call Stack. Each
 game process appears as a thread. Right-click a breakpoint for conditions,
 hit counts or log messages. Inspect output in the Debug Console. Reverse

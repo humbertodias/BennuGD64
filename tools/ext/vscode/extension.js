@@ -1,10 +1,12 @@
 const vscode = require('vscode');
 const fs = require('node:fs');
 const path = require('node:path');
+const { LanguageClient } = require('vscode-languageclient/node');
 
-function findAdapter(folder) {
-    const configured = vscode.workspace.getConfiguration('bennugd').get('adapterPath');
-    const exe = process.platform === 'win32' ? 'bgdi-dap.exe' : 'bgdi-dap';
+// bgdi-dap and bgdc-lsp: the configured path, PATH, or a build folder in the workspace.
+function findTool(folder, name, setting, hint) {
+    const configured = vscode.workspace.getConfiguration('bennugd').get(setting);
+    const exe = process.platform === 'win32' ? name + '.exe' : name;
     const dirs = (process.env.PATH || '').split(path.delimiter).filter(p => path.isAbsolute(p));
     if (process.platform === 'darwin') dirs.push('/opt/homebrew/bin', '/usr/local/bin');
     if (folder) {
@@ -21,11 +23,54 @@ function findAdapter(folder) {
             return file;
         } catch { /* Missing or inaccessible executable. */ }
     }
-    throw new Error(configured ? 'Cannot execute bennugd.adapterPath: ' + configured :
+    throw new Error(configured ? 'Cannot execute bennugd.' + setting + ': ' + configured : hint);
+}
+
+function findAdapter(folder) {
+    return findTool(folder, 'bgdi-dap', 'adapterPath',
         'Install bgdi-dap with bgdc and bgdi-debug on PATH or set bennugd.adapterPath in Settings.');
 }
 
+// Completion, go to definition, hover, outline and errors from bgdc-lsp.
+let client;
+async function startLanguageServer() {
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    const settings = vscode.workspace.getConfiguration('bennugd');
+    let server;
+    try {
+        server = findTool(folder, 'bgdc-lsp', 'serverPath',
+            'Install bgdc-lsp with bgdc on PATH or set bennugd.serverPath in Settings.');
+    } catch (e) {
+        vscode.window.showWarningMessage('BennuGD64 language features are off. ' + e.message);
+        return;
+    }
+    client = new LanguageClient('bennugd', 'BennuGD64', { command: server }, {
+        documentSelector: [{ scheme: 'file', language: 'bennugd' }],
+        initializationOptions: {
+            compiler: settings.get('compilerPath') || undefined,
+            mainFile: settings.get('mainFile') || undefined
+        }
+    });
+    await client.start();
+}
+
+async function stopLanguageServer() {
+    const running = client;
+    client = undefined;
+    if (running) await running.stop();
+}
+
 function activate(context) {
+    startLanguageServer();
+    context.subscriptions.push(
+        { dispose: stopLanguageServer },
+        vscode.workspace.onDidChangeConfiguration(async e => {
+            if (['serverPath', 'compilerPath', 'mainFile'].some(key => e.affectsConfiguration('bennugd.' + key))) {
+                await stopLanguageServer();
+                await startLanguageServer();
+            }
+        })
+    );
     const provider = {
         resolveDebugConfiguration(folder, config) {
             if (!config.type) {
@@ -84,4 +129,4 @@ function activate(context) {
         })
     );
 }
-module.exports = { activate };
+module.exports = { activate, deactivate: stopLanguageServer };

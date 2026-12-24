@@ -71,6 +71,7 @@ add_executable (
   c_data.c
   c_code.c
   c_debug.c
+  c_symbols.c
   dcbw.c
   error.c
   sysstub.c

@@ -44,6 +44,7 @@ extern int			typedef_tcount   (TYPEDEF t) ;
 extern int			typedef_is_equal (TYPEDEF a, TYPEDEF b);
 
 extern TYPEDEF    * typedef_by_name  (int code) ;
+extern int          typedef_name_of  (TYPEDEF t) ;
 extern void         typedef_name     (TYPEDEF t, int code) ;
 
 extern int			mntype			 (TYPEDEF type, int accept_structs);

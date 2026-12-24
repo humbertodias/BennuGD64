@@ -23,6 +23,12 @@ cp "$WASM_SRC/index.html" "$DST/"
 cp "$WASM_SRC/bgdi.js" "$WASM_SRC/bgdi.wasm" "$WASM_SRC/bgdi.data" "$DST/"
 cp "$WASM_SRC/bgdi.wasm.map" "$DST/" 2>/dev/null || true
 cp "$WASM_SRC/bgdi.js.map" "$DST/" 2>/dev/null || true
+# The IDE's debugger (ide/run.html?debug=1) loads bgdi-debug.js instead of bgdi.js.
+if [[ -f "$WASM_SRC/bgdi-debug.js" ]]; then
+  cp "$WASM_SRC/bgdi-debug.js" "$WASM_SRC/bgdi-debug.wasm" "$WASM_SRC/bgdi-debug.data" "$DST/"
+  cp "$WASM_SRC/bgdi-debug.wasm.map" "$DST/" 2>/dev/null || true
+  cp "$WASM_SRC/bgdi-debug.js.map" "$DST/" 2>/dev/null || true
+fi
 if [[ -f "$WASM_SRC/bgdc.wasm" ]]; then
   cp "$WASM_SRC/bgdc.wasm" "$DST/"
 fi
@@ -49,6 +55,11 @@ test -s "$DST/samples/hello.prg"
 test -s "$DST/docs/index.html"
 if [[ -f "$WASM_SRC/bgdc.wasm" ]]; then
   test -s "$DST/bgdc.wasm"
+fi
+if [[ -f "$WASM_SRC/bgdi-debug.js" ]]; then
+  test -s "$DST/bgdi-debug.js"
+  test -s "$DST/bgdi-debug.wasm"
+  test -s "$DST/bgdi-debug.data"
 fi
 
 echo "Pages site staged at: $DST ($(find "$DST" -type f | wc -l) files)"

@@ -1,16 +1,5 @@
-include_directories (
-  ../../core/include
-)
-
-add_library (
-  mod_math
-  ${MODULES}
-  mod_math.c
-)
+bennugd_module (mod_math SOURCES mod_math.c)
 
 if (NOT WIN32)
-  target_link_libraries (
-    mod_math
-    m
-  )
+  target_link_libraries (mod_math m)
 endif ()

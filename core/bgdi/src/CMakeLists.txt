@@ -1,11 +1,6 @@
-add_definitions (-D__BGDI__)
-add_definitions (-DDEBUG)
-
-include_directories (
-  ../include
-  ../../include
-  ../../bgdrtm/include
-)
+# Every target here (bgdi, bgdi-debug, the PS5 native title) builds from bgdi's sources.
+add_compile_definitions (__BGDI__ DEBUG)
+include_directories (../include)
 
 if (BENNUGD_LIBRETRO)
   add_library ( bgdi STATIC main.c )
@@ -20,48 +15,18 @@ else ()
   )
 endif ()
 
-if (PLATFORM_PSP OR PSP)
-  target_sources (bgdi PRIVATE main_psp.c)
-endif ()
-if (PLATFORM_VITA OR VITA)
-  target_sources (bgdi PRIVATE main_vita.c)
-endif ()
-if (CMAKE_SYSTEM_NAME STREQUAL "tvOS"
-    OR CMAKE_C_COMPILER_TARGET MATCHES "tvos"
-    OR CMAKE_OSX_SYSROOT MATCHES "AppleTV")
-  target_sources (bgdi PRIVATE main_tvos.c)
-endif ()
-if (CMAKE_SYSTEM_NAME STREQUAL "iOS"
-    OR CMAKE_C_COMPILER_TARGET MATCHES "iphone"
-    OR CMAKE_OSX_SYSROOT MATCHES "iPhone")
-  target_sources (bgdi PRIVATE main_ios.c)
-endif ()
-if (PLATFORM_PS3 OR PS3)
-  target_sources (bgdi PRIVATE main_ps3.c)
-endif ()
-if (PLATFORM_PS4 OR PS4)
-  target_sources (
-    bgdi PRIVATE
-    main_ps4.c
-    ../../common/ps4_log.c
-    ../../common/ps4_platform.c
-  )
-endif ()
-if (PLATFORM_PS5 OR PS5)
-  target_sources (
-    bgdi PRIVATE
-    main_ps5.c
-    ../../common/ps5_log.c
-    ../../common/ps5_platform.c
-  )
-endif ()
-if (PLATFORM_XBOX360 OR XBOX360)
-  target_sources (bgdi PRIVATE main_xbox360.c)
-endif ()
-if (PLATFORM_XBOX OR XBOX)
-  target_sources (bgdi PRIVATE main_xbox.c)
-endif ()
-if (PLATFORM_PS2 OR PS2)
+# main_<platform>.c (cmake/TargetPlatform.cmake), plus what some platforms add to it.
+bennugd_platform_sources (bgdi main)
+if (BENNUGD_PLATFORM_PS4)
+  target_sources (bgdi PRIVATE ../../common/ps4_log.c ../../common/ps4_platform.c)
+elseif (BENNUGD_PLATFORM_PS5)
+  target_sources (bgdi PRIVATE ../../common/ps5_log.c ../../common/ps5_platform.c)
+elseif (BENNUGD_PLATFORM_DREAMCAST)
+  target_sources (bgdi PRIVATE pvr_dr_compat.c)
+elseif (BENNUGD_PLATFORM_WII)
+  target_sources (bgdi PRIVATE main_wii_posix.c)
+elseif (BENNUGD_PLATFORM_PS2)
+  # The USB drivers are embedded in the ELF.
   set (_ps2sdk "$ENV{PS2SDK}")
   if (NOT _ps2sdk)
     set (_ps2sdk "$ENV{PS2DEV}/ps2sdk")
@@ -110,7 +75,6 @@ if (PLATFORM_PS2 OR PS2)
     DEPENDS "${_usbmass}"
   )
   target_sources (bgdi PRIVATE
-    main_ps2.c
     "${CMAKE_CURRENT_BINARY_DIR}/usbd_irx.c"
     "${CMAKE_CURRENT_BINARY_DIR}/usb_mass_irx.c"
   )
@@ -119,28 +83,6 @@ if (PLATFORM_PS2 OR PS2)
     "${CMAKE_CURRENT_BINARY_DIR}/usb_mass_irx.c"
     PROPERTIES GENERATED TRUE
   )
-endif ()
-if (ANDROID)
-  target_sources (bgdi PRIVATE main_android.c)
-endif ()
-if (NINTENDO_SWITCH)
-  target_sources (bgdi PRIVATE main_switch.c)
-endif ()
-if (PLATFORM_DREAMCAST OR DREAMCAST)
-  target_sources (bgdi PRIVATE main_dc.c pvr_dr_compat.c)
-endif ()
-if (PLATFORM_PANDORA OR OPENPANDORA)
-  target_sources (bgdi PRIVATE main_pandora.c)
-endif ()
-if (PLATFORM_ZEEBO OR ZEEBO)
-  target_sources (bgdi PRIVATE main_zeebo.c)
-endif ()
-if (NINTENDO_WII OR PLATFORM_WII)
-  target_sources (bgdi PRIVATE main_wii.c main_wii_posix.c)
-endif ()
-
-if (WIN32 AND NOT PLATFORM_XBOX AND NOT XBOX AND NOT PLATFORM_XBOX360 AND NOT XBOX360)
-  target_sources (bgdi PRIVATE main_win32.c)
 endif ()
 
 add_dependencies ( bgdi bennugd_git_header )
@@ -172,7 +114,7 @@ if (ANDROID)
   target_link_options ( bgdi PRIVATE "-Wl,--undefined=SDL_main" )
 endif ()
 
-if (NINTENDO_SWITCH)
+if (BENNUGD_PLATFORM_SWITCH)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -187,7 +129,7 @@ if (NINTENDO_SWITCH)
   )
 endif ()
 
-if (PLATFORM_DREAMCAST OR DREAMCAST)
+if (BENNUGD_PLATFORM_DREAMCAST)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -197,7 +139,7 @@ if (PLATFORM_DREAMCAST OR DREAMCAST)
   )
 endif ()
 
-if (PLATFORM_PSP OR PSP)
+if (BENNUGD_PLATFORM_PSP)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -212,7 +154,7 @@ if (PLATFORM_PSP OR PSP)
   )
 endif ()
 
-if (PLATFORM_VITA OR VITA)
+if (BENNUGD_PLATFORM_VITA)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -230,7 +172,7 @@ if (PLATFORM_VITA OR VITA)
   endif ()
 endif ()
 
-if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
+if (BENNUGD_PLATFORM_TVOS)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -310,7 +252,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "tvOS")
   )
 endif ()
 
-if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+if (BENNUGD_PLATFORM_IOS)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -390,7 +332,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
   )
 endif ()
 
-if (PLATFORM_PS2 OR PS2)
+if (BENNUGD_PLATFORM_PS2)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -409,7 +351,7 @@ if (PLATFORM_PS2 OR PS2)
   )
 endif ()
 
-if (PLATFORM_PS3 OR PS3)
+if (BENNUGD_PLATFORM_PS3)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -428,7 +370,7 @@ if (PLATFORM_PS3 OR PS3)
   )
 endif ()
 
-if (PLATFORM_PS4 OR PS4)
+if (BENNUGD_PLATFORM_PS4)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -446,7 +388,7 @@ if (PLATFORM_PS4 OR PS4)
   )
 endif ()
 
-if (PLATFORM_PS5 OR PS5)
+if (BENNUGD_PLATFORM_PS5)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -463,7 +405,7 @@ if (PLATFORM_PS5 OR PS5)
   endif ()
 endif ()
 
-if (PLATFORM_XBOX360 OR XBOX360)
+if (BENNUGD_PLATFORM_XBOX360)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -484,7 +426,7 @@ if (PLATFORM_XBOX360 OR XBOX360)
   )
 endif ()
 
-if (PLATFORM_XBOX OR XBOX)
+if (BENNUGD_PLATFORM_XBOX)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -504,7 +446,7 @@ if (PLATFORM_XBOX OR XBOX)
   endif ()
 endif ()
 
-if (PLATFORM_PANDORA OR OPENPANDORA)
+if (BENNUGD_PLATFORM_PANDORA)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -520,7 +462,7 @@ if (PLATFORM_PANDORA OR OPENPANDORA)
   )
 endif ()
 
-if (PLATFORM_ZEEBO OR ZEEBO)
+if (BENNUGD_PLATFORM_ZEEBO)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -544,7 +486,7 @@ if (PLATFORM_ZEEBO OR ZEEBO)
   endif ()
 endif ()
 
-if (NINTENDO_WII OR PLATFORM_WII)
+if (BENNUGD_PLATFORM_WII)
   target_link_libraries (
     bgdi
     ${BENNUGD_SDL3_TARGET}
@@ -563,7 +505,7 @@ endif ()
 if (EMSCRIPTEN)
   bennugd_emscripten_link (bgdi)
 endif ()
-if (BENNUGD_PS5_NATIVE_TITLE AND (PLATFORM_PS5 OR PS5))
+if (BENNUGD_PS5_NATIVE_TITLE AND BENNUGD_PLATFORM_PS5)
   include ("${CMAKE_CURRENT_SOURCE_DIR}/../../../ports/ps5/cmake/native-title.cmake")
 endif ()
 endif ()

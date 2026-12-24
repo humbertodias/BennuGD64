@@ -1,23 +1,3 @@
-include_directories (
-  ../../core/include
-  ../libblit
-  ../libvideo
-  ../libgrbase
-  ../librender
-)
-
-add_library (
-  scroll
-  ${MODULES}
-  libscroll.c
-) 
-
-target_link_libraries (
-  scroll
-  ${BENNUGD_SDL3_TARGET}
-  bgdrtm
-  render
-  blit
-  video
-  grbase
-)
+bennugd_module (scroll
+  SOURCES libscroll.c
+  LINK ${BENNUGD_SDL3_TARGET} bgdrtm render blit video grbase)

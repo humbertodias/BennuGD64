@@ -1,14 +1,1 @@
-include_directories (
-  ../../core/include
-)
-
-add_library (
-  mod_say
-  ${MODULES}
-  mod_say.c
-) 
-
-target_link_libraries (
-  mod_say
-  bgdrtm
-)
+bennugd_module (mod_say SOURCES mod_say.c LINK bgdrtm)

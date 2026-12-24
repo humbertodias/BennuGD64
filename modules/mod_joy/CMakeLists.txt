@@ -1,17 +1,1 @@
-include_directories (
-  ../../core/include
-  ../../core/bgdrtm/include
-  ../libjoy
-)
-
-add_library (
-  mod_joy
-  ${MODULES}
-  mod_joy.c
-) 
-
-target_link_libraries (
-  mod_joy
-  joy
-  bgdrtm
-)
+bennugd_module (mod_joy SOURCES mod_joy.c LINK joy bgdrtm)

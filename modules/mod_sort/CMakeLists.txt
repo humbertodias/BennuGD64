@@ -1,14 +1,1 @@
-include_directories (
-  ../../core/include
-)
-
-add_library (
-  mod_sort
-  ${MODULES}
-  mod_sort.c
-) 
-
-target_link_libraries (
-  mod_sort
-  bgdrtm
-)
+bennugd_module (mod_sort SOURCES mod_sort.c LINK bgdrtm)

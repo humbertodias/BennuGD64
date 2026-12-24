@@ -1,15 +1,1 @@
-include_directories (
-  ../../core/include
-  ../libgrbase
-)
-
-add_library (
-  mod_mem
-  ${MODULES}
-  mod_mem.c
-)
-
-target_link_libraries (
-  mod_mem
-  grbase
-)
+bennugd_module (mod_mem SOURCES mod_mem.c LINK grbase)

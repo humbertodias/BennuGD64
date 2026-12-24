@@ -37,6 +37,7 @@
 #ifndef WIN32
 #include <unistd.h>
 #ifndef BGD_NO_PROCESS_SPAWN
+#include <errno.h>
 #include <sys/wait.h>
 #endif
 #else
@@ -57,8 +58,10 @@
  * @param program Program name or path
  * @param argc Number of arguments in argv
  * @param argv Array of argc strings passed to the program as its arguments
- * @return With _P_WAIT, the program's exit code; with _P_NOWAIT, the process
- * identifier of the program; -1 if it couldn't be started
+ * @return With _P_WAIT, the program's exit code, taken as a signed byte
+ * (-128 to 127, so exit(-1) gives -1; on Windows, the full exit code), or -1
+ * if it was ended by a signal; with _P_NOWAIT, the process identifier of the
+ * program; -1 if it couldn't be started or the mode is unknown
  */
 static int modsys_exec( INSTANCE * my, intptr_t * params )
 {
@@ -88,14 +91,19 @@ static int modsys_exec( INSTANCE * my, intptr_t * params )
 #elif defined(WIN32)
     status = spawnvp( mode, filename, ( const char ** )argv );
 #else
-    if (( child = fork() ) == -1 )
+    if ( mode != _P_WAIT && mode != _P_NOWAIT )
+    {
+        /* Unknown mode: don't start the program */
+        status = -1 ;
+    }
+    else if (( child = fork() ) == -1 )
     {
         //Error
         status = -1 ;
     }
     else if ( child == 0 )
     {
-        execvp( filename, ( const char ** )argv );
+        execvp( filename, ( char * const * )argv );
         exit(-1);
     }
     else
@@ -104,11 +112,17 @@ static int modsys_exec( INSTANCE * my, intptr_t * params )
         switch ( mode )
         {
             case _P_WAIT:
-                if ( waitpid( child, &status, WUNTRACED ) != child )
-                    status = -1;
+            {
+                pid_t r;
+
+                /* Wait for the program to end (not just stop) */
+                while (( r = waitpid( child, &status, 0 ) ) == -1 && errno == EINTR );
+                if ( r != child || !WIFEXITED( status ) )
+                    status = -1; /* wait failed or killed by a signal */
                 else
-                    status = (int)(char)WEXITSTATUS(status);
+                    status = ( int )( signed char )WEXITSTATUS( status ); /* exit(-1) gives -1 on every platform */
                 break;
+            }
 
             case _P_NOWAIT:
                 status = child;

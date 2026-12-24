@@ -8,7 +8,8 @@ for the active file. Debugging requires a trusted desktop workspace.
 Install matching `bgdi-dap`, `bgdc` and `bgdi-debug` binaries together using the
 [build instructions](../../../doc/dap.md). The VSIX contains no runtime.
 Discovery checks PATH, common macOS installation directories and the open
-workspace's build-dap, build-unified and build directories (including
+workspace's build-static, build-shared, build-dap, build-unified and build
+directories (including
 stage, Debug and Release). For other locations, set **BennuGD: Adapter Path**
 (`bennugd.adapterPath`) to the absolute executable path in User Settings.
 Restart VS Code after changing PATH.

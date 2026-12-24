@@ -10,7 +10,7 @@ function findTool(folder, name, setting, hint) {
     const dirs = (process.env.PATH || '').split(path.delimiter).filter(p => path.isAbsolute(p));
     if (process.platform === 'darwin') dirs.push('/opt/homebrew/bin', '/usr/local/bin');
     if (folder) {
-        for (const build of ['build-dap', 'build-unified', 'build']) {
+        for (const build of ['build-static', 'build-shared', 'build-dap', 'build-unified', 'build']) {
             for (const sub of ['stage', '', 'Release', 'Debug'])
                 dirs.push(path.join(folder.uri.fsPath, build, sub));
         }

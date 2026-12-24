@@ -69,12 +69,30 @@ include the same file.
 ## Build and test
 
 `bgdc-lsp` builds with `bgdc` on desktop hosts (Linux, macOS, Windows, static
-or shared). Turn it off with `-DBENNUGD_BUILD_LSP=OFF`.
+or shared), in the full build or alone. Turn it off with `-DBENNUGD_BUILD_LSP=OFF`.
 
 ```sh
-cmake --preset static
-cmake --build --preset static
+cmake --preset static                                  # add -G "Unix Makefiles" without Ninja
+cmake --build --preset static --target bgdc-lsp        # also builds bgdc
 ctest --preset static -R lsp --output-on-failure
+cmake --install build-static --prefix dist/bennugd64   # with the other tools
+```
+
+The build leaves `build-static/bgdc-lsp`, which starts
+`build-static/core/bgdc/src/bgdc`. The [Docker launcher](../BUILDING.md#docker)
+installs it with the other tools of each desktop package:
+
+```sh
+cmake -P scripts/build.cmake static           # dist/linux-static/bgdc-lsp
+cmake -P scripts/build.cmake windows-static   # dist/windows-x86_64-static/bgdc-lsp.exe
+cmake -P scripts/build.cmake macos-arm64-static
+```
+
+A shared `bgdc` finds its modules only once installed, so the `shared` preset
+registers no `lsp.integration` test. Run it on the installed tools instead:
+
+```sh
+python3 tests/lsp.py dist/linux-shared/bgdc-lsp dist/linux-shared/bgdc
 ```
 
 `tests/lsp.py` drives the server through a session with a program and an

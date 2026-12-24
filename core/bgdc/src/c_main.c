@@ -464,6 +464,21 @@ static char * dlsearchpath[] =
     NULL
 };
 
+/* The modules a static bgdc can import, for the --symbols report. */
+void symbols_static_modules( void )
+{
+#ifdef __STATIC__
+    __FAKE_DL * fdl ;
+
+    if ( !fake_dl_inited )
+    {
+        fake_dl_init();
+        fake_dl_inited = 1;
+    }
+    for ( fdl = __fake_dl ; fdl->dlname ; fdl++ ) symbols_available_module( fdl->dlname ) ;
+#endif
+}
+
 static void import_module( const char * filename )
 {
     int         libid ;

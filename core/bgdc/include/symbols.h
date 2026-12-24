@@ -33,4 +33,8 @@ extern void symbols_scope( int code, int file, int line, int end_file, int end_l
 extern void symbols_diagnostic( int error, const char * file, int line, const char * message ) ;
 extern void symbols_write( int complete ) ;
 
+/* Modules linked into this bgdc (static builds), listed in the report. */
+extern void symbols_static_modules( void ) ;
+extern void symbols_available_module( const char * name ) ;
+
 #endif

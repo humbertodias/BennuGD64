@@ -66,6 +66,23 @@ include the same file.
 - **Module functions** have no source location: hover shows their signature
   and module, and go to definition does nothing.
 
+## The web IDE
+
+The browser IDE in `ports/wasm/ide` (served from `dist/web-wasm32-static/ide/`)
+has the same features without `bgdc-lsp`: it runs `bgdc.wasm --symbols` on the
+project's sources, with the editor's unsaved text, about 300 ms after typing
+stops, and answers in the page. `bennu-symbols.js` holds the queries, ported
+from `bgdc-lsp`; `bennu-lang.js` connects them to Monaco. Differences:
+
+- **The project root is the working directory.** A program compiles as
+  `src/game.prg` from the root, so its `include` paths are relative to the
+  root, as when the IDE builds it.
+- **The program of a file** is the file itself for a `.prg`; for another
+  source, the program that last included it, else the project's first `.prg`.
+- **`import "…"`** completes the modules built into `bgdc.wasm`, from the
+  report's `modules` list; `include "…"` completes the project's sources.
+- **Go to definition** opens the target file in the IDE.
+
 ## Build and test
 
 `bgdc-lsp` builds with `bgdc` on desktop hosts (Linux, macOS, Windows, static

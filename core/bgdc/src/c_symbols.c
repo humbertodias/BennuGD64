@@ -2,11 +2,12 @@
  *  Symbol report for editors (bgdc --symbols <file>).
  *
  *  The compiler calls these hooks where it declares something. The report is a
- *  JSON file that bgdc-lsp reads:
+ *  JSON file that bgdc-lsp and the web IDE (ports/wasm/ide) read:
  *
  *    { "version": 1, "complete": true,
  *      "files":       [ { "name": "game.prg", "path": "/abs/game.prg" } ],
  *      "includes":    [ { "file": 0, "line": 3, "target": 1 } ],
+ *      "modules":     [ "libgrbase", "mod_video" ],
  *      "diagnostics": [ { "severity": "error", "file": 0, "line": 9,
  *                         "message": "...", "token": "FOO" } ],
  *      "symbols":     [ { "name": "SPEED", "kind": "global", "type": "int",
@@ -15,7 +16,8 @@
  *  A "scope" record follows a process, function or the main BEGIN block once
  *  its END is read, with the lines of both ends ("line" and "end").
  *
- *  "file" indexes "files"; -1 means the symbol comes from a module, named by
+ *  "modules" lists the modules built into a static bgdc, which import can
+ *  name; a shared bgdc leaves it empty. "file" indexes "files"; -1 means the symbol comes from a module, named by
  *  "module". Lines start at 1. Names are in upper case, as the compiler keeps
  *  them. The report is written at the end, or by compile_error with
  *  "complete": false and the symbols declared up to the error.
@@ -51,6 +53,7 @@ static char * output_path = NULL ;
 static sbuf   symbols_json ;
 static sbuf   diagnostics_json ;
 static sbuf   includes_json ;
+static sbuf   modules_json ;
 static int    written = 0 ;
 
 static char * overlay_path[MAX_SOURCES] ;
@@ -497,6 +500,12 @@ void symbols_diagnostic( int error, const char * file, int line, const char * me
     sb_puts( &diagnostics_json, "}" ) ;
 }
 
+void symbols_available_module( const char * name )
+{
+    if ( modules_json.data ) sb_puts( &modules_json, "," ) ;
+    sb_string( &modules_json, name ) ;
+}
+
 void symbols_write( int complete )
 {
     FILE * f ;
@@ -504,6 +513,7 @@ void symbols_write( int complete )
 
     if ( !symbols_enabled || written ) return ;
     written = 1 ;
+    symbols_static_modules() ;
 
     f = fopen( output_path, "wb" ) ;
     if ( !f )
@@ -523,6 +533,7 @@ void symbols_write( int complete )
         free( entry.data ) ;
     }
     fprintf( f, "],\n\"includes\":[\n%s],\n", includes_json.data ? includes_json.data : "" ) ;
+    fprintf( f, "\"modules\":[%s],\n", modules_json.data ? modules_json.data : "" ) ;
     fprintf( f, "\"diagnostics\":[\n%s],\n", diagnostics_json.data ? diagnostics_json.data : "" ) ;
     fprintf( f, "\"symbols\":[\n%s]}\n", symbols_json.data ? symbols_json.data : "" ) ;
     fclose( f ) ;

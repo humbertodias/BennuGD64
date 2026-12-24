@@ -14,20 +14,7 @@ include_directories ( ${LIBRETRO_COMMON_DIR}/include )
 set (STATIC_MODULES ON CACHE BOOL "Libretro core links modules into the shared object" FORCE)
 
 set (_bennugd_libretro_static_core OFF)
-if (NINTENDO_SWITCH
-    OR PLATFORM_DREAMCAST OR DREAMCAST
-    OR PLATFORM_PSP OR PSP
-    OR PLATFORM_VITA OR VITA
-    OR PLATFORM_PS2 OR PS2
-    OR PLATFORM_PS3 OR PS3
-    OR PLATFORM_PS4 OR PS4
-    OR PLATFORM_PS5 OR PS5
-    OR PLATFORM_XBOX OR XBOX
-    OR PLATFORM_XBOX360 OR XBOX360
-    OR PLATFORM_ZEEBO OR ZEEBO
-    OR NINTENDO_WII OR PLATFORM_WII
-    OR EMSCRIPTEN
-    OR BENNUGD_WASI)
+if (BENNUGD_CONSOLE OR EMSCRIPTEN OR BENNUGD_WASI)
   set (_bennugd_libretro_static_core ON)
 endif ()
 set (BENNUGD_LIBRETRO_STATIC_CORE ${_bennugd_libretro_static_core} CACHE BOOL
@@ -42,7 +29,6 @@ if (NOT BENNUGD_LIBRETRO_STATIC_CORE)
 endif ()
 
 add_compile_definitions (TARGET_LIBRETRO=1 LIBRETRO_CORE=1)
-add_definitions (-DTARGET_LIBRETRO -DLIBRETRO_CORE=1)
 
 # Dummy SDL only on hosts that have that backend. Console SDL ports keep
 # their platform video/audio; libretro still presents frames via TARGET_LIBRETRO.

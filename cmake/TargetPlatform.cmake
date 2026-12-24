@@ -1,3 +1,9 @@
+# Resolves the target platform once; the rest of the build tests only what this sets:
+#   BENNUGD_TARGET_PLATFORM    platform name (linux, ps2, wasm…), as in ports/<name>
+#   BENNUGD_PLATFORM_<NAME>    TRUE for that platform only, e.g. BENNUGD_PLATFORM_PS2
+#   BENNUGD_CONSOLE            TRUE on console homebrew (Switch, Dreamcast, PlayStation, Xbox, Zeebo, Wii)
+#   BENNUGD_PLATFORM_SUFFIX    suffix of the platform's sources, e.g. g_video_dc.c
+#
 # Resolve SDK aliases before the native OS fallback. Some console toolchains report Linux or Windows.
 if (EMSCRIPTEN)
   set (BENNUGD_TARGET_PLATFORM "wasm")
@@ -42,3 +48,37 @@ elseif (APPLE)
 else ()
   set (BENNUGD_TARGET_PLATFORM "linux")
 endif ()
+
+string (TOUPPER "${BENNUGD_TARGET_PLATFORM}" _bennugd_platform)
+set (BENNUGD_PLATFORM_${_bennugd_platform} TRUE)
+
+set (BENNUGD_CONSOLE FALSE)
+if (BENNUGD_TARGET_PLATFORM MATCHES "^(switch|dreamcast|psp|vita|ps2|ps3|ps4|ps5|xbox|xbox360|zeebo|wii)$")
+  set (BENNUGD_CONSOLE TRUE)
+endif ()
+
+set (BENNUGD_PLATFORM_SUFFIX "${BENNUGD_TARGET_PLATFORM}")
+if (BENNUGD_PLATFORM_DREAMCAST)
+  set (BENNUGD_PLATFORM_SUFFIX "dc")
+elseif (BENNUGD_PLATFORM_WASM)
+  set (BENNUGD_PLATFORM_SUFFIX "emscripten")
+elseif (BENNUGD_PLATFORM_WINDOWS)
+  set (BENNUGD_PLATFORM_SUFFIX "win32")
+endif ()
+
+# Adds <stem>_<platform suffix>.c, and in libretro builds <stem>_libretro.c, for each stem
+# whose file exists in the current source directory:
+#   bennugd_platform_sources (video g_video)   # g_video_ps2.c on PS2
+function (bennugd_platform_sources target)
+  set (_suffixes "${BENNUGD_PLATFORM_SUFFIX}")
+  if (BENNUGD_LIBRETRO)
+    list (APPEND _suffixes libretro)
+  endif ()
+  foreach (_stem IN LISTS ARGN)
+    foreach (_suffix IN LISTS _suffixes)
+      if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_stem}_${_suffix}.c")
+        target_sources ("${target}" PRIVATE "${_stem}_${_suffix}.c")
+      endif ()
+    endforeach ()
+  endforeach ()
+endfunction ()

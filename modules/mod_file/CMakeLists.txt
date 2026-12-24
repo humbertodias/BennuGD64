@@ -1,16 +1,1 @@
-include_directories (
-  ../../core/include
-  ../libgrbase
-)
-
-add_library (
-  mod_file
-  ${MODULES}
-  mod_file.c
-) 
-
-target_link_libraries (
-  mod_file
-  bgdrtm
-  grbase
-)
+bennugd_module (mod_file SOURCES mod_file.c LINK bgdrtm grbase)

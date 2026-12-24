@@ -1,4 +1,5 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 3.16)
+# CMakePresets.json version 3 needs 3.21; find_* REQUIRED already needed 3.18.
+cmake_minimum_required (VERSION 3.21)
 
 # Pinned versions come only from versions.env (BENNUGD_PIN_<NAME>).
 include (${CMAKE_CURRENT_LIST_DIR}/ports/shared/cmake/Versions.cmake)
@@ -104,7 +105,7 @@ set (BENNUGD_VERSION "" CACHE STRING "Release version (empty = git tag such as 1
 
 # gcw0 / embedded default remains static modules.
 if (STATIC_MODULES)
-  add_definitions (-D__STATIC__)
+  add_compile_definitions (__STATIC__)
   set (MODULES "STATIC")
 else ()
   set (MODULES "SHARED")
@@ -125,7 +126,7 @@ else ()
 endif ()
 
 if (NO_SOUND)
-  add_definitions (-DNO_SOUND)
+  add_compile_definitions (NO_SOUND)
 endif ()
 
 if (BENNUGD_BUNDLE_DEPS)
@@ -142,25 +143,22 @@ if (BENNUGD_STATIC_DEPS)
   set (PNG_USE_STATIC_LIBS TRUE)
 endif ()
 
-if (BENNUGD_TARGET_PLATFORM STREQUAL "wasm")
-  add_definitions (-DTARGET_EMSCRIPTEN)
-elseif (BENNUGD_TARGET_PLATFORM STREQUAL "dreamcast")
-  add_definitions (-DTARGET_DC)
-elseif (BENNUGD_TARGET_PLATFORM MATCHES "^(linux|macos|windows)$")
+# TARGET_<suffix> for each port (TARGET_DC, TARGET_EMSCRIPTEN, TARGET_PS4, ...).
+if (BENNUGD_TARGET_PLATFORM MATCHES "^(linux|macos|windows)$")
   if (CMAKE_SYSTEM_NAME MATCHES "Linux")
-    add_definitions (-DTARGET_LINUX)
+    add_compile_definitions (TARGET_LINUX)
   endif ()
 else ()
-  string (TOUPPER "${BENNUGD_TARGET_PLATFORM}" _target_define)
-  add_definitions ("-DTARGET_${_target_define}")
+  string (TOUPPER "${BENNUGD_PLATFORM_SUFFIX}" _target_define)
+  add_compile_definitions ("TARGET_${_target_define}")
 endif ()
 
 if (CMAKE_SYSTEM_NAME MATCHES "Darwin")
-  add_definitions (-DTARGET_MAC)
+  add_compile_definitions (TARGET_MAC)
 endif ()
 
-if (WIN32 AND NOT PLATFORM_XBOX AND NOT XBOX AND NOT PLATFORM_XBOX360 AND NOT XBOX360)
-  add_definitions (-DTARGET_WIN32 -D_CRT_SECURE_NO_WARNINGS -D_USE_MATH_DEFINES)
+if (BENNUGD_PLATFORM_WINDOWS)
+  add_compile_definitions (TARGET_WIN32 _CRT_SECURE_NO_WARNINGS _USE_MATH_DEFINES)
 endif ()
 
 if (MINGW)
@@ -187,21 +185,21 @@ endif ()
 if (TARGET bennugd_zlib_hdr)
   link_libraries (bennugd_zlib_hdr)
 endif ()
-if (PLATFORM_PS3 OR PS3)
+if (BENNUGD_PLATFORM_PS3)
   bennugd_ps3_engine_zlib_includes ()
 endif ()
 
 if (USE_LIBDES)
-  add_definitions (-DUSE_LIBDES)
+  add_compile_definitions (USE_LIBDES)
   include_directories (${CMAKE_SOURCE_DIR}/3rdparty/des-4.04b)
 else ()
   find_package(OpenSSL REQUIRED)
-  add_definitions (-DUSE_OPENSSL)
+  add_compile_definitions (USE_OPENSSL)
 endif ()
 
 # Temporary: map many SDL2 symbol names while structural API breaks are fixed.
 if (NOT COMPILER_ONLY)
-  add_definitions (-DSDL_ENABLE_OLD_NAMES)
+  add_compile_definitions (SDL_ENABLE_OLD_NAMES)
 endif ()
 
 # Propagate SDL3 headers project-wide (bgdc includes module exports that need SDL.h).
@@ -276,6 +274,7 @@ if (BENNUGD_ENABLE_EMBEDDED_PLAYER AND _bgdi_embed)
   list (APPEND BENNUGD_IDE_DEFINITIONS BGD_EMBEDDED_PLAYER)
 endif ()
 include (${CMAKE_SOURCE_DIR}/cmake/IdeVariant.cmake)
+include (${CMAKE_SOURCE_DIR}/cmake/BennuModule.cmake)
 include_directories ("${CMAKE_CURRENT_SOURCE_DIR}/core")
 if (NOT COMPILER_ONLY)
   add_subdirectory (modules)

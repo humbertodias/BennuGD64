@@ -1,0 +1,55 @@
+# Dependencies on PS5: included by cmake/FetchDeps.cmake, which calls the
+# bennugd_deps_* macros defined here at the matching step (in its scope).
+
+macro (bennugd_deps_sdl3_options)
+  set (SDL_SYSTEM_ICONV OFF CACHE BOOL "" FORCE)
+  set (SDL_DLOPEN_NOTES OFF CACHE BOOL "" FORCE)
+  set (SDL_DEPS_SHARED OFF CACHE BOOL "" FORCE)
+  set (SDL_OPENGL OFF CACHE BOOL "" FORCE)
+  set (SDL_OPENGLES OFF CACHE BOOL "" FORCE)
+  set (SDL_RENDER_GPU OFF CACHE BOOL "" FORCE)
+  set (SDL_GPU OFF CACHE BOOL "" FORCE)
+  set (SDL_HIDAPI OFF CACHE BOOL "" FORCE)
+  set (SDL_JOYSTICK OFF CACHE BOOL "" FORCE)
+  set (SDL_VIRTUAL_JOYSTICK OFF CACHE BOOL "" FORCE)
+  set (SDL_CAMERA OFF CACHE BOOL "" FORCE)
+  set (SDL_HAPTIC OFF CACHE BOOL "" FORCE)
+  set (SDL_SENSOR OFF CACHE BOOL "" FORCE)
+  set (SDL_X11 OFF CACHE BOOL "" FORCE)
+  set (SDL_WAYLAND OFF CACHE BOOL "" FORCE)
+  set (SDL_KMSDRM OFF CACHE BOOL "" FORCE)
+  set (SDL_VULKAN OFF CACHE BOOL "" FORCE)
+  set (SDL_OSS OFF CACHE BOOL "" FORCE)
+  set (SDL_ALSA OFF CACHE BOOL "" FORCE)
+  set (SDL_JACK OFF CACHE BOOL "" FORCE)
+  set (SDL_PIPEWIRE OFF CACHE BOOL "" FORCE)
+  set (SDL_PULSEAUDIO OFF CACHE BOOL "" FORCE)
+  set (SDL_SNDIO OFF CACHE BOOL "" FORCE)
+  set (SDL_DBUS OFF CACHE BOOL "" FORCE)
+  set (SDL_IBUS OFF CACHE BOOL "" FORCE)
+  set (SDL_LIBUDEV OFF CACHE BOOL "" FORCE)
+  set (SDL_PTHREADS ON CACHE BOOL "" FORCE)
+  set (SDL_UNIX_CONSOLE_BUILD ON CACHE BOOL "" FORCE)
+  set (HAVE_FDATASYNC OFF CACHE BOOL "" FORCE)
+  set (HAVE_GETHOSTNAME OFF CACHE BOOL "" FORCE)
+  set (HAVE_SYSCONF OFF CACHE BOOL "" FORCE)
+  set (HAVE_GETPAGESIZE OFF CACHE BOOL "" FORCE)
+  # try_compile is a static library, so these probes succeed without a link.
+  # SceLibcInternal has no wcsnlen/wcslcpy/wcslcat/elf_aux_info.
+  set (LIBC_HAS_WCSNLEN OFF CACHE BOOL "" FORCE)
+  set (LIBC_HAS_WCSLCPY OFF CACHE BOOL "" FORCE)
+  set (LIBC_HAS_WCSLCAT OFF CACHE BOOL "" FORCE)
+  set (HAVE_ELF_AUX_INFO "" CACHE INTERNAL "" FORCE)
+  if (BENNUGD_PS5_NATIVE_TITLE)
+    # Native titles cannot use SDL's POSIX subprocess backend. Let SDL
+    # manage its environment locally instead of importing the libc globals.
+    set (HAVE_POSIX_SPAWN OFF CACHE BOOL "" FORCE)
+    set (LIBC_HAS_GETENV OFF CACHE BOOL "" FORCE)
+  endif ()
+endmacro ()
+
+macro (bennugd_deps_patch_mixer)
+  # try_compile is STATIC_LIBRARY, so the version-script link probe fails.
+  # prospero-lld / OpenOrbis ld.lld support --version-script.
+  set (LINKER_SUPPORTS_VERSION_SCRIPT TRUE)
+endmacro ()

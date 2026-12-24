@@ -31,12 +31,12 @@ set (_libretro_sources
   filestream_gzip.c
 )
 
-if (PLATFORM_DREAMCAST OR DREAMCAST)
+if (BENNUGD_PLATFORM_DREAMCAST)
   list (REMOVE_ITEM _libretro_sources ${LIBRETRO_COMMON_DIR}/libco/libco.c)
   list (APPEND _libretro_sources libco_kos.c)
 endif ()
 
-if (PLATFORM_XBOX OR XBOX)
+if (BENNUGD_PLATFORM_XBOX)
   list (REMOVE_ITEM _libretro_sources ${LIBRETRO_COMMON_DIR}/libco/libco.c)
   list (APPEND _libretro_sources libco_nxdk.c)
 endif ()
@@ -56,7 +56,7 @@ add_library ( bennugd_libretro ${CORE_LIBRARY_TYPE}
 )
 
 # PSL1GHT has no Sony CELL SDK. Undefine __PS3__ so VFS uses POSIX I/O.
-if (PLATFORM_PS3 OR PS3)
+if (BENNUGD_PLATFORM_PS3)
   set_source_files_properties (
     ${LIBRETRO_COMMON_DIR}/vfs/vfs_implementation.c
     PROPERTIES COMPILE_OPTIONS "-U__PS3__"
@@ -65,7 +65,7 @@ endif ()
 
 # nxdk looks like Win32 to libretro-common but has no Windows.h, _wfopen,
 # MultiByteToWideChar, or fcntl.h. Compile those files as a POSIX host.
-if (PLATFORM_XBOX OR XBOX)
+if (BENNUGD_PLATFORM_XBOX)
   target_sources ( bennugd_libretro PRIVATE nxdk_mbstowcs.c )
   set (_nxdk_libretro_common
     ${LIBRETRO_COMMON_DIR}/file/file_path.c
@@ -127,7 +127,7 @@ endif ()
 # arm-none-eabi's <stdint.h> does not set newlib's __int64_t_defined.
 # Any libretro-common file that reaches retro_common_api.h first then
 # rejects inttypes.h.
-if (PLATFORM_ZEEBO OR ZEEBO)
+if (BENNUGD_PLATFORM_ZEEBO)
   target_compile_options ( bennugd_libretro PRIVATE
     "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/zeebo_inttypes.h" )
 endif ()

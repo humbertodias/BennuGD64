@@ -2,7 +2,7 @@
   "version": 3,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 19,
+    "minor": 21,
     "patch": 0
   },
   "configurePresets": [
@@ -10,6 +10,7 @@
       "name": "base",
       "hidden": true,
       "generator": "Ninja",
+      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "USE_LIBDES": "ON",
@@ -26,21 +27,25 @@
       }
     },
     {
+      "name": "interpreter",
+      "hidden": true,
+      "inherits": "static-base",
+      "cacheVariables": {
+        "INTERPRETER_ONLY": "ON"
+      }
+    },
+    {
       "name": "static",
       "inherits": "static-base",
       "displayName": "Host, modules linked into bgdi",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-static",
       "installDir": "${sourceDir}/dist/linux-static"
     },
     {
       "name": "libretro",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "Host libretro core (bennugd_libretro)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-libretro",
       "installDir": "${sourceDir}/dist/linux-libretro",
       "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -48,7 +53,6 @@
       "name": "shared",
       "inherits": "base",
       "displayName": "Host, shared modules",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-shared",
       "installDir": "${sourceDir}/dist/linux-shared",
       "cacheVariables": {
         "STATIC_MODULES": "OFF"
@@ -58,7 +62,6 @@
       "name": "windows-static",
       "inherits": "static",
       "displayName": "MinGW-w64 Windows x86_64, static modules",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-windows-static",
       "installDir": "${sourceDir}/dist/windows-x86_64-static",
       "toolchainFile": "${sourceDir}/ports/windows/cmake/mingw-w64-x86_64.cmake"
     },
@@ -66,7 +69,6 @@
       "name": "windows-shared",
       "inherits": "shared",
       "displayName": "MinGW-w64 Windows x86_64, shared modules",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-windows-shared",
       "installDir": "${sourceDir}/dist/windows-x86_64-shared",
       "toolchainFile": "${sourceDir}/ports/windows/cmake/mingw-w64-x86_64.cmake"
     },
@@ -74,7 +76,6 @@
       "name": "windows-libretro",
       "inherits": "libretro",
       "displayName": "MinGW-w64 Windows x86_64 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-windows-libretro",
       "installDir": "${sourceDir}/dist/windows-x86_64-libretro",
       "toolchainFile": "${sourceDir}/ports/windows/cmake/mingw-w64-x86_64.cmake"
     },
@@ -82,7 +83,6 @@
       "name": "wasi",
       "inherits": "base",
       "displayName": "WASI bgdc.wasm",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-wasi",
       "installDir": "${sourceDir}/dist/wasi-wasm32-static",
       "cacheVariables": {
         "BENNUGD_WASI": "ON",
@@ -93,7 +93,6 @@
       "name": "host",
       "inherits": "static-base",
       "displayName": "Native bgdc used by package presets to compile demo DCBs",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-host",
       "cacheVariables": {
         "COMPILER_ONLY": "ON"
       }
@@ -101,7 +100,6 @@
     {
       "name": "wasm-package",
       "inherits": "base",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-wasm-package",
       "installDir": "${sourceDir}/dist/web-wasm32-static",
       "cacheVariables": {
         "BENNUGD_WASM_PACKAGE": "ON",
@@ -112,18 +110,14 @@
       "name": "wasm-libretro",
       "inherits": "libretro",
       "displayName": "Emscripten Libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-wasm-libretro",
       "installDir": "${sourceDir}/dist/web-wasm32-libretro"
     },
     {
       "name": "android-arm64",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "Android arm64-v8a interpreter (libmain.so)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-android-arm64",
       "toolchainFile": "$env{ANDROID_NDK}/build/cmake/android.toolchain.cmake",
       "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON",
         "ANDROID_ABI": "arm64-v8a",
         "ANDROID_STL": "c++_shared"
       }
@@ -131,7 +125,6 @@
     {
       "name": "android-package",
       "inherits": "android-arm64",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-android-package",
       "installDir": "${sourceDir}/dist/android-arm64-static",
       "cacheVariables": {
         "BENNUGD_ANDROID_PACKAGE": "ON"
@@ -139,20 +132,14 @@
     },
     {
       "name": "switch-aarch64",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "Nintendo Switch interpreter (bgdi.elf)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-switch-aarch64",
-      "toolchainFile": "${sourceDir}/ports/switch/cmake/devkita64-libnx.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/switch/cmake/devkita64-libnx.cmake"
     },
     {
       "name": "switch-package",
       "inherits": "switch-aarch64",
       "displayName": "Nintendo Switch homebrew package (bennugd64.nro)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-switch-package",
       "installDir": "${sourceDir}/dist/switch-aarch64-static",
       "cacheVariables": {
         "BENNUGD_SWITCH_PACKAGE": "ON"
@@ -160,20 +147,14 @@
     },
     {
       "name": "dreamcast-sh4",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "Sega Dreamcast interpreter (bgdi.elf)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-dreamcast-sh4",
-      "toolchainFile": "${sourceDir}/ports/dreamcast/cmake/dreamcast-kos.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/dreamcast/cmake/dreamcast-kos.cmake"
     },
     {
       "name": "dreamcast-package",
       "inherits": "dreamcast-sh4",
       "displayName": "Sega Dreamcast homebrew disc (bennugd64.cdi)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-dreamcast-package",
       "installDir": "${sourceDir}/dist/dreamcast-sh4-static",
       "cacheVariables": {
         "BENNUGD_DREAMCAST_PACKAGE": "ON"
@@ -181,20 +162,14 @@
     },
     {
       "name": "ps2-mips",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "PlayStation 2 interpreter (bgdi.elf)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps2-mips",
-      "toolchainFile": "${sourceDir}/ports/ps2/cmake/ps2dev.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/ps2/cmake/ps2dev.cmake"
     },
     {
       "name": "ps2-package",
       "inherits": "ps2-mips",
       "displayName": "PlayStation 2 homebrew disc (bennugd64.iso)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps2-package",
       "installDir": "${sourceDir}/dist/ps2-mips-static",
       "cacheVariables": {
         "BENNUGD_PS2_PACKAGE": "ON"
@@ -202,20 +177,14 @@
     },
     {
       "name": "psp-mips",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "PlayStation Portable interpreter (bgdi.elf)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-psp-mips",
-      "toolchainFile": "${sourceDir}/ports/psp/cmake/pspdev.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/psp/cmake/pspdev.cmake"
     },
     {
       "name": "psp-package",
       "inherits": "psp-mips",
       "displayName": "PlayStation Portable homebrew package (EBOOT.PBP)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-psp-package",
       "installDir": "${sourceDir}/dist/psp-mips-static",
       "cacheVariables": {
         "BENNUGD_PSP_PACKAGE": "ON"
@@ -223,20 +192,14 @@
     },
     {
       "name": "vita-arm",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "PlayStation Vita interpreter (bgdi / VPK)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-vita-arm",
-      "toolchainFile": "${sourceDir}/ports/vita/cmake/vitasdk.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/vita/cmake/vitasdk.cmake"
     },
     {
       "name": "vita-package",
       "inherits": "vita-arm",
       "displayName": "PlayStation Vita homebrew package (bennugd64.vpk)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-vita-package",
       "installDir": "${sourceDir}/dist/vita-arm-static",
       "cacheVariables": {
         "BENNUGD_VITA_PACKAGE": "ON"
@@ -244,19 +207,13 @@
     },
     {
       "name": "tvos-arm64",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "tvOS arm64 interpreter (bgdi.app)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-tvos-arm64",
-      "toolchainFile": "${sourceDir}/ports/tvos/cmake/osxcross-tvos.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/tvos/cmake/osxcross-tvos.cmake"
     },
     {
       "name": "tvos-package",
       "inherits": "tvos-arm64",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-tvos-package",
       "installDir": "${sourceDir}/dist/tvos-arm64-static",
       "cacheVariables": {
         "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
@@ -264,19 +221,13 @@
     },
     {
       "name": "tvos-simulator-arm64",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "tvOS Simulator arm64 interpreter (osxcross)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-tvos-simulator-arm64",
-      "toolchainFile": "${sourceDir}/ports/tvos/cmake/osxcross-tvos-simulator.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/tvos/cmake/osxcross-tvos-simulator.cmake"
     },
     {
       "name": "tvos-simulator-cross-package",
       "inherits": "tvos-simulator-arm64",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-tvos-simulator-cross-package",
       "installDir": "${sourceDir}/dist/tvos-simulator-arm64-static",
       "cacheVariables": {
         "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
@@ -284,23 +235,19 @@
     },
     {
       "name": "tvos-simulator",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "tvOS Simulator arm64 interpreter (Xcode, macOS host)",
       "generator": "Xcode",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-tvos-simulator",
       "cacheVariables": {
         "CMAKE_SYSTEM_NAME": "tvOS",
         "CMAKE_SYSTEM_PROCESSOR": "aarch64",
         "CMAKE_OSX_ARCHITECTURES": "arm64",
-        "CMAKE_OSX_SYSROOT": "appletvsimulator",
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
+        "CMAKE_OSX_SYSROOT": "appletvsimulator"
       }
     },
     {
       "name": "tvos-simulator-package",
       "inherits": "tvos-simulator",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-tvos-simulator-package",
       "installDir": "${sourceDir}/dist/tvos-simulator-arm64-static",
       "cacheVariables": {
         "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
@@ -308,19 +255,13 @@
     },
     {
       "name": "ios-arm64",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "iOS arm64 interpreter (bgdi.app)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ios-arm64",
-      "toolchainFile": "${sourceDir}/ports/ios/cmake/osxcross-ios.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/ios/cmake/osxcross-ios.cmake"
     },
     {
       "name": "ios-package",
       "inherits": "ios-arm64",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ios-package",
       "installDir": "${sourceDir}/dist/ios-arm64-static",
       "cacheVariables": {
         "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
@@ -328,19 +269,13 @@
     },
     {
       "name": "ios-simulator-arm64",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "iOS Simulator arm64 interpreter (osxcross)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ios-simulator-arm64",
-      "toolchainFile": "${sourceDir}/ports/ios/cmake/osxcross-ios-simulator.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/ios/cmake/osxcross-ios-simulator.cmake"
     },
     {
       "name": "ios-simulator-cross-package",
       "inherits": "ios-simulator-arm64",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ios-simulator-cross-package",
       "installDir": "${sourceDir}/dist/ios-simulator-arm64-static",
       "cacheVariables": {
         "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
@@ -348,23 +283,19 @@
     },
     {
       "name": "ios-simulator",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "iOS Simulator arm64 interpreter (Xcode, macOS host)",
       "generator": "Xcode",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ios-simulator",
       "cacheVariables": {
         "CMAKE_SYSTEM_NAME": "iOS",
         "CMAKE_SYSTEM_PROCESSOR": "aarch64",
         "CMAKE_OSX_ARCHITECTURES": "arm64",
-        "CMAKE_OSX_SYSROOT": "iphonesimulator",
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
+        "CMAKE_OSX_SYSROOT": "iphonesimulator"
       }
     },
     {
       "name": "ios-simulator-package",
       "inherits": "ios-simulator",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ios-simulator-package",
       "installDir": "${sourceDir}/dist/ios-simulator-arm64-static",
       "cacheVariables": {
         "BENNUGD_APPLE_MOBILE_PACKAGE": "ON"
@@ -372,20 +303,14 @@
     },
     {
       "name": "ps3-ppu",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "PlayStation 3 interpreter (bgdi.elf / PKG)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps3-ppu",
-      "toolchainFile": "${sourceDir}/ports/ps3/cmake/ps3dev.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/ps3/cmake/ps3dev.cmake"
     },
     {
       "name": "ps3-package",
       "inherits": "ps3-ppu",
       "displayName": "PlayStation 3 homebrew package (bennugd64.pkg)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps3-package",
       "installDir": "${sourceDir}/dist/ps3-ppu-static",
       "cacheVariables": {
         "BENNUGD_PS3_PACKAGE": "ON"
@@ -393,20 +318,14 @@
     },
     {
       "name": "ps4-x86_64",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "PlayStation 4 interpreter (bgdi.elf / PKG)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps4-x86_64",
-      "toolchainFile": "${sourceDir}/ports/ps4/cmake/ps4dev.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/ps4/cmake/ps4dev.cmake"
     },
     {
       "name": "ps4-package",
       "inherits": "ps4-x86_64",
       "displayName": "PlayStation 4 homebrew package (bennugd64.pkg)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps4-package",
       "installDir": "${sourceDir}/dist/ps4-x86_64-static",
       "cacheVariables": {
         "BENNUGD_PS4_PACKAGE": "ON"
@@ -414,19 +333,13 @@
     },
     {
       "name": "ps5-x86_64",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "PlayStation 5 interpreter (bgdi.elf payload)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps5-x86_64",
-      "toolchainFile": "${sourceDir}/ports/ps5/cmake/ps5dev.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/ps5/cmake/ps5dev.cmake"
     },
     {
       "name": "ps5-package",
       "inherits": "ps5-x86_64",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps5-package",
       "installDir": "${sourceDir}/dist/ps5-x86_64-static",
       "cacheVariables": {
         "BENNUGD_PS5_PACKAGE": "ON"
@@ -434,19 +347,13 @@
     },
     {
       "name": "xbox360-powerpc",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "Xbox 360 libXenon interpreter (bgdi.elf)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-xbox360-powerpc",
-      "toolchainFile": "${sourceDir}/ports/xbox360/cmake/libxenon.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/xbox360/cmake/libxenon.cmake"
     },
     {
       "name": "xbox360-package",
       "inherits": "xbox360-powerpc",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-xbox360-package",
       "installDir": "${sourceDir}/dist/xbox360-powerpc-static",
       "cacheVariables": {
         "BENNUGD_XBOX360_PACKAGE": "ON"
@@ -454,19 +361,13 @@
     },
     {
       "name": "xbox-i386",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "Original Xbox nxdk interpreter (default.xbe)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-xbox-i386",
-      "toolchainFile": "${sourceDir}/ports/xbox/cmake/nxdk.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/xbox/cmake/nxdk.cmake"
     },
     {
       "name": "xbox-package",
       "inherits": "xbox-i386",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-xbox-package",
       "installDir": "${sourceDir}/dist/xbox-i386-static",
       "cacheVariables": {
         "BENNUGD_XBOX_PACKAGE": "ON",
@@ -476,19 +377,13 @@
     },
     {
       "name": "pandora-arm",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "OpenPandora interpreter (bgdi)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-pandora-arm",
-      "toolchainFile": "${sourceDir}/ports/pandora/cmake/openpandora.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/pandora/cmake/openpandora.cmake"
     },
     {
       "name": "pandora-package",
       "inherits": "pandora-arm",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-pandora-package",
       "installDir": "${sourceDir}/dist/pandora-arm-static",
       "cacheVariables": {
         "BENNUGD_PANDORA_PACKAGE": "ON"
@@ -496,19 +391,13 @@
     },
     {
       "name": "zeebo-arm",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "Zeebo interpreter (bgdi.elf)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-zeebo-arm",
-      "toolchainFile": "${sourceDir}/ports/zeebo/cmake/zeebo.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/zeebo/cmake/zeebo.cmake"
     },
     {
       "name": "zeebo-package",
       "inherits": "zeebo-arm",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-zeebo-package",
       "installDir": "${sourceDir}/dist/zeebo-arm-static",
       "cacheVariables": {
         "BENNUGD_ZEEBO_PACKAGE": "ON"
@@ -516,20 +405,14 @@
     },
     {
       "name": "wii-powerpc",
-      "inherits": "base",
+      "inherits": "interpreter",
       "displayName": "Nintendo Wii interpreter (bgdi.elf)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-wii-powerpc",
-      "toolchainFile": "${sourceDir}/ports/wii/cmake/devkitppc-libogc.cmake",
-      "cacheVariables": {
-        "STATIC_MODULES": "ON",
-        "INTERPRETER_ONLY": "ON"
-      }
+      "toolchainFile": "${sourceDir}/ports/wii/cmake/devkitppc-libogc.cmake"
     },
     {
       "name": "wii-package",
       "inherits": "wii-powerpc",
       "displayName": "Nintendo Wii homebrew package (boot.dol)",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-wii-package",
       "installDir": "${sourceDir}/dist/wii-powerpc-static",
       "cacheVariables": {
         "BENNUGD_WII_PACKAGE": "ON"
@@ -539,7 +422,6 @@
       "name": "macos-x86_64-static",
       "inherits": "static",
       "displayName": "osxcross macOS x86_64, static modules",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-macos-x86_64-static",
       "installDir": "${sourceDir}/dist/macos-x86_64-static",
       "toolchainFile": "${sourceDir}/ports/macos/cmake/osxcross-x86_64.cmake"
     },
@@ -547,7 +429,6 @@
       "name": "macos-x86_64-shared",
       "inherits": "shared",
       "displayName": "osxcross macOS x86_64, shared modules",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-macos-x86_64-shared",
       "installDir": "${sourceDir}/dist/macos-x86_64-shared",
       "toolchainFile": "${sourceDir}/ports/macos/cmake/osxcross-x86_64.cmake"
     },
@@ -555,7 +436,6 @@
       "name": "macos-arm64-static",
       "inherits": "static",
       "displayName": "osxcross macOS arm64, static modules",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-macos-arm64-static",
       "installDir": "${sourceDir}/dist/macos-arm64-static",
       "toolchainFile": "${sourceDir}/ports/macos/cmake/osxcross-arm64.cmake"
     },
@@ -563,7 +443,6 @@
       "name": "macos-arm64-shared",
       "inherits": "shared",
       "displayName": "osxcross macOS arm64, shared modules",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-macos-arm64-shared",
       "installDir": "${sourceDir}/dist/macos-arm64-shared",
       "toolchainFile": "${sourceDir}/ports/macos/cmake/osxcross-arm64.cmake"
     },
@@ -571,7 +450,6 @@
       "name": "macos-x86_64-libretro",
       "inherits": "libretro",
       "displayName": "osxcross macOS x86_64 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-macos-x86_64-libretro",
       "installDir": "${sourceDir}/dist/macos-x86_64-libretro",
       "toolchainFile": "${sourceDir}/ports/macos/cmake/osxcross-x86_64.cmake"
     },
@@ -579,7 +457,6 @@
       "name": "macos-arm64-libretro",
       "inherits": "libretro",
       "displayName": "osxcross macOS arm64 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-macos-arm64-libretro",
       "installDir": "${sourceDir}/dist/macos-arm64-libretro",
       "toolchainFile": "${sourceDir}/ports/macos/cmake/osxcross-arm64.cmake"
     },
@@ -587,10 +464,8 @@
       "name": "android-arm64-libretro",
       "inherits": "android-arm64",
       "displayName": "Android arm64-v8a libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-android-arm64-libretro",
       "installDir": "${sourceDir}/dist/android-arm64-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -598,10 +473,8 @@
       "name": "switch-aarch64-libretro",
       "inherits": "switch-aarch64",
       "displayName": "Nintendo Switch libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-switch-aarch64-libretro",
       "installDir": "${sourceDir}/dist/switch-aarch64-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -609,10 +482,8 @@
       "name": "dreamcast-sh4-libretro",
       "inherits": "dreamcast-sh4",
       "displayName": "Sega Dreamcast libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-dreamcast-sh4-libretro",
       "installDir": "${sourceDir}/dist/dreamcast-sh4-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -620,10 +491,8 @@
       "name": "psp-mips-libretro",
       "inherits": "psp-mips",
       "displayName": "PlayStation Portable libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-psp-mips-libretro",
       "installDir": "${sourceDir}/dist/psp-mips-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -631,10 +500,8 @@
       "name": "vita-arm-libretro",
       "inherits": "vita-arm",
       "displayName": "PlayStation Vita libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-vita-arm-libretro",
       "installDir": "${sourceDir}/dist/vita-arm-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -642,10 +509,8 @@
       "name": "tvos-arm64-libretro",
       "inherits": "tvos-arm64",
       "displayName": "tvOS arm64 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-tvos-arm64-libretro",
       "installDir": "${sourceDir}/dist/tvos-arm64-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -653,10 +518,8 @@
       "name": "tvos-simulator-arm64-libretro",
       "inherits": "tvos-simulator-arm64",
       "displayName": "tvOS Simulator libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-tvos-simulator-arm64-libretro",
       "installDir": "${sourceDir}/dist/tvos-simulator-arm64-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -664,10 +527,8 @@
       "name": "ios-arm64-libretro",
       "inherits": "ios-arm64",
       "displayName": "iOS arm64 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ios-arm64-libretro",
       "installDir": "${sourceDir}/dist/ios-arm64-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -675,10 +536,8 @@
       "name": "ios-simulator-arm64-libretro",
       "inherits": "ios-simulator-arm64",
       "displayName": "iOS Simulator libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ios-simulator-arm64-libretro",
       "installDir": "${sourceDir}/dist/ios-simulator-arm64-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -686,10 +545,8 @@
       "name": "ps2-mips-libretro",
       "inherits": "ps2-mips",
       "displayName": "PlayStation 2 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps2-mips-libretro",
       "installDir": "${sourceDir}/dist/ps2-mips-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -697,10 +554,8 @@
       "name": "ps3-ppu-libretro",
       "inherits": "ps3-ppu",
       "displayName": "PlayStation 3 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps3-ppu-libretro",
       "installDir": "${sourceDir}/dist/ps3-ppu-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -708,10 +563,8 @@
       "name": "ps4-x86_64-libretro",
       "inherits": "ps4-x86_64",
       "displayName": "PlayStation 4 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps4-x86_64-libretro",
       "installDir": "${sourceDir}/dist/ps4-x86_64-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -719,10 +572,8 @@
       "name": "ps5-x86_64-libretro",
       "inherits": "ps5-x86_64",
       "displayName": "PlayStation 5 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-ps5-x86_64-libretro",
       "installDir": "${sourceDir}/dist/ps5-x86_64-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -730,10 +581,8 @@
       "name": "xbox-i386-libretro",
       "inherits": "xbox-i386",
       "displayName": "Original Xbox libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-xbox-i386-libretro",
       "installDir": "${sourceDir}/dist/xbox-i386-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -741,10 +590,8 @@
       "name": "xbox360-powerpc-libretro",
       "inherits": "xbox360-powerpc",
       "displayName": "Xbox 360 libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-xbox360-powerpc-libretro",
       "installDir": "${sourceDir}/dist/xbox360-powerpc-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -752,10 +599,8 @@
       "name": "pandora-arm-libretro",
       "inherits": "pandora-arm",
       "displayName": "OpenPandora libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-pandora-arm-libretro",
       "installDir": "${sourceDir}/dist/pandora-arm-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -763,10 +608,8 @@
       "name": "zeebo-arm-libretro",
       "inherits": "zeebo-arm",
       "displayName": "Zeebo libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-zeebo-arm-libretro",
       "installDir": "${sourceDir}/dist/zeebo-arm-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     },
@@ -774,10 +617,8 @@
       "name": "wii-powerpc-libretro",
       "inherits": "wii-powerpc",
       "displayName": "Nintendo Wii libretro core",
-      "binaryDir": "${sourceDir}/$env{BENNUGD_BUILD_PREFIX}build-wii-powerpc-libretro",
       "installDir": "${sourceDir}/dist/wii-powerpc-libretro",
       "cacheVariables": {
-        "INTERPRETER_ONLY": "ON",
         "BENNUGD_LIBRETRO": "ON"
       }
     }

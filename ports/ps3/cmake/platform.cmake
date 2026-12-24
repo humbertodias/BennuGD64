@@ -40,6 +40,10 @@ if (DEFINED ENV{PS3DEV} AND IS_DIRECTORY "$ENV{PS3DEV}")
   endforeach ()
   set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS}" CACHE STRING "" FORCE)
   set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}" CACHE STRING "" FORCE)
+  # Drop the normal variables the REGEX REPLACE made, so the cache edits below
+  # take effect (set(CACHE) keeps them since CMP0126).
+  unset (CMAKE_C_FLAGS)
+  unset (CMAKE_CXX_FLAGS)
 endif ()
 
 # Cached CMAKE_C_FLAGS from a prior configure will not pick up toolchain

@@ -1,15 +1,1 @@
-include_directories (
-  ../../core/include
-)
-
-add_library (
-  mod_timers
-  ${MODULES}
-  mod_timers.c
-) 
-
-target_link_libraries (
-  mod_timers
-  ${BENNUGD_SDL3_TARGET}
-  bgdrtm
-)
+bennugd_module (mod_timers SOURCES mod_timers.c LINK ${BENNUGD_SDL3_TARGET} bgdrtm)

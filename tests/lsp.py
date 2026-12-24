@@ -1,4 +1,8 @@
-"""Drive bgdc-lsp over LSP stdio with the real compiler: tests/lsp.py <bgdc-lsp> <bgdc>."""
+"""Drive bgdc-lsp over LSP stdio with the real compiler:
+tests/lsp.py <bgdc-lsp> <bgdc> [functions.json]
+
+With functions.json (cmake/FunctionDocs.cmake), also check that every documented
+overload matches a function that the compiler exports."""
 import json
 import os
 from pathlib import Path
@@ -9,6 +13,7 @@ import threading
 
 SERVER = Path(sys.argv[1]).resolve()
 COMPILER = Path(sys.argv[2]).resolve()
+DOCS = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
 
 UTIL = """// helpers
 function int add(int a, int b)
@@ -50,6 +55,7 @@ end
 
 begin
     Score = add(1, 2);
+    Score = fget_dist(0, 0, 3, 4);
     origin.x = 1;
     say(TITLE);
     enemy(5, "a");
@@ -174,7 +180,9 @@ def main():
         hover = lsp.at("textDocument/hover", game, GAME, "Score = add")["contents"]["value"]
         assert "global int Score" in hover, hover
         hover = lsp.at("textDocument/hover", game, GAME, "say(TITLE")["contents"]["value"]
-        assert "say(string)" in hover and "mod_say" in hover, hover
+        assert "say(string text)" in hover and "mod_say" in hover, hover
+        # Parameter names and descriptions from the Doxygen comment in modules/mod_say/mod_say.c.
+        assert "Writes text" in hover and "- `text` — Text to write" in hover, hover
         hover = lsp.at("textDocument/hover", game, GAME, "point origin")["contents"]["value"]
         assert "int x;" in hover and "int y;" in hover, hover
 
@@ -188,6 +196,20 @@ def main():
         help = lsp.at("textDocument/signatureHelp", game, GAME, "add(1, 2)", 7)
         assert help["signatures"][help["activeSignature"]]["label"] == "function int add(int a, int b)", help
         assert help["activeParameter"] == 1, help
+
+        # A documented module function: names, and descriptions of it and its parameters.
+        help = lsp.at("textDocument/signatureHelp", game, GAME, "fget_dist(0, 0, 3", 17)
+        signature = help["signatures"][help["activeSignature"]]
+        assert signature["label"] == "int fget_dist(int x1, int y1, int x2, int y2)", help
+        assert help["activeParameter"] == 2, help
+        assert signature["parameters"][2] == {"label": "int x2", "documentation": "Horizontal position of the second point"}, help
+        assert "distance between two points" in signature["documentation"]["value"], help
+        items = {i["label"]: i for i in lsp.at("textDocument/completion", game, GAME, "frame;")}
+        assert items["fget_dist"]["detail"] == "int fget_dist(int x1, int y1, int x2, int y2)", items["fget_dist"]
+        assert "`y2`" in items["fget_dist"]["documentation"]["value"], items["fget_dist"]
+        # Not imported: documented too.
+        assert items["rand"]["detail"] == "int rand(int min, int max) (import mod_rand)", items["rand"]
+        assert "both included" in items["rand"]["documentation"]["value"], items["rand"]
 
         # Unsaved text with an error, then the fix.
         broken = GAME.replace("frame;", "frame +;")
@@ -251,4 +273,32 @@ def main():
     print("LSP integration passed")
 
 
+def check_docs(path):
+    """Each documented overload matches a function the compiler exports."""
+    docs = json.loads(path.read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory() as tmp:
+        source, report = Path(tmp) / "empty.prg", Path(tmp) / "report.json"
+        source.write_text("begin\nend\n")
+        subprocess.run([COMPILER, "--symbols", report, source], cwd=tmp, check=True, capture_output=True)
+        data = json.loads(report.read_text(encoding="utf-8"))
+    exported = set()
+    for s in data.get("symbols", []) + data.get("available", []):
+        if s.get("kind") == "sysproc":
+            signature = s["signature"]
+            exported.add((s["name"], signature[signature.index("(") + 1:-1]))
+    problems = []
+    for name, overloads in docs.items():
+        for overload in overloads:
+            params = overload.get("params", [])
+            if any(not p.get("name") for p in params):
+                problems.append(f"{name}: a parameter has no name")
+            types = ", ".join(p.get("type", "") for p in params)
+            if (name, types) not in exported:
+                problems.append(f"{name}({types}) is not exported")
+    assert not problems, "\n".join(problems)
+    print(f"Function documentation matches the exports ({len(docs)} functions)")
+
+
 main()
+if DOCS:
+    check_docs(DOCS)

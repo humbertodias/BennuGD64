@@ -17,12 +17,15 @@ ExternalProject_Add (wasm_wasi_compiler
   BUILD_ALWAYS TRUE
   INSTALL_COMMAND ""
 )
-add_custom_target (wasm_package ALL DEPENDS bgdi wasm_wasi_compiler)
+include ("${CMAKE_SOURCE_DIR}/cmake/FunctionDocs.cmake")
+add_custom_target (wasm_package ALL DEPENDS bgdi wasm_wasi_compiler function_docs)
 install (FILES "$<TARGET_FILE:bgdi>" DESTINATION . RENAME index.html)
 install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.js" "$<TARGET_FILE_DIR:bgdi>/bgdi.wasm"
   "$<TARGET_FILE_DIR:bgdi>/bgdi.data" "${_wasi_bgdc}" DESTINATION .)
 install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.js.map" "$<TARGET_FILE_DIR:bgdi>/bgdi.wasm.map" DESTINATION . OPTIONAL)
 install (DIRECTORY "${CMAKE_SOURCE_DIR}/ports/wasm/ide/" DESTINATION ide)
+# Parameter names and descriptions of module functions, for the IDE's hints.
+install (FILES "${BENNUGD_FUNCTION_DOCS_DIR}/functions.json" DESTINATION ide)
 install (DIRECTORY "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/" DESTINATION samples FILES_MATCHING PATTERN "*.prg")
 if (TARGET bgdi-debug)
   # Hosts that drive --debug (doc/ide.md) load bgdi-debug.js instead of bgdi.js.

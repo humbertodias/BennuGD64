@@ -33,6 +33,12 @@
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief Seeds the random number generator. The same seed gives the same
+ *        sequence of RAND results.
+ * @param seed Starting value of the sequence
+ * @return 1
+ */
 static int rand_seed( INSTANCE * my, intptr_t * params )
 {
     srand( params[0] ) ;
@@ -41,6 +47,12 @@ static int rand_seed( INSTANCE * my, intptr_t * params )
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief A random integer between min and max, both included. The bounds can
+ *        come in either order.
+ * @param min Lowest value
+ * @param max Highest value
+ */
 static int rand_std( INSTANCE * my, intptr_t * params )
 {
     int num1 = MIN( params[0], params[1] ) ;

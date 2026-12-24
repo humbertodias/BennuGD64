@@ -1,8 +1,12 @@
 include ("${PROJECT_SOURCE_DIR}/cmake/NlohmannJson.cmake")
+include ("${PROJECT_SOURCE_DIR}/cmake/FunctionDocs.cmake")
 
 add_executable (bgdc-lsp main.cpp)
 # The legacy DES include directory contains a file named version that shadows <version>.
 set_property (TARGET bgdc-lsp PROPERTY INCLUDE_DIRECTORIES "")
+# function_docs.h: the documentation of module functions (cmake/FunctionDocs.cmake).
+target_include_directories (bgdc-lsp PRIVATE "${BENNUGD_FUNCTION_DOCS_DIR}")
+add_dependencies (bgdc-lsp function_docs)
 set_target_properties (bgdc-lsp PROPERTIES
   CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
@@ -24,7 +28,8 @@ if (NOT CMAKE_CROSSCOMPILING AND STATIC_MODULES)
   find_package (Python3 3.9 QUIET COMPONENTS Interpreter)
   if (Python3_Interpreter_FOUND)
     add_test (NAME lsp.integration COMMAND "${Python3_EXECUTABLE}"
-      "${PROJECT_SOURCE_DIR}/tests/lsp.py" "$<TARGET_FILE:bgdc-lsp>" "$<TARGET_FILE:bgdc>")
+      "${PROJECT_SOURCE_DIR}/tests/lsp.py" "$<TARGET_FILE:bgdc-lsp>" "$<TARGET_FILE:bgdc>"
+      "${BENNUGD_FUNCTION_DOCS_DIR}/functions.json")
     set_tests_properties (lsp.integration PROPERTIES TIMEOUT 60)
   endif ()
 endif ()

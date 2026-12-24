@@ -6,6 +6,7 @@
 // the module functions, so the editor sees what the compiler sees. bgdc stops at
 // the first error; completion then uses the symbols declared up to it.
 #include "../bgdi-dap/process.h"
+#include "function_docs.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -229,6 +230,85 @@ struct Document {
     string key;
     unsigned long touched = 0; // the latest edit wins when two URIs name one file
 };
+
+// ---------------------------------------------------------------------------
+// Documentation of module functions: parameter names and descriptions from the
+// Doxygen comments of their C implementations, collected into function_docs.h
+// at build time (cmake/EmbedFunctionDocs.cmake, doc/lsp.md).
+
+struct ParamDoc {
+    string type, name, doc;
+};
+
+struct FunctionDoc {
+    string doc, returns;
+    vector<ParamDoc> params;
+};
+
+class FunctionDocs {
+    // By name, then by parameter types as a signature spells them: "int, string".
+    std::map<string, std::map<string, FunctionDoc>> by_name;
+
+    static std::map<string, FunctionDoc> overloads(const Json &list) {
+        std::map<string, FunctionDoc> result;
+        for (auto &item : list) {
+            FunctionDoc d;
+            d.doc     = item.value("doc", "");
+            d.returns = item.value("returns", "");
+            string types;
+            for (auto &p : item.value("params", Json::array())) {
+                d.params.push_back({p.value("type", ""), p.value("name", ""), p.value("doc", "")});
+                types += (types.empty() ? "" : ", ") + d.params.back().type;
+            }
+            result[types] = std::move(d);
+        }
+        return result;
+    }
+
+public:
+    FunctionDocs() {
+        try {
+            auto all = Json::parse(reinterpret_cast<const char *>(function_docs_json));
+            for (auto &[name, value] : all.items())
+                by_name[name] = overloads(value);
+        } catch (const std::exception &e) {
+            std::cerr << "bgdc-lsp: function documentation: " << e.what() << '\n';
+        }
+    }
+
+    const FunctionDoc *find(const string &name, const string &types) const {
+        auto overloads = by_name.find(name);
+        if (overloads == by_name.end())
+            return nullptr;
+        auto d = overloads->second.find(types);
+        return d == overloads->second.end() ? nullptr : &d->second;
+    }
+};
+
+static const FunctionDocs &function_docs() {
+    static const FunctionDocs docs;
+    return docs;
+}
+
+// The description, parameters and result of a function, as Markdown.
+static string doc_markdown(const string &doc, const vector<std::pair<string, string>> &params, const string &returns) {
+    string text = doc;
+    string list;
+    for (auto &[name, about] : params)
+        list += "\n- `" + name + "`" + (about.empty() ? "" : " — " + about);
+    if (!list.empty())
+        text += (text.empty() ? "" : "\n") + list;
+    if (!returns.empty())
+        text += string(text.empty() ? "" : "\n\n") + "Returns: " + returns;
+    return text;
+}
+
+static string doc_markdown(const FunctionDoc &d) {
+    vector<std::pair<string, string>> params;
+    for (auto &p : d.params)
+        params.emplace_back(p.name, p.doc);
+    return doc_markdown(d.doc, params, d.returns);
+}
 
 static const char *keywords[] = {
     "program", "import", "include", "const", "global", "local", "public", "private", "declare",
@@ -895,6 +975,18 @@ class Server {
         return list;
     }
 
+    // "int, string" from "NAME(int, string)".
+    static string signature_types(const Symbol &s) {
+        auto paren = s.signature.find('(');
+        if (paren == string::npos || s.signature.size() < paren + 2)
+            return "";
+        return s.signature.substr(paren + 1, s.signature.size() - paren - 2);
+    }
+
+    static const FunctionDoc *doc_of(const Symbol &s) {
+        return s.kind == "sysproc" ? function_docs().find(s.name, signature_types(s)) : nullptr;
+    }
+
     string declaration(const Analysis &a, const Symbol &s) {
         auto name = display_name(s);
         if (s.kind == "process" || s.kind == "function") {
@@ -910,6 +1002,12 @@ class Server {
         if (s.kind == "sysproc") {
             auto paren = s.signature.find('(');
             auto params = paren == string::npos ? string("()") : s.signature.substr(paren);
+            if (auto *d = doc_of(s)) {
+                params = "(";
+                for (auto &p : d->params)
+                    params += (params.size() > 1 ? ", " : "") + p.type + " " + p.name;
+                params += ")";
+            }
             return (s.type == "undefined" ? string() : s.type + " ") + name + params;
         }
         if (s.kind == "const")
@@ -924,9 +1022,36 @@ class Server {
     string describe(const Analysis &a, const Symbol &s) {
         string text = "```bennugd\n" + declaration(a, s) + "\n```";
         if (s.kind == "sysproc") {
+            vector<const Symbol *> overloads{&s};
             for (auto &other : a.symbols)
-                if (&other != &s && other.kind == "sysproc" && other.name == s.name)
+                if (&other != &s && other.kind == "sysproc" && other.name == s.name) {
                     text.insert(text.size() - 4, "\n" + declaration(a, other));
+                    overloads.push_back(&other);
+                }
+            // The documentation of every overload, each text and parameter once.
+            vector<string> docs, results;
+            vector<std::pair<string, string>> params;
+            for (auto *o : overloads) {
+                auto *d = doc_of(*o);
+                if (!d)
+                    continue;
+                if (!d->doc.empty() && std::find(docs.begin(), docs.end(), d->doc) == docs.end())
+                    docs.push_back(d->doc);
+                if (!d->returns.empty() && std::find(results.begin(), results.end(), d->returns) == results.end())
+                    results.push_back(d->returns);
+                for (auto &p : d->params)
+                    if (std::none_of(params.begin(), params.end(), [&](auto &q) { return q.first == p.name; }))
+                        params.emplace_back(p.name, p.doc);
+            }
+            auto join = [](const vector<string> &list, const char *separator) {
+                string out;
+                for (auto &item : list)
+                    out += (out.empty() ? "" : separator) + item;
+                return out;
+            };
+            auto about = doc_markdown(join(docs, "\n\n"), params, join(results, "; "));
+            if (!about.empty())
+                text += "\n\n" + about;
         }
         string where;
         if (!s.container.empty())
@@ -1006,6 +1131,8 @@ class Server {
             if (!seen.insert(s.name).second)
                 return;
             Json item{{"label", display_name(s)}, {"kind", completion_kind(s.kind)}};
+            if (auto *d = doc_of(s))
+                item["documentation"] = {{"kind", "markdown"}, {"value", doc_markdown(*d)}};
             if (s.kind == "sysproc")
                 item["detail"] = declaration(*a, s);
             else if (s.kind != "type")
@@ -1060,12 +1187,15 @@ class Server {
                 auto edit = edits.find(s.module);
                 if (edit == edits.end())
                     edit = edits.emplace(s.module, import_edit(c.key, c.path, s.module)).first;
-                items.push_back({{"label", lower(s.name)},
-                                 {"kind", completion_kind(s.kind)},
-                                 {"detail", declaration(*a, s) + " (import " + s.module + ")"},
-                                 {"labelDetails", {{"description", "import " + s.module}}},
-                                 {"sortText", "~" + lower(s.name)},
-                                 {"additionalTextEdits", Json::array({edit->second})}});
+                Json item{{"label", lower(s.name)},
+                          {"kind", completion_kind(s.kind)},
+                          {"detail", declaration(*a, s) + " (import " + s.module + ")"},
+                          {"labelDetails", {{"description", "import " + s.module}}},
+                          {"sortText", "~" + lower(s.name)},
+                          {"additionalTextEdits", Json::array({edit->second})}};
+                if (auto *d = doc_of(s))
+                    item["documentation"] = {{"kind", "markdown"}, {"value", doc_markdown(*d)}};
+                items.push_back(std::move(item));
             }
         }
         return items;
@@ -1172,9 +1302,19 @@ class Server {
             if (s->kind != "process" && s->kind != "function" && s->kind != "sysproc")
                 continue;
             Json parameters = Json::array();
-            if (s->kind == "sysproc") {
-                auto paren = s->signature.find('(');
-                auto inner = s->signature.substr(paren + 1, s->signature.size() - paren - 2);
+            Json signature;
+            if (auto *d = doc_of(*s)) {
+                for (auto &p : d->params) {
+                    Json parameter{{"label", p.type + " " + p.name}};
+                    if (!p.doc.empty())
+                        parameter["documentation"] = p.doc;
+                    parameters.push_back(parameter);
+                }
+                auto about = doc_markdown(d->doc, {}, d->returns);
+                if (!about.empty())
+                    signature["documentation"] = {{"kind", "markdown"}, {"value", about}};
+            } else if (s->kind == "sysproc") {
+                auto inner = signature_types(*s);
                 for (size_t from = 0; !inner.empty() && from <= inner.size();) {
                     auto comma = inner.find(", ", from);
                     parameters.push_back({{"label", inner.substr(from, comma - from)}});
@@ -1188,7 +1328,9 @@ class Server {
                 if (!s->defined && signatures.size())
                     continue;
             }
-            signatures.push_back({{"label", declaration(*a, *s)}, {"parameters", parameters}});
+            signature["label"]      = declaration(*a, *s);
+            signature["parameters"] = parameters;
+            signatures.push_back(signature);
             if (s->kind != "sysproc")
                 break;
         }

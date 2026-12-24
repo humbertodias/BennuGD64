@@ -3,7 +3,14 @@
  * bgdc.wasm --symbols report, as in tools/bgdc-lsp; nothing here lists the API. */
 
 import { analyzeWithBgdc } from './bgdc.js';
-import { Analysis, importEdit } from './bennu-symbols.js';
+import { Analysis, importEdit, setFunctionDocs } from './bennu-symbols.js';
+
+// Parameter names and descriptions of module functions, installed next to this
+// file by the wasm package (cmake/FunctionDocs.cmake). Without it, signatures show types only.
+fetch(new URL('./functions.json', import.meta.url))
+  .then((res) => (res.ok ? res.json() : null))
+  .then((json) => json && setFunctionDocs(json))
+  .catch(() => {});
 
 // Words coloured as keywords.
 const HIGHLIGHT = [
@@ -160,6 +167,7 @@ export function attachBennuFeatures(monaco, editor, hooks) {
         kind: completionKind[item.kind] ?? K.Variable,
         insertText: item.label,
         detail: item.detail || undefined,
+        documentation: item.documentation ? { value: item.documentation } : undefined,
         range,
         // The scope's own names, then the program's and the modules', snippets,
         // keywords, and last the exports of modules to import.
@@ -268,7 +276,11 @@ export function attachBennuFeatures(monaco, editor, hooks) {
       return {
         dispose() {},
         value: {
-          signatures: help.signatures.map((s) => ({ label: s.label, parameters: s.parameters.map((p) => ({ label: p })) })),
+          signatures: help.signatures.map((s) => ({
+            label: s.label,
+            documentation: s.documentation ? { value: s.documentation } : undefined,
+            parameters: s.parameters.map((p) => ({ label: p.label, documentation: p.documentation }))
+          })),
           activeSignature: help.activeSignature,
           activeParameter: help.activeParameter
         }

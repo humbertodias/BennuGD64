@@ -11,6 +11,11 @@ python3 -m http.server 8080 --directory dist/web-wasm32-static
 
 Open `http://localhost:8080/`. Drop a `.dcb` plus assets (or a game folder) onto the page to run it. Every `ports/shared/assets/demos/*.dcb` is preloaded and listed as a bundled demo. Asyncify lets `SDL_Delay` yield to the browser.
 
+`http://localhost:8080/ide/` opens the browser IDE: it compiles with
+`bgdc.wasm` and runs the result in `bgdi`. Completion, hover, go to
+definition, signatures, outline and errors while typing come from
+`bgdc.wasm --symbols`; see [the language server guide](../../doc/lsp.md#the-web-ide).
+
 ## Libretro
 
 `cmake -P scripts/build.cmake wasm-libretro` builds the static core in Docker. With

@@ -7,7 +7,7 @@ import { zipStore } from './zip.js';
 import { openExportDialog } from './export-dialog.js';
 import { platformById } from './export-platforms.js';
 import { Shell } from './shell.js';
-import { registerBennu } from './bennu-lang.js';
+import { registerBennu, attachBennuFeatures } from './bennu-lang.js';
 
 const SAMPLE_NAMES = [
   'hello', 'fire', 'firework', 'rain', 'starfield', 'keyboard', 'joystick', 'wpad'
@@ -41,6 +41,7 @@ let editor;
 let currentPath = 'hello.prg';
 let selectedPath = 'hello.prg';
 let editorLocked = false;
+let bennuFeatures = null; // language features, from bennu-lang.js
 let term;
 let fit;
 let shell;
@@ -387,7 +388,7 @@ function bindExplorerDrop() {
 }
 
 function languageFor(path) {
-  if (/\.prg$/i.test(path)) return 'bennu';
+  if (/\.(prg|inc|h)$/i.test(path)) return 'bennu';
   if (/\.(json)$/i.test(path)) return 'json';
   return 'plaintext';
 }
@@ -421,6 +422,7 @@ function openFile(path) {
   }
   renderExplorer();
   paintDebugMarks(false);
+  if (bennuFeatures) bennuFeatures.opened();
 }
 
 function flushEditor() {
@@ -1429,10 +1431,7 @@ async function main() {
   log('Click the terminal and type help for commands.');
 
   monacoApi = await loadMonaco();
-  registerBennu(monacoApi, {
-    listPaths: () => vfs.list(),
-    readText: (p) => vfs.readText(p)
-  });
+  registerBennu(monacoApi);
   editor = monacoApi.editor.create(document.getElementById('editor'), {
     value: '',
     language: 'bennu',
@@ -1449,8 +1448,22 @@ async function main() {
     parameterHints: { enabled: true },
     glyphMargin: true
   });
+  bennuFeatures = attachBennuFeatures(monacoApi, editor, {
+    currentPath: () => currentPath,
+    files: () => {
+      const files = vfs.snapshot();
+      if (currentPath && !editorLocked && vfs.isText(currentPath)) {
+        files[currentPath] = new TextEncoder().encode(editor.getValue());
+      }
+      return files;
+    },
+    listPaths: () => vfs.list().filter((p) => !vfs.isDir(p)),
+    open: (path) => openFile(path),
+    log
+  });
   editor.onDidChangeModelContent((ev) => {
     paintDebugMarks(false);
+    if (!editorLocked) bennuFeatures.changed();
     if (!ev.isUndoing && !ev.isRedoing) syncDebugImport();
   });
   editor.onMouseDown((ev) => {

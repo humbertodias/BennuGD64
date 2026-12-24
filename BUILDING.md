@@ -293,6 +293,7 @@ Docker builds already install into `dist/<target>/`.
 | `BENNUGD_ENABLE_DEBUGGER` | ON for static desktop and web | Build `bgdi-debug` with `--debug` (see [bgdi and bgdi-debug](doc/bgdi-debug.md)) |
 | `BENNUGD_ENABLE_EMBEDDED_PLAYER` | ON for static desktop | Build `bgdi-debug` with `--embedded` |
 | `BENNUGD_BUILD_DAP` | ON | Build `bgdi-dap` (static desktop builds with the debugger enabled) |
+| `BENNUGD_BUILD_LSP` | ON | Build `bgdc-lsp`, the [language server](doc/lsp.md) (desktop builds with `bgdc`) |
 | `INTERPRETER_ONLY` | OFF | Build only `bgdi` (no `bgdc`). Used by the Emscripten, Android, tvOS, and iOS player builds |
 | `BENNUGD_WASI` | OFF | Cross-compile `bgdc` to wasm32-wasip1 (downloads wasi-sdk if needed) |
 | `BENNUGD_WASI_SDK_VERSION` | `WASI_SDK_VERSION` in `versions.env` | wasi-sdk major version to fetch when `BENNUGD_WASI=ON` |

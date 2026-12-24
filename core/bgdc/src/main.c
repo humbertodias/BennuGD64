@@ -154,6 +154,17 @@ int main( int argc, char *argv[] )
     /* build error messages list */
     err_buildErrorTable();
 
+    /* Editor support (bgdc-lsp). Read first: built-in symbols are recorded as they load. */
+    for ( i = 1 ; i < argc ; i++ )
+    {
+        if ( !strcmp( argv[i], "--symbols" ) && i + 1 < argc ) symbols_set_output( argv[++i] );
+        else if ( !strcmp( argv[i], "--overlay" ) && i + 2 < argc )
+        {
+            symbols_add_overlay( argv[i + 1], argv[i + 2] );
+            i += 2;
+        }
+    }
+
     init_c_type();
     identifier_init();
     constants_init();
@@ -235,6 +246,19 @@ int main( int argc, char *argv[] )
             if ( !strcmp( argv[i], "--libmode" ) )
             {
                 libmode = 1 ;
+                continue;
+            }
+
+            /* Read before this loop. */
+            if ( !strcmp( argv[i], "--symbols" ) )
+            {
+                i++ ;
+                continue;
+            }
+
+            if ( !strcmp( argv[i], "--overlay" ) )
+            {
+                i += 2 ;
                 continue;
             }
 
@@ -478,6 +502,14 @@ int main( int argc, char *argv[] )
     }
 
     compile_program();
+
+    /* An analysis for an editor writes no DCB. */
+    if ( symbols_enabled )
+    {
+        symbols_write( 1 );
+        err_destroyErrorTable();
+        return 0;
+    }
 
     if ( stubname[0] != 0 )
     {

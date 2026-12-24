@@ -88,6 +88,7 @@
 #include "codeblock.h"
 #include "procdef.h"
 #include "compiler.h"
+#include "symbols.h"
 
 extern char * main_path ;
 

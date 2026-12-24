@@ -302,6 +302,14 @@ if (TARGET bgdi-debug AND TARGET bgdc AND _bgdi_embed AND BENNUGD_ENABLE_DEBUGGE
     add_subdirectory (tools/bgdi-dap dap)
   endif ()
 endif ()
+# The language server needs only bgdc, plus SDL to start it.
+if (TARGET bgdc AND TARGET ${BENNUGD_SDL3_TARGET} AND NOT BENNUGD_LIBRETRO
+    AND BENNUGD_TARGET_PLATFORM MATCHES "^(macos|linux|windows)$")
+  option (BENNUGD_BUILD_LSP "Build the Language Server Protocol server" ON)
+  if (BENNUGD_BUILD_LSP)
+    add_subdirectory (tools/bgdc-lsp lsp)
+  endif ()
+endif ()
 include (${CMAKE_SOURCE_DIR}/cmake/InstallLayout.cmake)
 if (BENNUGD_TARGET_PLATFORM MATCHES "^(ios|tvos)$"
     AND BENNUGD_APPLE_MOBILE_PACKAGE AND NOT BENNUGD_LIBRETRO AND TARGET bgdi)
@@ -315,7 +323,7 @@ include (${CMAKE_SOURCE_DIR}/cmake/SmokeTests.cmake)
 # Shared .dylibs that pull in libSDL3.a need the same @available stub as bgdi.
 if (TARGET bennugd_osxcross_rt)
   foreach (_tgt
-      bgdi-dap bgdi bgdi-debug bgdc bgdrtm
+      bgdi-dap bgdc-lsp bgdi bgdi-debug bgdc bgdrtm
       sdlhandler video render key joy mouse wm scroll bgload
       mod_sound mod_map mod_wpad mod_wm mod_video mod_timers mod_time
       mod_flic mod_debug)

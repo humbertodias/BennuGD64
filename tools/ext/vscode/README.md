@@ -7,11 +7,27 @@ for the active file. Debugging requires a trusted desktop workspace.
 
 Install matching `bgdi-dap`, `bgdc` and `bgdi-debug` binaries together using the
 [build instructions](../../../doc/dap.md). The VSIX contains no runtime.
-Discovery checks PATH, common macOS installation directories and the open
-workspace's build-dap, build-unified and build directories (including
+Discovery checks the open workspace's build-static, build-shared, build-dap,
+build-unified and build directories first, then PATH and common macOS
+installation directories (including
 stage, Debug and Release). For other locations, set **BennuGD: Adapter Path**
 (`bennugd.adapterPath`) to the absolute executable path in User Settings.
 Restart VS Code after changing PATH.
+
+## Language features
+
+With `bgdc-lsp` installed next to `bgdc`, the extension adds completion,
+go to definition, hover, signature help, the outline and compiler errors
+as you type. Completion also offers the functions of modules you have not
+imported and adds the `import` line, and an unknown name gets an
+"Import mod_…" quick fix. The server runs `bgdc` on your unsaved text; it writes no DCB.
+Discovery works as for `bgdi-dap`; otherwise set **BennuGD: Server Path**
+(`bennugd.serverPath`). A file that another PRG includes is analysed
+through that PRG. If the workspace has several programs, set
+**BennuGD: Main File** (`bennugd.mainFile`). See
+[bgdc-lsp](../../../doc/lsp.md) for details and limits.
+
+## Debugging
 
 Use **Run and Debug** to inspect Variables, Watch and Call Stack. Each
 game process appears as a thread. Right-click a breakpoint for conditions,

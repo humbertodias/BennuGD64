@@ -101,6 +101,7 @@ int sysproc_add( char * name, char * paramtypes, int type, void * func )
     sysproc_new->type = type ;
     sysproc_new->id   = identifier_search_or_add( name ) ;
     sysproc_new->next = NULL ;
+    symbols_sysproc( name, paramtypes, type ) ;
 
     sysproc_new++ ;
     sysproc_count++ ;

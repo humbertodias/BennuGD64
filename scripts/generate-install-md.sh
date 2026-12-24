@@ -150,6 +150,9 @@ if [[ -e "${output_dir}/bgdi-debug" || -e "${output_dir}/bgdi-debug.exe" ]]; the
 elif [[ -e "${output_dir}/bgdi-debug.js" ]]; then
   install+=' `bgdi-debug.js` is the interpreter with the `--debug` protocol for IDE hosts.'
 fi
+if [[ -e "${output_dir}/bgdc-lsp" || -e "${output_dir}/bgdc-lsp.exe" ]]; then
+  install+=' `bgdc-lsp` is the language server that editors start for completion, go to definition and errors.'
+fi
 
 if [[ "${artifact}" == *-libretro ]]; then
   install='Load `bennugd_libretro` in RetroArch (`.so` / `.dll` / `.dylib` on desktop and Android, static `.a` on most consoles) and open a `.dcb` / `.dat` game.'

@@ -135,6 +135,7 @@ void core_init()
     {
         code = identifier_search_or_add( constants_def[i].name ) ;
         constants_add( code, typedef_new( constants_def[i].type ), constants_def[i].code ) ;
+        symbols_constant( code, -1, 0, typedef_new( constants_def[i].type ), constants_def[i].code ) ;
         i++ ;
     }
 

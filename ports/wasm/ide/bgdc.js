@@ -70,7 +70,8 @@ function flattenInodes(contents, prefix, out) {
   }
 }
 
-export async function compileWithBgdc(files, sourcePath, onLine, debug = false) {
+// Runs bgdc.wasm with args against files (path → bytes); returns the files it wrote.
+async function runBgdc(files, args, onLine) {
   const wasm = await loadBgdc();
   const logs = [];
   const say = (line) => {
@@ -79,9 +80,6 @@ export async function compileWithBgdc(files, sourcePath, onLine, debug = false) 
   };
 
   const root = new PreopenDirectory('.', inodeFromFlat(files));
-  const args = debug
-    ? ['bgdc', '-g', '-o', dcbNameFor(sourcePath), sourcePath]
-    : ['bgdc', '-o', dcbNameFor(sourcePath), sourcePath];
   const env = ['LANG=en', 'LC_ALL=C'];
   const fds = [
     new OpenFile(new File([])),
@@ -90,7 +88,7 @@ export async function compileWithBgdc(files, sourcePath, onLine, debug = false) 
     root
   ];
 
-  const wasi = new WASI(args, env, fds);
+  const wasi = new WASI(['bgdc', ...args], env, fds);
   const instance = await WebAssembly.instantiate(wasm, {
     wasi_snapshot_preview1: wasi.wasiImport
   });
@@ -107,6 +105,26 @@ export async function compileWithBgdc(files, sourcePath, onLine, debug = false) 
   const written = {};
   flattenInodes(root.dir ? root.dir.contents : root.contents, '', written);
   return { exitCode, logs, files: written };
+}
+
+export async function compileWithBgdc(files, sourcePath, onLine, debug = false) {
+  const args = debug
+    ? ['-g', '-o', dcbNameFor(sourcePath), sourcePath]
+    : ['-o', dcbNameFor(sourcePath), sourcePath];
+  return runBgdc(files, args, onLine);
+}
+
+const SYMBOLS_FILE = '.bennu-symbols.json';
+
+// The bgdc --symbols report for sourcePath (see doc/lsp.md); no DCB is written.
+export async function analyzeWithBgdc(files, sourcePath) {
+  const result = await runBgdc(files, ['--symbols', SYMBOLS_FILE, sourcePath]);
+  const data = result.files[SYMBOLS_FILE];
+  if (!data) {
+    const tail = result.logs.slice(-3).join(' ').trim();
+    throw new Error(`bgdc.wasm wrote no symbols report (exit ${result.exitCode})${tail ? ': ' + tail : ''}`);
+  }
+  return JSON.parse(new TextDecoder().decode(data));
 }
 
 export function dcbNameFor(sourcePath) {

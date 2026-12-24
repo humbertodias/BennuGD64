@@ -37,5 +37,8 @@ if (NOT CMAKE_CROSSCOMPILING)
       "${PROJECT_SOURCE_DIR}/tests/ide_modes.py" "$<TARGET_FILE:bgdc>" "$<TARGET_FILE:bgdi>"
       "$<TARGET_FILE:bgdi-debug>")
     set_tests_properties (ide.modes PROPERTIES TIMEOUT 120)
+    add_test (NAME screen.colors COMMAND "${Python3_EXECUTABLE}"
+      "${PROJECT_SOURCE_DIR}/tests/screen_colors.py" "$<TARGET_FILE:bgdc>" "$<TARGET_FILE:bgdi-debug>")
+    set_tests_properties (screen.colors PROPERTIES TIMEOUT 120)
   endif ()
 endif ()

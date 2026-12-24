@@ -486,17 +486,14 @@ static SDL_Surface * gr_create_shadow_surface( int width, int height, int depth 
     }
     else if ( depth == 32 )
     {
-#if SDL_BYTEORDER == SDL_BIG_ENDIAN
-        rmask = 0xFF000000 ;
-        gmask = 0x00FF0000 ;
-        bmask = 0x0000FF00 ;
-        amask = 0x000000FF ;
-#else
-        rmask = 0x000000FF ;
+        /* The renderer writes 32-bit pixels as 0xAARRGGBB values
+           (bitmap_create_format), so the surface must be ARGB8888 on every
+           byte order. Other masks swap red and blue wherever SDL converts
+           the screen: window blits, renderer textures and the IDE player. */
+        rmask = 0x00FF0000 ;
         gmask = 0x0000FF00 ;
-        bmask = 0x00FF0000 ;
+        bmask = 0x000000FF ;
         amask = 0xFF000000 ;
-#endif
     }
 
     return bennu_create_rgb_surface( width, height, depth, rmask, gmask, bmask, amask );

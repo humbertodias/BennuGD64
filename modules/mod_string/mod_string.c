@@ -37,10 +37,11 @@
 
 /* STRINGS */
 
-/** LEN (STRING SOURCE)
- *  Returns the size of a string
+/**
+ * @brief The length of a string, in bytes.
+ * @param text Text
+ * @return Number of bytes
  */
-
 static int modstring_strlen( INSTANCE * my, intptr_t * params )
 {
     const char * str = string_get( params[0] ) ;
@@ -49,10 +50,11 @@ static int modstring_strlen( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** STRING UCASE (STRING SOURCE)
- *  Converts a string to upper-case
+/**
+ * @brief A copy of a string in upper case.
+ * @param text Text
+ * @return The text in upper case
  */
-
 static int modstring_strupper( INSTANCE * my, intptr_t * params )
 {
     int r = string_ucase( params[0] ) ;
@@ -61,10 +63,11 @@ static int modstring_strupper( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** STRING LCASE (STRING SOURCE)
- *  Converts a string to lower-case
+/**
+ * @brief A copy of a string in lower case.
+ * @param text Text
+ * @return The text in lower case
  */
-
 static int modstring_strlower( INSTANCE * my, intptr_t * params )
 {
     int r = string_lcase( params[0] ) ;
@@ -73,10 +76,12 @@ static int modstring_strlower( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** STRCASECMP (STRING S1, STRING S2)
- *  Compares two strings, case-insensitive
+/**
+ * @brief Compares two strings, ignoring case.
+ * @param text1 First text
+ * @param text2 Second text
+ * @return 0 if they are equal, less than 0 if the first comes before the second, greater than 0 if after
  */
-
 static int modstring_strcasecmp( INSTANCE * my, intptr_t * params )
 {
     int r = string_casecmp( params[0], params[1] ) ;
@@ -85,11 +90,13 @@ static int modstring_strcasecmp( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** SUBSTR (STRING SOURCE, INT FIRST_CHARACTER, INT COUNT)
- *  Returns part of a given string, starting at the given character position
- *  and returning a string limited to COUNT characters
+/**
+ * @brief Part of a string.
+ * @param text Text
+ * @param first Position of the first character, from 0; a negative one counts from the end, -1 being the last character
+ * @param count Number of characters; a negative one takes up to the end and leaves out that many characters
+ * @return The part; an empty string if first is beyond the text
  */
-
 static int modstring_substr( INSTANCE * my, intptr_t * params )
 {
     int r = string_substr( params[0], params[1], ( params[2] < 0 ) ? ( params[2] - 1 ) : params[2] ) ;
@@ -98,10 +105,12 @@ static int modstring_substr( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** SUBSTR (STRING SOURCE, INT FIRST_CHARACTER)
- *  Returns a substring, from the character given to the end of the source string
+/**
+ * @brief Part of a string, up to its end.
+ * @param text Text
+ * @param first Position of the first character, from 0; a negative one counts from the end, -1 being the last character
+ * @return The part; an empty string if first is beyond the text
  */
-
 static int modstring_substr2( INSTANCE * my, intptr_t * params )
 {
     int r = string_substr( params[0], params[1], -1 ) ;
@@ -110,10 +119,12 @@ static int modstring_substr2( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** FIND (STRING SOURCE, STRING SUBSTRING)
- *  Searchs a substring in a string, and returns its position
+/**
+ * @brief Where a text first appears in a string.
+ * @param text Text to search
+ * @param search Text to find
+ * @return Position, from 0, or -1 if it is not found
  */
-
 static int modstring_strfind( INSTANCE * my, intptr_t * params )
 {
     int r = string_find( params[0], params[1], 0 ) ;
@@ -122,10 +133,13 @@ static int modstring_strfind( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** FIND (STRING SOURCE, STRING SUBSTRING, INT FIRST)
- *  Searchs a substring in a string, starting from the given position, and returns its position
+/**
+ * @brief Where a text first appears in a string, from a position on.
+ * @param text Text to search
+ * @param search Text to find
+ * @param first Position to start from, from 0; a negative one counts from the end
+ * @return Position in the whole text, from 0, or -1 if it is not found
  */
-
 static int modstring_strfindSSI( INSTANCE * my, intptr_t * params )
 {
     int r = string_find( params[0], params[1], params[2] ) ;
@@ -134,10 +148,12 @@ static int modstring_strfindSSI( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** STRING LPAD (STRING SOURCE, LENGTH)
- *  Expands the string up to the given length, adding spaces at the left
+/**
+ * @brief A string padded with spaces on the left up to a length. A longer string is kept whole.
+ * @param text Text
+ * @param length Length to reach
+ * @return The padded text
  */
-
 static int modstring_lpad( INSTANCE * my, intptr_t * params )
 {
     int r = string_pad( params[0], params[1], 0 );
@@ -146,10 +162,12 @@ static int modstring_lpad( INSTANCE * my, intptr_t * params )
     return r;
 }
 
-/** STRING RPAD (STRING SOURCE, LENGTH)
- *  Expands the string up to the given length, adding spaces at the right
+/**
+ * @brief A string padded with spaces on the right up to a length. A longer string is kept whole.
+ * @param text Text
+ * @param length Length to reach
+ * @return The padded text
  */
-
 static int modstring_rpad( INSTANCE * my, intptr_t * params )
 {
     int r = string_pad( params[0], params[1], 1 );
@@ -158,10 +176,11 @@ static int modstring_rpad( INSTANCE * my, intptr_t * params )
     return r;
 }
 
-/** ITOA (INT VALUE)
- *  Converts an integer to string
+/**
+ * @brief An integer as text.
+ * @param value Number
+ * @return The number in decimal
  */
-
 static int modstring_itos( INSTANCE * my, intptr_t * params )
 {
     int r = string_itoa( params[0] ) ;
@@ -169,10 +188,11 @@ static int modstring_itos( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** FTOA (FLOAT VALUE)
- *  Converts a floating-point number to string
+/**
+ * @brief A float as text, with up to 6 decimals and no trailing zeros.
+ * @param value Number
+ * @return The number, such as "1.5"
  */
-
 static int modstring_ftos( INSTANCE * my, intptr_t * params )
 {
     int r = string_ftoa( *( float * ) & params[0] ) ;
@@ -180,10 +200,11 @@ static int modstring_ftos( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** ATOI (STRING VALUE)
- *  Converts a string to integer
+/**
+ * @brief The integer at the start of a string. Leading spaces are skipped and reading stops at the first character that is not part of the number.
+ * @param text Text
+ * @return The number, or 0 if there is none
  */
-
 static int modstring_stoi( INSTANCE * my, intptr_t * params )
 {
     const char * str = string_get( params[0] ) ;
@@ -192,10 +213,11 @@ static int modstring_stoi( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** ATOF (STRING VALUE)
- *  Converts a string to floating-point number
+/**
+ * @brief The float at the start of a string. Leading spaces are skipped and reading stops at the first character that is not part of the number.
+ * @param text Text
+ * @return The number, or 0 if there is none
  */
-
 static int modstring_stof( INSTANCE * my, intptr_t * params )
 {
     const char * str = string_get( params[0] ) ;
@@ -204,10 +226,11 @@ static int modstring_stof( INSTANCE * my, intptr_t * params )
     return *(( int * )&res ) ;
 }
 
-/** ASC(STRING C)
- *  Return the ASCII code of the first character at the string
+/**
+ * @brief The code of the first character of a string.
+ * @param text Text
+ * @return Character code, 0 to 255; 0 for an empty string
  */
-
 static int modstring_asc( INSTANCE * my, intptr_t * params )
 {
     const unsigned char * str = ( unsigned char * ) string_get( params[0] ) ;
@@ -216,10 +239,11 @@ static int modstring_asc( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** CHR(ASCII)
- *  Returns a string of length 1, with the character of the given ASCII code
+/**
+ * @brief A one-character string.
+ * @param code Character code, 0 to 255
+ * @return The character; an empty string for 0
  */
-
 static int modstring_chr( INSTANCE * my, intptr_t * params )
 {
     unsigned char buffer[2] = " " ; int r ;
@@ -229,10 +253,11 @@ static int modstring_chr( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
-/** STRING TRIM(STRING SOURCE)
- *  Returns the given string, stripping any space characters at the beginning or the end
+/**
+ * @brief A string without the spaces, tabs and line breaks at its start and end.
+ * @param text Text
+ * @return The trimmed text
  */
-
 static int modstring_trim( INSTANCE * my, intptr_t * params )
 {
     int r = string_strip( params[0] ) ;
@@ -261,10 +286,11 @@ static char * strrev( char * str )
 }
 #endif
 
-/** STRING STRREV (STRING SOURCE)
- *  Returns the reverse of the source string
+/**
+ * @brief A string with its characters in reverse order.
+ * @param text Text
+ * @return The reversed text
  */
-
 static int modstring_strrev( INSTANCE * my, intptr_t * params )
 {
     int r = string_new( string_get( params[0] ) );
@@ -274,10 +300,11 @@ static int modstring_strrev( INSTANCE * my, intptr_t * params )
     return r;
 }
 
-/** FORMAT (INT VALUE)
- *  Converts a given integer value to string form
+/**
+ * @brief An integer as text, with commas between thousands.
+ * @param value Number
+ * @return The number, such as "1,234,567"
  */
-
 static int modstring_formatI( INSTANCE * my, intptr_t * params )
 {
     int r = string_format( params[0], 0, '.', ',' );
@@ -285,10 +312,11 @@ static int modstring_formatI( INSTANCE * my, intptr_t * params )
     return r;
 }
 
-/** FORMAT (FLOAT VALUE)
- *  Converts a given value to string form
+/**
+ * @brief A float as text, with commas between thousands and 6 decimals.
+ * @param value Number
+ * @return The number, such as "1,234.500000"
  */
-
 static int modstring_formatF( INSTANCE * my, intptr_t * params )
 {
     int r = string_format( *( float * ) & params[0], -1, '.', ',' );
@@ -296,11 +324,12 @@ static int modstring_formatF( INSTANCE * my, intptr_t * params )
     return r;
 }
 
-/** FORMAT (INT VALUE, INT DECIMALS)
- *  Converts a given integer value to string form. Uses a fixed number
- *  of decimals, as given with the second parameter.
+/**
+ * @brief A float as text, with commas between thousands and a given number of decimals.
+ * @param value Number
+ * @param decimals Number of decimals; 0 leaves out the point
+ * @return The number, such as "1,234.50" for 2 decimals
  */
-
 static int modstring_formatFI( INSTANCE * my, intptr_t * params )
 {
     int r = string_format( *( float * ) & params[0], params[1], '.', ',' );

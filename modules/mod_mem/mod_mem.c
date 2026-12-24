@@ -127,12 +127,10 @@ static int kernel_version_type( void )
 }
 #endif
 
-/* MEMORY_FREE()
- *  Returns the number of free bytes (physycal memory only)
- *  This value is intended only for informational purposes
- *  and may or may not be an approximation.
+/**
+ * @brief The free physical memory of the system, for information only.
+ * @return Free memory in bytes; -1 if the system does not answer; 0 on systems where the module cannot tell, such as macOS
  */
-
 static int modmem_memory_free( INSTANCE * my, intptr_t * params )
 {
 #if defined(WIN32) && !defined(TARGET_XBOX)
@@ -172,10 +170,10 @@ static int modmem_memory_free( INSTANCE * my, intptr_t * params )
 #endif
 }
 
-/* MEMORY_TOTAL();
- *  Return total number of bytes of physical memory
+/**
+ * @brief The total physical memory of the system.
+ * @return Total memory in bytes; -1 if the system does not answer; 0 on systems where the module cannot tell, such as macOS
  */
-
 static int modmem_memory_total( INSTANCE * my, intptr_t * params )
 {
 #if defined(WIN32) && !defined(TARGET_XBOX)
@@ -215,29 +213,64 @@ static int modmem_memory_total( INSTANCE * my, intptr_t * params )
 #endif
 }
 
+/**
+ * @brief Compares two blocks of memory byte by byte.
+ * @param block1 Address or handle of the first block
+ * @param block2 Address or handle of the second block
+ * @param size Number of bytes to compare
+ * @return 0 if they are equal; less than 0 if at the first differing byte the first block has the lower value, greater than 0 if the higher
+ */
 static int modmem_memcmp( INSTANCE * my, intptr_t * params )
 {
     return ( memcmp( bgd_ptr( params[0] ), bgd_ptr( params[1] ), params[2] ) ) ;
 }
 
+/**
+ * @brief Copies bytes from one block of memory to another; the blocks may overlap.
+ * @param target Address or handle of the block to write
+ * @param source Address or handle of the block to copy
+ * @param size Number of bytes
+ * @return 1
+ */
 static int modmem_memmove( INSTANCE * my, intptr_t * params )
 {
     memmove( bgd_ptr( params[0] ), bgd_ptr( params[1] ), params[2] ) ;
     return 1 ;
 }
 
+/**
+ * @brief Copies bytes from one block of memory to another that does not overlap it.
+ * @param target Address or handle of the block to write
+ * @param source Address or handle of the block to copy
+ * @param size Number of bytes
+ * @return 1
+ */
 static int modmem_memcopy( INSTANCE * my, intptr_t * params )
 {
     memcpy( bgd_ptr( params[0] ), bgd_ptr( params[1] ), params[2] ) ;
     return 1 ;
 }
 
+/**
+ * @brief Fills memory with a byte value.
+ * @param target Address or handle of the block to fill
+ * @param value Value of each byte
+ * @param count Number of bytes
+ * @return 1
+ */
 static int modmem_memset( INSTANCE * my, intptr_t * params )
 {
     memset( bgd_ptr( params[0] ), params[1], params[2] ) ;
     return 1 ;
 }
 
+/**
+ * @brief Fills memory with a word (16-bit) value.
+ * @param target Address or handle of the block to fill
+ * @param value Value of each word
+ * @param count Number of words, not bytes
+ * @return 1
+ */
 static int modmem_memsetw( INSTANCE * my, intptr_t * params )
 {
     uint16_t * ptr = ( uint16_t * ) bgd_ptr( params[0] ) ;
@@ -248,6 +281,13 @@ static int modmem_memsetw( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Fills memory with an int (32-bit) value.
+ * @param target Address or handle of the block to fill
+ * @param value Value of each int
+ * @param count Number of ints, not bytes
+ * @return 1
+ */
 static int modmem_memseti( INSTANCE * my, intptr_t * params )
 {
     uint32_t * ptr = ( uint32_t * ) bgd_ptr( params[0] ) ;
@@ -258,16 +298,33 @@ static int modmem_memseti( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Allocates memory for a number of elements, filled with zeros.
+ * @param count Number of elements
+ * @param size Size of each element, in bytes
+ * @return Handle of the block (a small number, not a memory address) for the other memory functions; 0 if it could not be allocated
+ */
 static int modmem_calloc( INSTANCE * my, intptr_t * params )
 {
     return bgd_handle_put( calloc( params[0], params[1] ) ) ;
 }
 
+/**
+ * @brief Allocates memory; its content is undefined.
+ * @param size Size in bytes
+ * @return Handle of the block (a small number, not a memory address) for the other memory functions; 0 if it could not be allocated
+ */
 static int modmem_alloc( INSTANCE * my, intptr_t * params )
 {
     return bgd_handle_put( malloc( params[0] ) ) ;
 }
 
+/**
+ * @brief Changes the size of a block from ALLOC, CALLOC or REALLOC, keeping its content up to the smaller size.
+ * @param block Handle of the block
+ * @param size New size in bytes
+ * @return Handle of the resized block, which replaces the old one; 0 if it could not be resized, leaving the old block as it was
+ */
 static int modmem_realloc( INSTANCE * my, intptr_t * params )
 {
     void * p = realloc( bgd_handle_get( params[0] ), params[1] ) ;
@@ -275,6 +332,11 @@ static int modmem_realloc( INSTANCE * my, intptr_t * params )
     return 0 ;
 }
 
+/**
+ * @brief Frees a block from ALLOC, CALLOC or REALLOC.
+ * @param block Handle of the block
+ * @return 1
+ */
 static int modmem_free( INSTANCE * my, intptr_t * params )
 {
     free( bgd_handle_get( params[0] ) ) ; bgd_handle_free( params[0] ) ;

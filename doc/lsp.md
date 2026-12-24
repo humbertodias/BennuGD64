@@ -10,8 +10,8 @@ debugging. It offers:
 | Compiler errors and warnings while you type | `textDocument/publishDiagnostics` |
 | Completion: keywords, module functions, constants, types, globals, locals, processes, and the parameters and private variables of the current process; members after `name.` | `textDocument/completion` |
 | Go to definition, including into included files | `textDocument/definition` |
-| Hover: declaration, type, constant value, module of a function, members of a type | `textDocument/hover` |
-| Parameters of the process or module function being called | `textDocument/signatureHelp` |
+| Hover: declaration, type, constant value, module of a function, members of a type; for a documented module function, its description and parameters | `textDocument/hover` |
+| Parameters of the process or module function being called, with names and descriptions for documented module functions | `textDocument/signatureHelp` |
 | Outline: processes with their parameters and private variables, types with their members, constants, globals and locals | `textDocument/documentSymbol` |
 | Auto-import: functions and constants of modules the program does not import yet complete after the rest, and accepting one adds the `import` line | `textDocument/completion` (`additionalTextEdits`) |
 | Quick fix "Import mod_…" on an unknown name that a module exports | `textDocument/codeAction` |
@@ -77,6 +77,54 @@ include the same file.
   error, and an unknown function only at the end of the program ("Undefined
   procedure"), so a second unknown name gets its fix after the first is fixed.
 
+## Function documentation
+
+A module exports each function with parameter types only, so `bgdc` reports
+`MAP_PUT(int, int, int, int, int)`. Parameter names and descriptions come from a
+Doxygen comment right before the C function that implements the export, as in
+`modules/mod_math/mod_math.c`:
+
+```c
+/**
+ * @brief The distance between two points.
+ * @param x1 Horizontal position of the first point
+ * @param y1 Vertical position of the first point
+ * @param x2 Horizontal position of the second point
+ * @param y2 Vertical position of the second point
+ * @return Distance, rounded towards zero
+ */
+static int math_fget_dist( INSTANCE * my, intptr_t * params )
+```
+
+- **`@brief`** marks a comment for editors; comments without it are left out.
+  Text after a blank line adds a paragraph to the description. A line that
+  does not start a tag continues the one before.
+- **`@param`** tags name the parameters in the order of the types in the
+  module's `FUNC()` entry in `<module>_exports.h`, which gives the types: write
+  the name and its description, not the type. There must be one per type.
+- **`@return`** describes the result; leave it out when the result says nothing.
+  Other tags, such as `@note`, appear in the Doxygen pages only.
+- **Every name** a module exports for the C function, such as `LOAD_MAP` for
+  `MAP_LOAD`, shares the comment. An overload with its own C function has its
+  own comment.
+- A function without the comment shows its types, as before.
+
+The build collects the comments into `functions.json`
+(`cmake/EmbedFunctionDocs.cmake`, run by `cmake/FunctionDocs.cmake`) and embeds
+it in `bgdc-lsp`; the wasm package installs it as `ide/functions.json` for the
+web IDE. With it, `bgdc-lsp` names the parameters in completion details,
+signatures and hovers, describes the function and each parameter, and shows the
+description in completion. The build stops when the number of `@param` tags
+differs from the number of parameter types, when a comment with `@brief` is not
+right before a function, or when the module does not export that function.
+`tests/lsp.py` also checks every documented overload against the compiler's
+exports. Describe what the implementation does, with units and ranges, such as
+angles in thousandths of a degree.
+
+Doxygen, which builds the C API reference (`doc/generate.sh`), warns that these
+`@param` names are not among the C function's arguments (`my`, `params`); the
+warnings do not stop it.
+
 ## The web IDE
 
 The browser IDE in `ports/wasm/ide` (served from `dist/web-wasm32-static/ide/`)
@@ -95,6 +143,9 @@ from `bgdc-lsp`; `bennu-lang.js` connects them to Monaco. Differences:
 - **Go to definition** opens the target file in the IDE.
 - **Auto-import and the quick fix** work as in `bgdc-lsp`; `bgdc.wasm` is
   static, so every module is offered.
+- **Function documentation** comes from `ide/functions.json`, which the wasm
+  package builds from the same comments and installs. Served from `ports/wasm/ide` without it, signatures show
+  types only.
 
 ## Build and test
 

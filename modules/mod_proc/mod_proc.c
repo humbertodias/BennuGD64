@@ -98,6 +98,10 @@ static void _modproc_kill_all()
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Ends the program with exit code 0.
+ * @return 1
+ */
 static int modproc_exit_0( INSTANCE * my, intptr_t * params )
 {
     exit_value = 0;
@@ -108,6 +112,12 @@ static int modproc_exit_0( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Prints a message to the standard output and ends the program with
+ * exit code 0.
+ * @param message Text printed, followed by a new line
+ * @return 1
+ */
 static int modproc_exit_1( INSTANCE * my, intptr_t * params )
 {
     printf( "%s\n", string_get( params[0] ) );
@@ -122,6 +132,13 @@ static int modproc_exit_1( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Kills every process, prints a message to the standard output and
+ * ends the program with the given exit code.
+ * @param message Text printed, followed by a new line
+ * @param code Exit code of the program
+ * @return 1
+ */
 static int modproc_exit( INSTANCE * my, intptr_t * params )
 {
     _modproc_kill_all();
@@ -138,6 +155,12 @@ static int modproc_exit( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Tells whether a process, or any process of a type, is alive
+ * (running, sleeping or frozen).
+ * @param id Process identifier, or a process type
+ * @return 1 if alive, 0 if not or if the identifier is 0
+ */
 static int modproc_running( INSTANCE * my, intptr_t * params )
 {
     INSTANCE * i, * ctx;
@@ -162,6 +185,22 @@ static int modproc_running( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Sends a signal to a process, to every process of a type, or with
+ * ALL_PROCESS to every process but the caller.
+ *
+ * S_KILL kills, S_WAKEUP wakes up, S_SLEEP puts to sleep and S_FREEZE freezes
+ * the process. A process ignores a signal it set to S_IGN with SIGNAL_ACTION,
+ * unless the signal adds S_FORCE (S_KILL_FORCE, ...). Adding S_TREE
+ * (S_KILL_TREE, ...) also sends the signal to all the descendants of the
+ * process; with ALL_PROCESS, S_TREE is dropped. Dead or killed processes are
+ * not changed.
+ * @param id Process identifier, a process type, or ALL_PROCESS
+ * @param signal Signal: S_KILL, S_WAKEUP, S_SLEEP or S_FREEZE, plus optionally
+ * S_FORCE and S_TREE
+ * @return 0 for a process type or ALL_PROCESS, 1 for a process identifier
+ * (even if no such process exists)
+ */
 static int modproc_signal( INSTANCE * my, intptr_t * params )
 {
     INSTANCE * i, * ctx;
@@ -275,6 +314,14 @@ static int modproc_signal( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Sets whether the calling process ignores a signal or obeys it.
+ * Signals with S_FORCE can't be ignored.
+ * @param signal S_KILL, S_WAKEUP, S_SLEEP, S_FREEZE or their S_TREE variants
+ * (S_KILL_TREE, ...); other values do nothing
+ * @param action S_IGN to ignore the signal, S_DFL to obey it
+ * @return 1
+ */
 static int modproc_signal_action( INSTANCE * my, intptr_t * params )
 {
     int action = params[1];
@@ -393,6 +440,16 @@ static int modproc_signal_action( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Sets whether a process, every process of a type, or with
+ * ALL_PROCESS every process, ignores a signal or obeys it.
+ * Signals with S_FORCE can't be ignored.
+ * @param id Process identifier, a process type, or ALL_PROCESS
+ * @param signal S_KILL, S_WAKEUP, S_SLEEP, S_FREEZE or their S_TREE variants
+ * (S_KILL_TREE, ...); other values do nothing
+ * @param action S_IGN to ignore the signal, S_DFL to obey it
+ * @return 0 for a process type or ALL_PROCESS, 1 for a process identifier
+ */
 static int modproc_signal_action3( INSTANCE * my, intptr_t * params )
 {
     INSTANCE * i, * ctx ;
@@ -425,6 +482,10 @@ static int modproc_signal_action3( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Kills every process except the calling one, ignoring SIGNAL_ACTION.
+ * @return 1
+ */
 static int modproc_let_me_alone( INSTANCE * my, intptr_t * params )
 {
     INSTANCE * i = first_instance ;
@@ -441,6 +502,15 @@ static int modproc_let_me_alone( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Finds the processes of a type, one per call: each call returns the
+ * next alive (running, sleeping or frozen) process, including the caller.
+ *
+ * The search starts over when the type changes and each time the calling
+ * process resumes after FRAME.
+ * @param type Process type, or 0 for processes of any type
+ * @return Process identifier, or 0 when there are no more
+ */
 static int modproc_get_id( INSTANCE * my, intptr_t * params )
 {
     INSTANCE * ptr = first_instance, ** ctx ;
@@ -496,6 +566,13 @@ static int modproc_get_id( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief The status of a process.
+ * @param id Process identifier
+ * @return STATUS_DEAD, STATUS_KILLED, STATUS_RUNNING, STATUS_SLEEPING or
+ * STATUS_FROZEN, plus STATUS_WAITING while it waits for a process or function it called;
+ * 0 if the identifier is 0 or no such process exists
+ */
 static int modproc_get_status( INSTANCE * my, intptr_t * params )
 {
     INSTANCE * i ;

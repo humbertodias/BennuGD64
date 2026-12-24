@@ -45,6 +45,35 @@ function projectPath(path) {
 
 const scoped = (s) => s.kind === 'param' || s.kind === 'private' || s.kind === 'public';
 
+// Documentation of module functions: functions.json (doc/lsp.md), by name, then
+// by parameter types as a signature spells them ("int, string").
+let functionDocs = new Map();
+
+export function setFunctionDocs(json) {
+  const docs = new Map();
+  const overloads = (list) => new Map(list.map((o) => [(o.params || []).map((p) => p.type).join(', '), o]));
+  for (const [name, value] of Object.entries(json || {})) if (Array.isArray(value)) docs.set(name, overloads(value));
+  functionDocs = docs;
+}
+
+const signatureTypes = (s) => {
+  const paren = s.signature.indexOf('(');
+  return paren < 0 ? '' : s.signature.slice(paren + 1, -1);
+};
+
+const docOf = (s) => (s.kind === 'sysproc' && functionDocs.get(s.name)?.get(signatureTypes(s))) || null;
+
+// The description, parameters ([name, about]) and result of a function, as Markdown.
+function docMarkdown(doc, params, returns) {
+  let text = doc || '';
+  const list = params.map(([name, about]) => '\n- `' + name + '`' + (about ? ' — ' + about : '')).join('');
+  if (list) text += (text ? '\n' : '') + list;
+  if (returns) text += (text ? '\n\n' : '') + 'Returns: ' + returns;
+  return text;
+}
+
+const overloadMarkdown = (d) => docMarkdown(d.doc, (d.params || []).map((p) => [p.name, p.doc]), d.returns);
+
 export class Analysis {
   // report: the parsed JSON; root: the project path compiled; readText(path) gives a file's text.
   constructor(report, root, readText) {
@@ -177,7 +206,9 @@ export class Analysis {
     }
     if (s.kind === 'sysproc') {
       const paren = s.signature.indexOf('(');
-      return (s.type === 'undefined' ? '' : s.type + ' ') + name + (paren < 0 ? '()' : s.signature.slice(paren));
+      const d = docOf(s);
+      const params = d ? '(' + (d.params || []).map((p) => p.type + ' ' + p.name).join(', ') + ')' : paren < 0 ? '()' : s.signature.slice(paren);
+      return (s.type === 'undefined' ? '' : s.type + ' ') + name + params;
     }
     if (s.kind === 'const') return 'const ' + name + ' = ' + (s.type === 'string' ? '"' + s.value + '"' : s.value);
     if (s.kind === 'define') return '#define ' + name + ' ' + s.value;
@@ -188,8 +219,20 @@ export class Analysis {
   // Markdown for a hover.
   describe(s) {
     let code = [this.declaration(s)];
+    let about = '';
     if (s.kind === 'sysproc') {
-      for (const o of this.symbols) if (o !== s && o.kind === 'sysproc' && o.name === s.name) code.push(this.declaration(o));
+      const overloads = [s, ...this.symbols.filter((o) => o !== s && o.kind === 'sysproc' && o.name === s.name)];
+      for (const o of overloads.slice(1)) code.push(this.declaration(o));
+      // The documentation of every overload, each text and parameter once.
+      const docs = [];
+      const results = [];
+      const params = [];
+      for (const d of overloads.map(docOf).filter(Boolean)) {
+        if (d.doc && !docs.includes(d.doc)) docs.push(d.doc);
+        if (d.returns && !results.includes(d.returns)) results.push(d.returns);
+        for (const p of d.params || []) if (!params.some(([name]) => name === p.name)) params.push([p.name, p.doc]);
+      }
+      about = docMarkdown(docs.join('\n\n'), params, results.join('; '));
     }
     if (s.kind === 'type') {
       const members = this.symbols.filter((m) => m.kind === 'member' && m.container === s.name);
@@ -200,7 +243,7 @@ export class Analysis {
     let where = '';
     if (s.container) where = (s.kind === 'member' ? 'Member of ' : 'In ') + s.container.toLowerCase();
     if (s.module) where = 'From ' + s.module;
-    const text = '```bennu\n' + code.join('\n') + '\n```';
+    const text = '```bennu\n' + code.join('\n') + '\n```' + (about ? '\n\n' + about : '');
     return where ? text + '\n\n' + where : text;
   }
 
@@ -226,8 +269,9 @@ export class Analysis {
     return this.available.find((s) => s.name === wanted) || null;
   }
 
-  // Items of { label, kind, detail, module? }; kind is a symbol kind or 'keyword'.
-  // An item with module comes from a module the program does not import yet.
+  // Items of { label, kind, detail, documentation?, module? }; kind is a symbol kind or
+  // 'keyword'; documentation is Markdown. An item with module comes from a module the
+  // program does not import yet.
   completion(path, line, text, column) {
     const items = [];
     const seen = new Set();
@@ -235,7 +279,8 @@ export class Analysis {
       // Compiler internals such as #COPY# cannot be written in a program.
       if (!isWordStart(s.name[0]) || seen.has(s.name)) return;
       seen.add(s.name);
-      items.push({ label: this.displayName(s), kind: s.kind, detail: s.kind === 'type' ? 'type' : this.declaration(s) });
+      const d = docOf(s);
+      items.push({ label: this.displayName(s), kind: s.kind, detail: s.kind === 'type' ? 'type' : this.declaration(s), documentation: d ? overloadMarkdown(d) : undefined });
     };
 
     const start = wordAt(text, column).start;
@@ -268,12 +313,14 @@ export class Analysis {
     for (const s of this.available) {
       if (seen.has(s.name)) continue;
       seen.add(s.name);
-      items.push({ label: s.name.toLowerCase(), kind: s.kind, detail: this.declaration(s) + ' (import ' + s.module + ')', module: s.module });
+      const d = docOf(s);
+      items.push({ label: s.name.toLowerCase(), kind: s.kind, detail: this.declaration(s) + ' (import ' + s.module + ')', documentation: d ? overloadMarkdown(d) : undefined, module: s.module });
     }
     return items;
   }
 
-  // { signatures: [{ label, parameters: [label] }], activeSignature, activeParameter } or null.
+  // { signatures: [{ label, documentation?, parameters: [{ label, documentation? }] }],
+  //   activeSignature, activeParameter } or null; a signature's documentation is Markdown.
   signature(path, line, text, column) {
     let depth = 0;
     let active = 0;
@@ -304,14 +351,19 @@ export class Analysis {
     for (const s of this.lookup(name, path, line)) {
       if (s.kind !== 'process' && s.kind !== 'function' && s.kind !== 'sysproc') continue;
       let parameters;
-      if (s.kind === 'sysproc') {
-        const inner = s.signature.slice(s.signature.indexOf('(') + 1, -1);
-        parameters = inner ? inner.split(', ') : [];
+      let documentation;
+      const d = docOf(s);
+      if (d) {
+        parameters = (d.params || []).map((p) => ({ label: p.type + ' ' + p.name, documentation: p.doc || undefined }));
+        documentation = docMarkdown(d.doc, [], d.returns) || undefined;
+      } else if (s.kind === 'sysproc') {
+        const inner = signatureTypes(s);
+        parameters = inner ? inner.split(', ').map((label) => ({ label })) : [];
       } else {
         if (!s.defined && signatures.length) continue;
-        parameters = this.paramsOf(s).map((p) => p.type + ' ' + this.displayName(p));
+        parameters = this.paramsOf(s).map((p) => ({ label: p.type + ' ' + this.displayName(p) }));
       }
-      signatures.push({ label: this.declaration(s), parameters });
+      signatures.push({ label: this.declaration(s), documentation, parameters });
       if (s.kind !== 'sysproc') break;
     }
     if (!signatures.length) return null;

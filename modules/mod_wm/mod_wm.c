@@ -45,6 +45,11 @@
 /* Window Manager                                                              */
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the title of the window. Builds with a version string show it after the title, as "title | version".
+ * @param title Title
+ * @return 1
+ */
 static int bgd_set_title( INSTANCE * my, intptr_t * params )
 {
     gr_set_caption( ( char * )string_get( params[0] ) ) ;
@@ -53,6 +58,12 @@ static int bgd_set_title( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the icon of the window from a map. The top-left 32x32 pixels are used, with color 0 transparent.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map; a map that does not exist leaves the window icon unchanged
+ * @return 1
+ */
 static int bgd_set_icon( INSTANCE * my, intptr_t * params )
 {
     gr_set_icon( bitmap_get( params[0], params[1] ) );
@@ -61,6 +72,10 @@ static int bgd_set_icon( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Minimizes the window.
+ * @return 1, or 0 if there is no window
+ */
 static int bgd_minimize( INSTANCE * my, intptr_t * params )
 {
     if ( !window ) return 0;
@@ -70,6 +85,12 @@ static int bgd_minimize( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Moves the window on the desktop.
+ * @param x Horizontal position of the top-left corner on the desktop
+ * @param y Vertical position of the top-left corner on the desktop
+ * @return 1, or 0 in full screen or if there is no window
+ */
 static int bgd_move_window( INSTANCE * my, intptr_t * params )
 {
     if ( full_screen || !window ) return 0;
@@ -79,6 +100,12 @@ static int bgd_move_window( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Reads the position of the window on the desktop.
+ * @param x Variable that receives the horizontal position of the top-left corner; may be NULL
+ * @param y Variable that receives the vertical position of the top-left corner; may be NULL
+ * @return 1, or -1 in full screen or if there is no window
+ */
 static int bgd_get_window_pos( INSTANCE * my, intptr_t * params )
 {
     int x, y;
@@ -93,6 +120,14 @@ static int bgd_get_window_pos( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Reads the size of the window. Both pairs receive the same size.
+ * @param window_width Variable that receives the width, in screen coordinates; may be NULL
+ * @param window_height Variable that receives the height, in screen coordinates; may be NULL
+ * @param client_width Variable that receives the width, in screen coordinates; may be NULL
+ * @param client_height Variable that receives the height, in screen coordinates; may be NULL
+ * @return 1, or -1 if there is no window
+ */
 static int bgd_get_window_size( INSTANCE * my, intptr_t * params )
 {
     int w, h;
@@ -109,6 +144,12 @@ static int bgd_get_window_size( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Reads the desktop size of the display that shows the window, or of the main display.
+ * @param width Variable that receives the width, in screen coordinates; may be NULL
+ * @param height Variable that receives the height, in screen coordinates; may be NULL
+ * @return 1, or -1 if the display mode could not be read
+ */
 static int bgd_get_desktop_size( INSTANCE * my, intptr_t * params )
 {
     const SDL_DisplayMode * mode;

@@ -42,6 +42,10 @@
 /* Funciones matemáticas */
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The absolute value of a number.
+ * @param value Number
+ */
 static int math_abs( INSTANCE * my, intptr_t * params )
 {
     float num = *( float * ) &params[0] ;
@@ -51,6 +55,11 @@ static int math_abs( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief base raised to the power of exponent.
+ * @param base Number to raise
+ * @param exponent Power
+ */
 static int math_pow( INSTANCE * my, intptr_t * params )
 {
     float res = ( float )pow( *( float * ) &params[0], *( float * ) &params[1] ) ;
@@ -59,6 +68,10 @@ static int math_pow( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The square root of a number.
+ * @param value Number
+ */
 static int math_sqrt( INSTANCE * my, intptr_t * params )
 {
     float res = ( float )sqrt( *( float * ) &params[0] ) ;
@@ -67,6 +80,10 @@ static int math_sqrt( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The cosine of an angle.
+ * @param angle Angle in thousandths of a degree (PI = 180000)
+ */
 static int math_cos( INSTANCE * my, intptr_t * params )
 {
     float param = *( float * ) &params[0] ;
@@ -76,6 +93,10 @@ static int math_cos( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The sine of an angle.
+ * @param angle Angle in thousandths of a degree (PI = 180000)
+ */
 static int math_sin( INSTANCE * my, intptr_t * params )
 {
     float param = *( float * ) &params[0] ;
@@ -85,6 +106,10 @@ static int math_sin( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The tangent of an angle.
+ * @param angle Angle in thousandths of a degree (PI = 180000)
+ */
 static int math_tan( INSTANCE * my, intptr_t * params )
 {
     float param = *( float * ) &params[0] ;
@@ -94,6 +119,11 @@ static int math_tan( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The angle whose cosine is value.
+ * @param value Cosine, from -1 to 1
+ * @return Angle in thousandths of a degree, from 0 to 180000
+ */
 static int math_acos( INSTANCE * my, intptr_t * params )
 {
     float param = *( float * ) &params[0] ;
@@ -103,6 +133,11 @@ static int math_acos( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The angle whose sine is value.
+ * @param value Sine, from -1 to 1
+ * @return Angle in thousandths of a degree, from -90000 to 90000
+ */
 static int math_asin( INSTANCE * my, intptr_t * params )
 {
     float param = *( float * ) &params[0] ;
@@ -112,6 +147,11 @@ static int math_asin( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The angle whose tangent is value.
+ * @param value Tangent
+ * @return Angle in thousandths of a degree, from -90000 to 90000
+ */
 static int math_atan( INSTANCE * my, intptr_t * params )
 {
     float param = *( float * ) &params[0] ;
@@ -121,6 +161,13 @@ static int math_atan( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The angle of the vector (x, y), using the signs of both to pick the
+ *        quadrant.
+ * @param y Vertical component
+ * @param x Horizontal component
+ * @return Angle in thousandths of a degree, from -180000 to 180000
+ */
 static int math_atan2( INSTANCE * my, intptr_t * params )
 {
     float param1 = *( float * ) &params[0],
@@ -131,6 +178,11 @@ static int math_atan2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Whether a number is infinite.
+ * @param value Number
+ * @return Non-zero for an infinite value, 0 otherwise
+ */
 static int math_isinf( INSTANCE * my, intptr_t * params )
 {
     double param = ( double ) *( float * ) &params[0] ;
@@ -139,6 +191,11 @@ static int math_isinf( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Whether a number is NaN (not a number).
+ * @param value Number
+ * @return Non-zero for NaN, 0 otherwise
+ */
 static int math_isnan( INSTANCE * my, intptr_t * params )
 {
     double param = ( double ) *( float * ) &params[0] ;
@@ -147,6 +204,11 @@ static int math_isnan( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Whether a number is neither infinite nor NaN.
+ * @param value Number
+ * @return Non-zero for a finite value, 0 otherwise
+ */
 static int math_finite( INSTANCE * my, intptr_t * params )
 {
     double param = ( double ) *( float * ) &params[0] ;
@@ -155,6 +217,16 @@ static int math_finite( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The angle from point (x1, y1) to point (x2, y2), counter-clockwise
+ *        from the right, with y growing downwards as on screen.
+ * @param x1 Horizontal position of the start point
+ * @param y1 Vertical position of the start point
+ * @param x2 Horizontal position of the end point
+ * @param y2 Vertical position of the end point
+ * @return Angle in thousandths of a degree, from -90000 to 270000; 90000 when
+ *         both points are the same
+ */
 static int math_fget_angle( INSTANCE * my, intptr_t * params )
 {
     double dx = params[2] - params[0] ;
@@ -170,6 +242,14 @@ static int math_fget_angle( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The distance between two points.
+ * @param x1 Horizontal position of the first point
+ * @param y1 Vertical position of the first point
+ * @param x2 Horizontal position of the second point
+ * @param y2 Vertical position of the second point
+ * @return Distance, rounded towards zero
+ */
 static int math_fget_dist( INSTANCE * my, intptr_t * params )
 {
     double dx = params[2] - params[0] ;
@@ -180,6 +260,14 @@ static int math_fget_dist( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Turns angle towards target the shorter way round by at most step,
+ *        without passing target.
+ * @param angle Current angle in thousandths of a degree
+ * @param target Angle to turn to, in thousandths of a degree
+ * @param step Largest turn, in thousandths of a degree
+ * @return New angle in thousandths of a degree, from 0 to 359999
+ */
 static int math_near_angle( INSTANCE * my, intptr_t * params )
 {
     int angle = params[0] ;
@@ -210,6 +298,14 @@ static int math_near_angle( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The horizontal part of a movement of distance in the direction
+ *        angle.
+ * @param angle Direction in thousandths of a degree, counter-clockwise from
+ *        the right
+ * @param distance Length of the movement
+ * @return distance × cos(angle), rounded towards zero
+ */
 static int math_get_distx( INSTANCE * my, intptr_t * params )
 {
     double angle = params[0] * M_PI / 180000.0 ;
@@ -218,6 +314,14 @@ static int math_get_distx( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The vertical part of a movement of distance in the direction angle,
+ *        with y growing downwards as on screen.
+ * @param angle Direction in thousandths of a degree, counter-clockwise from
+ *        the right
+ * @param distance Length of the movement
+ * @return -distance × sin(angle), rounded towards zero
+ */
 static int math_get_disty( INSTANCE * my, intptr_t * params )
 {
     double angle = params[0] * M_PI / 180000.0 ;

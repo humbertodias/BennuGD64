@@ -46,6 +46,14 @@
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Changes a property of a map. Only G_CENTER_X and G_CENTER_Y can be changed; other properties are left alone.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param info Property: G_CENTER_X or G_CENTER_Y
+ * @param value New value, in pixels
+ * @return 0 if the map does not exist, 1 otherwise
+ */
 static int modmap_graphic_set( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map ;
@@ -66,6 +74,13 @@ static int modmap_graphic_set( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief A property of a map.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param info Property: G_WIDTH, G_HEIGHT, G_PITCH (bytes per row), G_DEPTH (bits per pixel), G_CENTER_X or G_CENTER_Y
+ * @return The value; the center is the middle of the map when it has none. 0 if the map does not exist, 1 for an unknown property
+ */
 static int modmap_graphic_info( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map ;
@@ -103,6 +118,15 @@ static int modmap_graphic_info( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Sets a control point of a map. Point 0 is the center.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param point Number of the point, 0 to 999
+ * @param x Horizontal position, in pixels from the left edge
+ * @param y Vertical position, in pixels from the top edge
+ * @return 1, or -1 if the map does not exist or the point is out of range
+ */
 static int modmap_set_point( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -111,6 +135,14 @@ static int modmap_set_point( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Sets the center (control point 0) of a map.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param x Horizontal position, in pixels from the left edge
+ * @param y Vertical position, in pixels from the top edge
+ * @return 1, or -1 if the map does not exist
+ */
 static int modmap_set_center( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -119,6 +151,15 @@ static int modmap_set_center( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Reads a control point of a map. Point 0 is the center; without one, the middle of the map.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param point Number of the point
+ * @param x Variable that receives the horizontal position
+ * @param y Variable that receives the vertical position
+ * @return 1, or 0 if the map or the point does not exist
+ */
 static int modmap_get_point( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp ;
@@ -146,6 +187,11 @@ static int modmap_get_point( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Loads a PNG image into the system library.
+ * @param filename Path of the file
+ * @return Code of the new map, or 0 on error
+ */
 static int modmap_load_png( INSTANCE * my, intptr_t * params )
 {
     int r = gr_load_png( string_get( params[0] ) ) ;
@@ -153,6 +199,11 @@ static int modmap_load_png( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
+/**
+ * @brief Loads a PCX image into the system library.
+ * @param filename Path of the file
+ * @return Code of the new map, or 0 on error
+ */
 static int modmap_load_pcx( INSTANCE * my, intptr_t * params )
 {
     int r = ( int ) gr_load_pcx( string_get( params[0] ) ) ;
@@ -162,6 +213,13 @@ static int modmap_load_pcx( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Saves a map as a PNG file.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param filename Path of the file
+ * @return 1, or 0 on error
+ */
 static int modmap_save_png( INSTANCE * my, intptr_t * params )
 {
     int r = ( int ) gr_save_png( bitmap_get( params[0], params[1] ), string_get( params[2] ) ) ;
@@ -171,6 +229,12 @@ static int modmap_save_png( INSTANCE * my, intptr_t * params )
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief The pixels of a map, to read or write them directly.
+ * @param file Library of the map; file 0 and graph 0 give the background
+ * @param graph Code of the map
+ * @return Pointer to the pixels, or 0 if the map does not exist
+ */
 static int modmap_map_buffer( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map ;
@@ -185,6 +249,13 @@ static int modmap_map_buffer( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Fills a map with a color.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param color Color, as RGB() returns for the map's depth; 0 clears it
+ * @return 1
+ */
 static int modmap_map_clear( INSTANCE * my, intptr_t * params )
 {
     GRAPH *map = bitmap_get( params[0], params[1] ) ;
@@ -194,6 +265,13 @@ static int modmap_map_clear( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Creates a cleared map in the system library.
+ * @param width Width in pixels
+ * @param height Height in pixels
+ * @param depth Bits per pixel, such as 8, 16 or 32
+ * @return Code of the new map, or 0 on error
+ */
 static int modmap_new_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map ;
@@ -204,6 +282,14 @@ static int modmap_new_map( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Creates a map in the system library.
+ * @param width Width in pixels
+ * @param height Height in pixels
+ * @param depth Bits per pixel, such as 8, 16 or 32
+ * @param flags B_CLEAR to clear it; 0 leaves its pixels undefined
+ * @return Code of the new map, or 0 on error
+ */
 static int modmap_new_map_extend( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map ;
@@ -214,6 +300,12 @@ static int modmap_new_map_extend( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Copies a map into a new map of the system library.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @return Code of the copy, or 0 on error
+ */
 static int modmap_map_clone( INSTANCE * my, intptr_t * params )
 {
     GRAPH * origin, * map = NULL ;
@@ -227,6 +319,15 @@ static int modmap_map_clone( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Draws a map onto another map of the same library.
+ * @param file Library of both maps
+ * @param dest Code of the map drawn on
+ * @param graph Code of the map to draw
+ * @param x Horizontal position of the drawn map's center
+ * @param y Vertical position of the drawn map's center
+ * @return 1, or 0 if a map does not exist
+ */
 static int modmap_map_put( INSTANCE * my, intptr_t * params )
 {
     GRAPH * dest = bitmap_get( params[0], params[1] ) ;
@@ -239,10 +340,18 @@ static int modmap_map_put( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/** MAP_XPUT (FILE, GRAPH_DEST, GRAPH_SRC, X, Y, ANGLE, SIZE, FLAGS)
- *  Draws a map into another one, with most blitter options including flags and alpha
+/**
+ * @brief Draws a map onto another map of the same library, rotated, scaled and with flags.
+ * @param file Library of both maps
+ * @param dest Code of the map drawn on
+ * @param graph Code of the map to draw
+ * @param x Horizontal position of the drawn map's center
+ * @param y Vertical position of the drawn map's center
+ * @param angle Rotation, in thousandths of a degree
+ * @param size Scale, in percent; 100 is the original size
+ * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR, B_TRANSLUCENT or B_NOCOLORKEY
+ * @return 1, or 0 if a map does not exist
  */
-
 static int modmap_map_xput( INSTANCE * my, intptr_t * params )
 {
     GRAPH * dest = bitmap_get( params[0], params[1] ) ;
@@ -258,10 +367,20 @@ static int modmap_map_xput( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/** MAP_XPUTNP (FILE_DST, GRAPH_DST, FILE_SRC, GRAPH_SRC, X, Y, ANGLE, SCALE_X, SCALE_Y, FLAGS)
- *  Enhanced MAP_XPUT with all parametes and different FPG file and non-proportional scale
+/**
+ * @brief Draws a map onto another map, from any library, rotated, scaled on each axis and with flags.
+ * @param dest_file Library of the map drawn on
+ * @param dest_graph Code of the map drawn on
+ * @param file Library of the map to draw
+ * @param graph Code of the map to draw
+ * @param x Horizontal position of the drawn map's center
+ * @param y Vertical position of the drawn map's center
+ * @param angle Rotation, in thousandths of a degree
+ * @param size_x Horizontal scale, in percent; 100 is the original size
+ * @param size_y Vertical scale, in percent; 100 is the original size
+ * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR, B_TRANSLUCENT or B_NOCOLORKEY
+ * @return 1
  */
-
 static int modmap_map_xputnp( INSTANCE * my, intptr_t * params )
 {
     GRAPH * dest = bitmap_get( params[0], params[1] ) ;
@@ -276,6 +395,12 @@ static int modmap_map_xputnp( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The name of a map.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @return The name; an empty string if the map does not exist
+ */
 static int modmap_map_name( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map = bitmap_get( params[0], params[1] );
@@ -289,6 +414,13 @@ static int modmap_map_name( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Renames a map.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param name New name; a long one is cut short
+ * @return 0
+ */
 static int modmap_map_set_name( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map = bitmap_get( params[0], params[1] );
@@ -304,6 +436,12 @@ static int modmap_map_set_name( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Whether a map exists.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @return 1 if it exists, 0 otherwise
+ */
 static int modmap_map_exists( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map = bitmap_get( params[0], params[1] );
@@ -312,6 +450,20 @@ static int modmap_map_exists( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Copies a rectangle of one map onto another map of the same library. The rectangle is clipped to both maps.
+ * @param file Library of both maps
+ * @param dest Code of the map drawn on
+ * @param dest_x Horizontal position of the rectangle in the map drawn on
+ * @param dest_y Vertical position of the rectangle in the map drawn on
+ * @param graph Code of the map to copy from
+ * @param x Left edge of the rectangle in the map copied from
+ * @param y Top edge of the rectangle in the map copied from
+ * @param width Width of the rectangle
+ * @param height Height of the rectangle
+ * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR or B_TRANSLUCENT
+ * @return 1, or 0 if a map does not exist or nothing is left to copy
+ */
 static int modmap_map_block_copy( INSTANCE * my, intptr_t * params )
 {
     GRAPH * dest, * orig ;
@@ -393,6 +545,11 @@ static int modmap_map_block_copy( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Loads a MAP file into the system library.
+ * @param filename Path of the file
+ * @return Code of the new map, or 0 on error
+ */
 static int modmap_load_map( INSTANCE * my, intptr_t * params )
 {
     int r = gr_load_map( string_get( params[0] ) ) ;
@@ -402,6 +559,12 @@ static int modmap_load_map( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Removes a map from memory.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @return 1, or 0 if the map does not exist
+ */
 static int modmap_unload_map( INSTANCE * my, intptr_t * params )
 {
     return grlib_unload_map( params[0], params[1] ) ;
@@ -409,6 +572,13 @@ static int modmap_unload_map( INSTANCE * my, intptr_t * params )
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief Saves a map as a MAP file.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param filename Path of the file
+ * @return 1, or 0 on error
+ */
 static int modmap_save_map( INSTANCE * my, intptr_t * params )
 {
     int r = ( int ) gr_save_map( bitmap_get( params[0], params[1] ), ( char * )string_get( params[2] ) ) ;
@@ -418,6 +588,11 @@ static int modmap_save_map( INSTANCE * my, intptr_t * params )
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief Loads a palette from a PAL, MAP, FPG, FNT or PNG file and makes it the system palette.
+ * @param filename Path of the file
+ * @return Nonzero on success, 0 on error
+ */
 static int modmap_load_pal( INSTANCE * my, intptr_t * params )
 {
     int r = gr_load_pal( string_get( params[0] ) ) ;
@@ -427,6 +602,12 @@ static int modmap_load_pal( INSTANCE * my, intptr_t * params )
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief Saves a palette as a PAL file.
+ * @param filename Path of the file
+ * @param palette Palette identifier
+ * @return 1, or 0 on error
+ */
 static int modmap_save_pal( INSTANCE * my, intptr_t * params )
 {
     int r = gr_save_pal( string_get( params[0] ), ( PALETTE * )bgd_handle_get( params[1] ) );
@@ -436,6 +617,11 @@ static int modmap_save_pal( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Saves the system palette as a PAL file.
+ * @param filename Path of the file
+ * @return 1, or 0 on error
+ */
 static int modmap_save_system_pal( INSTANCE * my, intptr_t * params )
 {
     int r = gr_save_system_pal( string_get( params[0] ) );
@@ -445,6 +631,13 @@ static int modmap_save_system_pal( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Replaces the colors of an 8-bit map through a table: each pixel of color n becomes table[n].
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param table Pointer to 256 integers
+ * @return 1, 0 if the map is not 8-bit, or -1 if it does not exist
+ */
 static int modmap_convert_palette( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map = bitmap_get( params[0], params[1] ) ;
@@ -469,6 +662,13 @@ static int modmap_convert_palette( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Changes colors of the system palette.
+ * @param first First color to change, 0 to 255
+ * @param count Number of colors
+ * @param data Pointer to 3 bytes per color, red, green and blue from 0 to 255
+ * @return 1
+ */
 static int modmap_set_colors( INSTANCE * my, intptr_t * params )
 {
     gr_set_colors( params[0], params[1], ( uint8_t * )params[2] ) ;
@@ -477,6 +677,13 @@ static int modmap_set_colors( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Reads colors of the system palette.
+ * @param first First color to read, 0 to 255
+ * @param count Number of colors
+ * @param data Pointer that receives 3 bytes per color, red, green and blue from 0 to 255
+ * @return 1
+ */
 static int modmap_get_colors( INSTANCE * my, intptr_t * params )
 {
     gr_get_colors( params[0], params[1], ( uint8_t * )params[2] ) ;
@@ -485,6 +692,13 @@ static int modmap_get_colors( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Rotates a range of colors of the system palette.
+ * @param first First color of the range, 0 to 255
+ * @param count Number of colors in the range
+ * @param step Positions to move; the sign gives the direction
+ * @return 1
+ */
 static int modmap_roll_palette( INSTANCE * my, intptr_t * params )
 {
     gr_roll_palette( params[0], params[1], params[2] ) ;
@@ -493,6 +707,13 @@ static int modmap_roll_palette( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The color of the system palette nearest to a red, green and blue value.
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @return Color index, 0 to 255
+ */
 static int modmap_find_color( INSTANCE * my, intptr_t * params )
 {
     return gr_find_nearest_color( params[0], params[1], params[2] ) ;
@@ -500,6 +721,14 @@ static int modmap_find_color( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The color of a palette nearest to a red, green and blue value.
+ * @param palette Palette identifier; 0 for the system palette
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @return Color index, 0 to 255
+ */
 static int modmap_find_color2( INSTANCE * my, intptr_t * params )
 {
     return find_nearest_color( ( PALETTE * )bgd_handle_get( params[0] ), 0, 255, params[1], params[2], params[3] ) ;
@@ -507,6 +736,15 @@ static int modmap_find_color2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The color of an 8-bit map's palette nearest to a red, green and blue value.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @return Color index, 0 to 255; 0 if the map does not exist or is not 8-bit
+ */
 static int modmap_find_color3( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -516,6 +754,14 @@ static int modmap_find_color3( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Splits a color of the screen's depth into red, green and blue.
+ * @param color Color
+ * @param r Variable that receives red, 0 to 255
+ * @param g Variable that receives green, 0 to 255
+ * @param b Variable that receives blue, 0 to 255
+ * @return 1
+ */
 static int modmap_get_rgb( INSTANCE * my, intptr_t * params )
 {
     gr_get_rgb( params[0], ( int * )params[1], ( int * )params[2], ( int * )params[3] ) ;
@@ -524,6 +770,15 @@ static int modmap_get_rgb( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Splits a color of the screen's depth into red, green, blue and alpha. Alpha is set at 32 bits only.
+ * @param color Color
+ * @param r Variable that receives red, 0 to 255
+ * @param g Variable that receives green, 0 to 255
+ * @param b Variable that receives blue, 0 to 255
+ * @param a Variable that receives alpha, 0 to 255
+ * @return 1
+ */
 static int modmap_get_rgba( INSTANCE * my, intptr_t * params )
 {
     gr_get_rgba( params[0], ( int * )params[1], ( int * )params[2], ( int * )params[3], ( int * )params[4] ) ;
@@ -532,6 +787,13 @@ static int modmap_get_rgba( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief A color for the screen's depth; at 8 bits, the nearest color of the system palette.
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @return The color; at 16 bits, black is 1, since 0 is transparent
+ */
 static int modmap_rgb( INSTANCE * my, intptr_t * params )
 {
     return gr_rgb( params[0], params[1], params[2] );
@@ -539,6 +801,14 @@ static int modmap_rgb( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief A color with alpha for the screen's depth. Alpha counts at 32 bits only; at 8 bits, the nearest color of the system palette.
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @param a Alpha, 0 (transparent) to 255 (opaque)
+ * @return The color
+ */
 static int modmap_rgba( INSTANCE * my, intptr_t * params )
 {
     return gr_rgba( params[0], params[1], params[2], params[3] );
@@ -546,6 +816,15 @@ static int modmap_rgba( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Splits a color of a given depth into red, green and blue.
+ * @param color Color
+ * @param r Variable that receives red, 0 to 255
+ * @param g Variable that receives green, 0 to 255
+ * @param b Variable that receives blue, 0 to 255
+ * @param depth Bits per pixel of the color
+ * @return 1
+ */
 static int modmap_get_rgb_depth( INSTANCE * my, intptr_t * params )
 {
     gr_get_rgb_depth( params[4], params[0], ( int * )params[1], ( int * )params[2], ( int * )params[3] ) ;
@@ -554,6 +833,16 @@ static int modmap_get_rgb_depth( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Splits a color of a given depth into red, green, blue and alpha. Alpha is set at 32 bits only.
+ * @param color Color
+ * @param r Variable that receives red, 0 to 255
+ * @param g Variable that receives green, 0 to 255
+ * @param b Variable that receives blue, 0 to 255
+ * @param a Variable that receives alpha, 0 to 255
+ * @param depth Bits per pixel of the color
+ * @return 1
+ */
 static int modmap_get_rgba_depth( INSTANCE * my, intptr_t * params )
 {
     gr_get_rgba_depth( params[5], params[0], ( int * )params[1], ( int * )params[2], ( int * )params[3], ( int * )params[4] ) ;
@@ -562,6 +851,14 @@ static int modmap_get_rgba_depth( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief A color for a given depth; at 8 bits or less, the nearest color of the system palette.
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @param depth Bits per pixel
+ * @return The color; at 16 bits, black is 1, since 0 is transparent
+ */
 static int modmap_rgb_depth( INSTANCE * my, intptr_t * params )
 {
     return params[3] > 8 ?
@@ -571,6 +868,15 @@ static int modmap_rgb_depth( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief A color with alpha for a given depth. Alpha counts at 32 bits only; at 8 bits or less, the nearest color of the system palette.
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @param a Alpha, 0 (transparent) to 255 (opaque)
+ * @param depth Bits per pixel
+ * @return The color
+ */
 static int modmap_rgba_depth( INSTANCE * my, intptr_t * params )
 {
     return params[4] > 8 ?
@@ -580,6 +886,16 @@ static int modmap_rgba_depth( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Splits a color of a map's depth into red, green and blue.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param color Color
+ * @param r Variable that receives red, 0 to 255
+ * @param g Variable that receives green, 0 to 255
+ * @param b Variable that receives blue, 0 to 255
+ * @return 1
+ */
 static int modmap_get_rgb_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -589,6 +905,17 @@ static int modmap_get_rgb_map( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Splits a color of a map's depth into red, green, blue and alpha. Alpha is set at 32 bits only.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param color Color
+ * @param r Variable that receives red, 0 to 255
+ * @param g Variable that receives green, 0 to 255
+ * @param b Variable that receives blue, 0 to 255
+ * @param a Variable that receives alpha, 0 to 255
+ * @return 1
+ */
 static int modmap_get_rgba_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -598,6 +925,15 @@ static int modmap_get_rgba_map( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief A color for a map's depth; at 8 bits, the nearest color of the map's palette.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @return The color
+ */
 static int modmap_rgb_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -606,6 +942,16 @@ static int modmap_rgb_map( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief A color with alpha for a map's depth. Alpha counts at 32 bits only; at 8 bits, the nearest color of the map's palette.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param r Red, 0 to 255
+ * @param g Green, 0 to 255
+ * @param b Blue, 0 to 255
+ * @param a Alpha, 0 (transparent) to 255 (opaque)
+ * @return The color
+ */
 static int modmap_rgba_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -614,6 +960,14 @@ static int modmap_rgba_map( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Starts fading the screen's colors towards a level per component. FADING is 1 while it runs.
+ * @param r Red level, 0 to 200: 0 is black, 100 the normal colors, 200 the brightest
+ * @param g Green level, 0 to 200
+ * @param b Blue level, 0 to 200
+ * @param speed Step per frame; it takes 64 / speed frames
+ * @return 1
+ */
 static int modmap_fade( INSTANCE * my, intptr_t * params )
 {
     gr_fade_init( params[0], params[1], params[2], params[3] );
@@ -622,6 +976,10 @@ static int modmap_fade( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Starts fading the screen back to its normal colors, in 4 frames.
+ * @return 1
+ */
 static int modmap_fade_on( INSTANCE * my, intptr_t * params )
 {
     gr_fade_init( 100, 100, 100, 16 ) ;
@@ -630,6 +988,10 @@ static int modmap_fade_on( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Starts fading the screen to black, in 4 frames.
+ * @return 1
+ */
 static int modmap_fade_off( INSTANCE * my, intptr_t * params )
 {
     gr_fade_init( 0, 0, 0, 16 ) ;
@@ -639,6 +1001,10 @@ static int modmap_fade_off( INSTANCE * my, intptr_t * params )
 /* --------------------------------------------------------------------------- */
 /* Palette */
 
+/**
+ * @brief Creates a palette, a copy of the system palette.
+ * @return Palette identifier
+ */
 static int modmap_pal_create( INSTANCE * my, intptr_t * params )
 {
     return bgd_handle_put( pal_new(( PALETTE * )NULL ) ) ;
@@ -646,6 +1012,11 @@ static int modmap_pal_create( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Creates a copy of a palette.
+ * @param palette Palette identifier; 0 copies the system palette
+ * @return Identifier of the copy
+ */
 static int modmap_pal_clone( INSTANCE * my, intptr_t * params )
 {
     return bgd_handle_put( pal_new(( PALETTE * )bgd_handle_get( params[0] ) ) ) ;
@@ -653,6 +1024,11 @@ static int modmap_pal_clone( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Removes a palette from memory.
+ * @param palette Palette identifier
+ * @return 1
+ */
 static int modmap_pal_unload( INSTANCE * my, intptr_t * params )
 {
     pal_destroy(( PALETTE * )bgd_handle_get( params[0] ) ) ;
@@ -662,6 +1038,10 @@ static int modmap_pal_unload( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Applies changes to every palette, at depths above 8 bits.
+ * @return 1
+ */
 static int modmap_pal_refresh( INSTANCE * my, intptr_t * params )
 {
     pal_refresh( NULL ) ;
@@ -670,6 +1050,11 @@ static int modmap_pal_refresh( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Applies changes to a palette, at depths above 8 bits.
+ * @param palette Palette identifier
+ * @return 1
+ */
 static int modmap_pal_refresh_2( INSTANCE * my, intptr_t * params )
 {
     pal_refresh(( PALETTE * )bgd_handle_get( params[0] ) );
@@ -678,6 +1063,13 @@ static int modmap_pal_refresh_2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Gives an 8-bit map a palette.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param palette Palette identifier
+ * @return 1, or 0 if the map does not exist or is not 8-bit
+ */
 static int modmap_pal_map_assign( INSTANCE * my, intptr_t * params )
 {
     return pal_map_assign( params[0], params[1], ( PALETTE * )bgd_handle_get( params[2] ) );
@@ -685,6 +1077,12 @@ static int modmap_pal_map_assign( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Removes the palette of an 8-bit map, which then uses the system palette.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @return 1, or 0 if the map does not exist or is not 8-bit
+ */
 static int modmap_pal_map_remove( INSTANCE * my, intptr_t * params )
 {
     return pal_map_remove( params[0], params[1] );
@@ -692,6 +1090,12 @@ static int modmap_pal_map_remove( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The palette of an 8-bit map.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @return Palette identifier, or 0 if the map does not exist or is not 8-bit
+ */
 static int modmap_pal_map_getid( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -701,6 +1105,11 @@ static int modmap_pal_map_getid( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Copies a palette into the system palette.
+ * @param palette Palette identifier
+ * @return 1, or 0 if the palette does not exist
+ */
 static int modmap_set_system_pal( INSTANCE * my, intptr_t * params )
 {
     PALETTE * pal = ( PALETTE * )bgd_handle_get( params[0] );
@@ -714,6 +1123,11 @@ static int modmap_set_system_pal( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the 256 colors of the system palette.
+ * @param data Pointer to 768 bytes: red, green and blue from 0 to 255 for each color
+ * @return 1
+ */
 static int modmap_set_system_pal_raw( INSTANCE * my, intptr_t * params )
 {
     if ( pal_set(( PALETTE * )NULL, 0, 256, ( uint8_t * )params[0] ) )
@@ -726,6 +1140,14 @@ static int modmap_set_system_pal_raw( INSTANCE * my, intptr_t * params )
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief Changes colors of a palette.
+ * @param palette Palette identifier; 0 for the system palette
+ * @param first First color to change, 0 to 255
+ * @param count Number of colors
+ * @param data Pointer to 3 bytes per color, red, green and blue from 0 to 255
+ * @return 1, or 0 if the range is invalid
+ */
 static int modmap_pal_set( INSTANCE * my, intptr_t * params )
 {
     int ret = pal_set(( PALETTE * )bgd_handle_get( params[0] ), params[1], params[2], ( uint8_t * )params[3] ) ;
@@ -735,6 +1157,14 @@ static int modmap_pal_set( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Reads colors of a palette.
+ * @param palette Palette identifier; 0 for the system palette
+ * @param first First color to read, 0 to 255
+ * @param count Number of colors
+ * @param data Pointer that receives 3 bytes per color, red, green and blue from 0 to 255
+ * @return 1, or 0 if the range is invalid
+ */
 static int modmap_pal_get( INSTANCE * my, intptr_t * params )
 {
     return ( pal_get(( PALETTE * )bgd_handle_get( params[0] ), params[1], params[2], ( uint8_t * )params[3] ) ) ;
@@ -744,6 +1174,11 @@ static int modmap_pal_get( INSTANCE * my, intptr_t * params )
 
 /* Funciones de FPG */
 
+/**
+ * @brief Loads an FPG file as a new library.
+ * @param filename Path of the file
+ * @return Library number, or -1 on error
+ */
 static int modmap_load_fpg( INSTANCE * my, intptr_t * params )
 {
     int r;
@@ -754,6 +1189,12 @@ static int modmap_load_fpg( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Saves a library as an FPG file. All its maps must have the same depth.
+ * @param file Library number
+ * @param filename Path of the file
+ * @return 1, or 0 on error
+ */
 static int modmap_save_fpg( INSTANCE * my, intptr_t * params )
 {
     int r;
@@ -764,6 +1205,11 @@ static int modmap_save_fpg( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Removes a library and its maps from memory.
+ * @param file Library number
+ * @return 1
+ */
 static int modmap_unload_fpg( INSTANCE * my, intptr_t * params )
 {
     grlib_destroy( params[0] ) ;
@@ -772,6 +1218,11 @@ static int modmap_unload_fpg( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Whether a library exists.
+ * @param file Library number
+ * @return 1 if it exists, 0 otherwise
+ */
 static int modmap_fpg_exists( INSTANCE * my, intptr_t * params )
 {
     GRLIB * lib = grlib_get( params[0] );
@@ -780,6 +1231,14 @@ static int modmap_fpg_exists( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Copies a map into a library, replacing the map with the same code.
+ * @param file Library that receives the copy
+ * @param graph Code of the copy, 1 to 999; any other code puts it in the system library
+ * @param source_file Library of the map to copy
+ * @param source_graph Code of the map to copy
+ * @return The code, 0 if the map to copy does not exist, or -1 on error
+ */
 static int modmap_fpg_add( INSTANCE * my, intptr_t * params )
 {
     GRAPH * orig = bitmap_get( params[2], params[3] );
@@ -794,6 +1253,10 @@ static int modmap_fpg_add( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Creates an empty library.
+ * @return Library number, or -1 on error
+ */
 static int modmap_fpg_new( INSTANCE * my, intptr_t * params )
 {
     return grlib_new();
@@ -804,10 +1267,11 @@ static int modmap_fpg_new( INSTANCE * my, intptr_t * params )
 /* --------------------------------------------------------------------------- */
 
 /* --------------------------------------------------------------------------- */
-/** LOAD_FNT (STRING FILENAME)
- *  Load a .FNT font from disk (returns the font ID)
+/**
+ * @brief Loads an FNT font.
+ * @param filename Path of the file
+ * @return Font number, or -1 on error
  */
-
 static int modmap_load_fnt( INSTANCE * my, intptr_t * params )
 {
     int r = gr_font_load( ( char * )string_get( params[0] ) );
@@ -820,10 +1284,11 @@ static int modmap_load_fnt( INSTANCE * my, intptr_t * params )
 /* --------------------------------------------------------------------------- */
 
 /* --------------------------------------------------------------------------- */
-/** LOAD_BDF (STRING FILENAME)
- *  Load a .BDF font from disk (returns the font ID)
+/**
+ * @brief Loads a BDF font.
+ * @param filename Path of the file
+ * @return Font number, or -1 on error
  */
-
 static int modmap_load_bdf( INSTANCE * my, intptr_t * params )
 {
     int r = gr_load_bdf( ( char * )string_get( params[0] ) ) ;
@@ -832,10 +1297,11 @@ static int modmap_load_bdf( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/** UNLOAD_FNT (FONT)
- *  Destroys a font in memory
+/**
+ * @brief Removes a font from memory. Font 0, the system font, is kept.
+ * @param font Font number
+ * @return 0
  */
-
 static int modmap_unload_fnt( INSTANCE * my, intptr_t * params )
 {
     if ( params[0] > 0 ) gr_font_destroy( params[0] );
@@ -843,10 +1309,11 @@ static int modmap_unload_fnt( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/** FNT_NEW (DEPTH)
- *  Create a new font in memory (returns the font ID)
+/**
+ * @brief Creates an empty font with the CP850 character set.
+ * @param depth Bits per pixel, such as 1, 8, 16 or 32
+ * @return Font number, or -1 on error
  */
-
 static int modmap_fnt_new( INSTANCE * my, intptr_t * params )
 {
     return gr_font_new( CHARSET_CP850, params[0] );
@@ -854,10 +1321,12 @@ static int modmap_fnt_new( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
-/** FNT_NEW (CHARSET, DEPTH)
- *  Create a new font in memory (returns the font ID)
+/**
+ * @brief Creates an empty font.
+ * @param charset CHARSET_CP850 or CHARSET_ISO8859
+ * @param depth Bits per pixel, such as 1, 8, 16 or 32
+ * @return Font number, or -1 on error
  */
-
 static int modmap_fnt_new_charset( INSTANCE * my, intptr_t * params )
 {
     return gr_font_new( params[0], params[1] );
@@ -865,10 +1334,18 @@ static int modmap_fnt_new_charset( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
-/** FNT_NEW (FILE, GRAPH, CHARSET, WITDH, HEIGHT, FIRST, LAST, FLAGS)
- *  Create a new font in memory (returns the font ID)
+/**
+ * @brief Creates a font from a map with the characters in a grid of equal cells, left to right and top to bottom.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param charset CHARSET_CP850 or CHARSET_ISO8859
+ * @param width Width of a cell, in pixels
+ * @param height Height of a cell, in pixels
+ * @param first Character in the first cell
+ * @param last Last character to take
+ * @param flags NFB_FIXEDWIDTH to keep every character as wide as its cell; NFB_VARIABLEWIDTH to trim it
+ * @return Font number, or -1 on error
  */
-
 static int modmap_fnt_new_from_bitmap( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
@@ -877,10 +1354,12 @@ static int modmap_fnt_new_from_bitmap( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/** GET_GLYPH (FONT, GLYPH)
- *  Create a system map as a copy of one of the font glyphs (returns the map ID)
+/**
+ * @brief Copies a character of a font into a new map of the system library. Control point 1 of the map holds the character's offset and point 2 its advance.
+ * @param font Font number
+ * @param glyph Character code, 0 to 255
+ * @return Code of the new map, or 0 if the character has no image
  */
-
 static int modmap_get_glyph( INSTANCE * my, intptr_t * params )
 {
     FONT  * font = gr_font_get( params[0] );
@@ -906,10 +1385,14 @@ static int modmap_get_glyph( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/** SET_GLYPH (FONT, GLYPH, LIBRARY, GRAPHIC)
- *  Change one of the font's glyphs
+/**
+ * @brief Replaces a character of a font with a copy of a map. Control points 1 and 2 of the map, if present, give the offset and the advance.
+ * @param font Font number
+ * @param glyph Character code, 0 to 255
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @return 0
  */
-
 static int modmap_set_glyph( INSTANCE * my, intptr_t * params )
 {
     FONT  * font = gr_font_get( params[0] );
@@ -948,10 +1431,12 @@ static int modmap_set_glyph( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/** SAVE_FNT (FONT, STRING FILENAME)
- *  Saves a font to disk
+/**
+ * @brief Saves a font as an FNT file.
+ * @param font Font number
+ * @param filename Path of the file
+ * @return 1, or 0 on error
  */
-
 static int modmap_save_fnt( INSTANCE * my, intptr_t * params )
 {
     int r = gr_font_save( params[0], ( char * )string_get( params[1] ) ) ;
@@ -961,47 +1446,83 @@ static int modmap_save_fnt( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 /**
-   int LOAD_FPG(STRING FICHERO, INT POINTER VARIABLE)
-   Loads fpg file FICHERO on a separate thread
-   VARIABLE is -2 while waiting, -1 on error, >=0 otherwise
- **/
-
+ * @brief Loads an FPG file as a new library in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
+ */
 static int modmap_bgload_fpg( INSTANCE * my, intptr_t * params )
 {
     bgload( gr_load_fpg, params );
     return 0 ;
 }
 
+/**
+ * @brief Loads a MAP file into the system library in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
+ */
 static int modmap_bgload_map( INSTANCE * my, intptr_t * params )
 {
     bgload( gr_load_map, params ) ;
     return 0 ;
 }
 
+/**
+ * @brief Loads a PNG image into the system library in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
+ */
 static int modmap_bgload_png( INSTANCE * my, intptr_t * params )
 {
     bgload( gr_load_png, params ) ;
     return 0 ;
 }
 
+/**
+ * @brief Loads a PCX image into the system library in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
+ */
 static int modmap_bgload_pcx( INSTANCE * my, intptr_t * params )
 {
     bgload( gr_load_pcx, params );
     return 0 ;
 }
 
+/**
+ * @brief Loads a palette and makes it the system palette in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
+ */
 static int modmap_bgload_pal( INSTANCE * my, intptr_t * params )
 {
     bgload( gr_load_pal, params ) ;
     return 0 ;
 }
 
+/**
+ * @brief Loads an FNT font in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
+ */
 static int modmap_bgload_fnt( INSTANCE * my, intptr_t * params )
 {
     bgload( gr_font_load, params );
     return 0 ;
 }
 
+/**
+ * @brief Loads a BDF font in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
+ */
 static int modmap_bgload_bdf( INSTANCE * my, intptr_t * params )
 {
     bgload( gr_load_bdf, params ) ;

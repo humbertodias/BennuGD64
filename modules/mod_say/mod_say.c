@@ -35,6 +35,11 @@
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief Writes text and a line break to standard output and flushes it, so
+ *        the line appears at once.
+ * @param text Text to write
+ */
 static int modsay_say( INSTANCE * my, intptr_t * params )
 {
     /* Show debugging info also in stdout */
@@ -46,6 +51,11 @@ static int modsay_say( INSTANCE * my, intptr_t * params )
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief Writes text and a line break to standard output without flushing it.
+ *        Faster than SAY when writing many lines; the text can appear later.
+ * @param text Text to write
+ */
 static int modsay_say_fast( INSTANCE * my, intptr_t * params )
 {
     /* Show debugging info also in stdout */

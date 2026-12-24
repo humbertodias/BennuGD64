@@ -44,6 +44,15 @@
 /* --------------------------------------------------------------------------- */
 /* Funciones de visualización de textos */
 
+/**
+ * @brief Writes a text on the screen, at the depth in TEXT_Z. It stays until deleted.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param text Text to write
+ * @return Identifier of the text, 0 if there are too many texts
+ */
 static int modtext_write( INSTANCE * my, intptr_t * params )
 {
     const char * text = string_get( params[4] );
@@ -54,6 +63,16 @@ static int modtext_write( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Writes a text on the screen, at a given depth. It stays until deleted.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param z Depth of the text among the screen objects
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param text Text to write
+ * @return Identifier of the text, 0 if there are too many texts
+ */
 static int modtext_write2( INSTANCE * my, intptr_t * params )
 {
     const char * text = string_get( params[5] );
@@ -64,6 +83,13 @@ static int modtext_write2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Draws a text into a new map of the system library (file 0), in the text color.
+ * @param font Font; 0 for the system font
+ * @param text Text to draw
+ * @param alignment Where the center of the map goes: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @return Code of the map, 0 if the text is empty, the font does not exist or the map could not be made
+ */
 static int modtext_write_in_map( INSTANCE * my, intptr_t * params )
 {
     const char * text = string_get( params[1] );
@@ -163,6 +189,15 @@ static int __modtext_write_var( int withz, INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Shows the value of a variable on the screen, at the depth in TEXT_Z, and keeps it up to date.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param var Variable to show: an integer, float, byte, word, char, string, char array or pointer
+ * @return Identifier of the text; 0 if there are too many texts, -1 for a variable of another type
+ */
 static int modtext_write_var( INSTANCE * my, intptr_t * params )
 {
     return __modtext_write_var( 0, my, params );
@@ -170,6 +205,16 @@ static int modtext_write_var( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Shows the value of a variable on the screen, at a given depth, and keeps it up to date.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param z Depth of the text among the screen objects
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param var Variable to show: an integer, float, byte, word, char, string, char array or pointer
+ * @return Identifier of the text; 0 if there are too many texts, -1 for a variable of another type
+ */
 static int modtext_write_var2( INSTANCE * my, intptr_t * params )
 {
     return __modtext_write_var( 1, my, params );
@@ -180,6 +225,15 @@ static int modtext_write_var2( INSTANCE * my, intptr_t * params )
  *  Same as modtext_write_var, but param[5] not given and always set to VAR_STRING
  */
 
+/**
+ * @brief Shows a string variable on the screen, at the depth in TEXT_Z, and keeps it up to date.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param var Address of the string variable, such as &name
+ * @return Identifier of the text, 0 if there are too many texts
+ */
 static int modtext_write_string( INSTANCE * my, intptr_t * params )
 {
     return gr_text_new_var( params[0], params[1], params[2], params[3], ( void * )params[4], TEXT_STRING );
@@ -187,6 +241,16 @@ static int modtext_write_string( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Shows a string variable on the screen, at a given depth, and keeps it up to date.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param z Depth of the text among the screen objects
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param var Address of the string variable, such as &name
+ * @return Identifier of the text, 0 if there are too many texts
+ */
 static int modtext_write_string2( INSTANCE * my, intptr_t * params )
 {
     return gr_text_new_var2( params[0], params[1], params[2], params[3], params[4], ( void * )params[5], TEXT_STRING );
@@ -197,6 +261,15 @@ static int modtext_write_string2( INSTANCE * my, intptr_t * params )
  *  Same as modtext_write_var, but param[5] not given and always set to VAR_INT
  */
 
+/**
+ * @brief Shows an integer variable on the screen, at the depth in TEXT_Z, and keeps it up to date.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param var Address of the integer variable, such as &score
+ * @return Identifier of the text, 0 if there are too many texts
+ */
 static int modtext_write_int( INSTANCE * my, intptr_t * params )
 {
     return gr_text_new_var( params[0], params[1], params[2], params[3], ( void * )params[4], TEXT_INT );
@@ -204,6 +277,16 @@ static int modtext_write_int( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Shows an integer variable on the screen, at a given depth, and keeps it up to date.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param z Depth of the text among the screen objects
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param var Address of the integer variable, such as &score
+ * @return Identifier of the text, 0 if there are too many texts
+ */
 static int modtext_write_int2( INSTANCE * my, intptr_t * params )
 {
     return gr_text_new_var2( params[0], params[1], params[2], params[3], params[4], ( void * )params[5], TEXT_INT );
@@ -214,6 +297,15 @@ static int modtext_write_int2( INSTANCE * my, intptr_t * params )
  *  Same as modtext_write_var, but param[5] not given and always set to VAR_FLOAT
  */
 
+/**
+ * @brief Shows a float variable on the screen, at the depth in TEXT_Z, and keeps it up to date. Trailing zeros of the decimals are left out.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param var Address of the float variable, such as &speed
+ * @return Identifier of the text, 0 if there are too many texts
+ */
 static int modtext_write_float( INSTANCE * my, intptr_t * params )
 {
     return gr_text_new_var( params[0], params[1], params[2], params[3], ( void * )params[4], TEXT_FLOAT );
@@ -221,6 +313,16 @@ static int modtext_write_float( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Shows a float variable on the screen, at a given depth, and keeps it up to date. Trailing zeros of the decimals are left out.
+ * @param font Font; 0 for the system font
+ * @param x Horizontal position on the screen, in pixels
+ * @param y Vertical position on the screen, in pixels
+ * @param z Depth of the text among the screen objects
+ * @param alignment Which point of the text goes at x, y: ALIGN_TOP_LEFT, ALIGN_TOP, ALIGN_TOP_RIGHT, ALIGN_CENTER_LEFT, ALIGN_CENTER, ALIGN_CENTER_RIGHT, ALIGN_BOTTOM_LEFT, ALIGN_BOTTOM or ALIGN_BOTTOM_RIGHT
+ * @param var Address of the float variable, such as &speed
+ * @return Identifier of the text, 0 if there are too many texts
+ */
 static int modtext_write_float2( INSTANCE * my, intptr_t * params )
 {
     return gr_text_new_var2( params[0], params[1], params[2], params[3], params[4], ( void * )params[5], TEXT_FLOAT );
@@ -228,6 +330,13 @@ static int modtext_write_float2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Moves a text on the screen. An identifier that is not in use is ignored.
+ * @param text Identifier of the text
+ * @param x New horizontal position, in pixels
+ * @param y New vertical position, in pixels
+ * @return 1
+ */
 static int modtext_move_text( INSTANCE * my, intptr_t * params )
 {
     gr_text_move( params[0], params[1], params[2] );
@@ -236,6 +345,14 @@ static int modtext_move_text( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Moves a text on the screen and changes its depth. An identifier that is not in use is ignored.
+ * @param text Identifier of the text
+ * @param x New horizontal position, in pixels
+ * @param y New vertical position, in pixels
+ * @param z New depth among the screen objects
+ * @return 1
+ */
 static int modtext_move_text2( INSTANCE * my, intptr_t * params )
 {
     gr_text_move2( params[0], params[1], params[2], params[3] );
@@ -244,6 +361,11 @@ static int modtext_move_text2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Deletes a text from the screen.
+ * @param text Identifier of the text, or ALL_TEXT (0) to delete all texts
+ * @return 1
+ */
 static int modtext_delete_text( INSTANCE * my, intptr_t * params )
 {
     gr_text_destroy( params[0] );
@@ -252,6 +374,12 @@ static int modtext_delete_text( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The height of a text written in a font, from the top of its highest glyph to the bottom of its lowest one.
+ * @param font Font; 0 for the system font
+ * @param text Text to measure
+ * @return Height in pixels, 0 if the text is empty or the font does not exist
+ */
 static int modtext_text_height( INSTANCE * my, intptr_t * params )
 {
     const char * str = string_get( params[1] );
@@ -262,6 +390,12 @@ static int modtext_text_height( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The width of a text written in a font: the sum of the advances of its characters.
+ * @param font Font; 0 for the system font
+ * @param text Text to measure
+ * @return Width in pixels, 0 if the text is empty or the font does not exist
+ */
 static int modtext_text_width( INSTANCE * my, intptr_t * params )
 {
     const char * str = string_get( params[1] );
@@ -272,6 +406,11 @@ static int modtext_text_width( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the color of the texts written from now on and of WRITE_IN_MAP. Texts already on the screen keep theirs.
+ * @param color Color, as RGB() gives it for the screen depth (a palette index in 8 bits)
+ * @return 1
+ */
 static int modtext_set_text_color( INSTANCE * my, intptr_t * params )
 {
     gr_text_setcolor( params[0] );
@@ -280,6 +419,12 @@ static int modtext_set_text_color( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Changes the color of a text on the screen. An identifier that is not in use is ignored.
+ * @param text Identifier of the text
+ * @param color Color, as RGB() gives it for the screen depth (a palette index in 8 bits)
+ * @return 1
+ */
 static int modtext_set_text_color2( INSTANCE * my, intptr_t * params )
 {
     gr_text_setcolor2( params[0], params[1] );
@@ -288,6 +433,10 @@ static int modtext_set_text_color2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The color given to new texts.
+ * @return The color for the screen depth; in 8 bits, -1 until a color is set (white is used)
+ */
 static int modtext_get_text_color( INSTANCE * my, intptr_t * params )
 {
     return( gr_text_getcolor() );
@@ -295,6 +444,11 @@ static int modtext_get_text_color( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The color of a text on the screen.
+ * @param text Identifier of the text
+ * @return The color for the screen depth, 0 if the identifier is not in use
+ */
 static int modtext_get_text_color2( INSTANCE * my, intptr_t * params )
 {
     return( gr_text_getcolor2( params[0] ) );

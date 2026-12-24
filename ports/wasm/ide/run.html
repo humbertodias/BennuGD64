@@ -21,8 +21,28 @@
     <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="0"></canvas>
     <script>
       const canvasEl = document.getElementById('canvas');
+      // run.html?debug=1 runs bgdi-debug --debug for the IDE's debug adapter
+      // (dap-adapter.js): @dbg lines go to the IDE, commands come back.
+      const debugging = new URLSearchParams(location.search).has('debug');
       let ready = false;
       let pending = null;
+      let lines = [];
+
+      function flushLines() {
+        if (!lines.length) return;
+        parent.postMessage({ type: 'bgdi-dbg', lines }, '*');
+        lines = [];
+      }
+
+      function print(text, err) {
+        if (debugging && !err && text.startsWith('@dbg\t')) {
+          if (!lines.length) queueMicrotask(flushLines);
+          lines.push(text);
+          return;
+        }
+        flushLines();
+        parent.postMessage({ type: 'bgdi-print', text, err: !!err }, '*');
+      }
 
       function mkdirp(path) {
         const parts = path.split('/').filter(Boolean);
@@ -52,40 +72,19 @@
         try { FS.chdir(dir); } catch (e) { FS.chdir('/'); }
         canvasEl.focus();
         parent.postMessage({ type: 'bgdi-start', entry: name }, '*');
-        Module.callMain([name]);
-      }
-
-      function dispatchKey(spec) {
-        const event = new KeyboardEvent('keydown', {
-          key: spec.key,
-          code: spec.code,
-          altKey: !!spec.alt,
-          shiftKey: !!spec.shift,
-          ctrlKey: !!spec.ctrl,
-          bubbles: true,
-          cancelable: true
-        });
-        window.dispatchEvent(event);
-        canvasEl.dispatchEvent(event);
-        const up = new KeyboardEvent('keyup', {
-          key: spec.key,
-          code: spec.code,
-          altKey: !!spec.alt,
-          shiftKey: !!spec.shift,
-          ctrlKey: !!spec.ctrl,
-          bubbles: true,
-          cancelable: true
-        });
-        window.dispatchEvent(up);
-        canvasEl.dispatchEvent(up);
+        Module.callMain(debugging ? ['--debug', name] : [name]);
       }
 
       function onMessage(ev) {
         const data = ev.data;
-        if (!data) return;
-        if (data.type === 'debug-keys') {
-          canvasEl.focus();
-          for (const spec of data.keys || []) dispatchKey(spec);
+        if (!data || ev.source !== parent) return;
+        if (data.type === 'debug-input') {
+          // The VM pops commands from the end: keep them in order.
+          (globalThis.debugCommands ||= []).unshift(String(data.text));
+          return;
+        }
+        if (data.type === 'debug-pause') {
+          globalThis.debugPause = true;
           return;
         }
         if (data.type !== 'run') return;
@@ -101,8 +100,8 @@
         locateFile(path) {
           return new URL('../' + path, window.location.href).href;
         },
-        print: (...args) => parent.postMessage({ type: 'bgdi-print', text: args.join(' ') }, '*'),
-        printErr: (...args) => parent.postMessage({ type: 'bgdi-print', text: args.join(' '), err: true }, '*'),
+        print: (...args) => print(args.join(' '), false),
+        printErr: (...args) => print(args.join(' '), true),
         onRuntimeInitialized() {
           ready = true;
           parent.postMessage({ type: 'bgdi-ready' }, '*');
@@ -113,6 +112,7 @@
           }
         },
         onExit(code) {
+          flushLines();
           parent.postMessage({ type: 'bgdi-exit', code }, '*');
         }
       };
@@ -125,6 +125,11 @@
       });
       canvasEl.addEventListener('pointerdown', () => canvasEl.focus());
     </script>
-    <script src="../bgdi.js"></script>
+    <script>
+      const script = document.createElement('script');
+      script.src = debugging ? '../bgdi-debug.js' : '../bgdi.js';
+      script.onerror = () => parent.postMessage({ type: 'bgdi-print', text: script.src + ' not found', err: true }, '*');
+      document.body.appendChild(script);
+    </script>
   </body>
 </html>

@@ -29,7 +29,6 @@ if (NOT BENNUGD_LIBRETRO_STATIC_CORE)
 endif ()
 
 add_compile_definitions (TARGET_LIBRETRO=1 LIBRETRO_CORE=1)
-add_definitions (-DTARGET_LIBRETRO -DLIBRETRO_CORE=1)
 
 # Dummy SDL only on hosts that have that backend. Console SDL ports keep
 # their platform video/audio; libretro still presents frames via TARGET_LIBRETRO.

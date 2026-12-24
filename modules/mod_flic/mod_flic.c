@@ -582,18 +582,13 @@ static void flic_reset( FLIC * flic )
 /* ----------------------------------------------------------------- */
 /* Reproducción de FLI */
 
-/*
- *  FUNCTION : modflic_start
- *
- *  Load & start playing a FLI/FLC animation
- *
- *  PARAMS:
- *
- *      file : filename/path for the FLI/FLC file
- *      x,y  : screen position
- *
+/**
+ * @brief Opens a FLI or FLC animation and starts playing it as the single current animation, ending the previous one. It plays once at the file's speed, unrotated and at full size.
+ * @param filename Path of the file
+ * @param x Horizontal position of the left edge, in screen pixels
+ * @param y Vertical position of the top edge, in screen pixels
+ * @return Number of frames in the file, or 0 if it cannot be opened or is not a FLI or FLC animation
  */
-
 static int modflic_start( INSTANCE * my, intptr_t * params )
 {
     const char * str = string_get( params[0] ) ;
@@ -620,34 +615,20 @@ static int modflic_start( INSTANCE * my, intptr_t * params )
     return 0 ;
 }
 
-/*
- *  FUNCTION : modflic_reset
- *
- *  Reset current FLI/FLC animation to frame 0
- *
- *  PARAMS:
- *
- *      No params
- *
+/**
+ * @brief Restarts the current animation from its first frame.
+ * @return 1
  */
-
 static int modflic_reset( INSTANCE * my, intptr_t * params )
 {
     if ( current_fli ) flic_reset( current_fli ) ;
     return 1 ;
 }
 
-/*
- *  FUNCTION : modflic_end
- *
- *  Stop current FLI/FLC animation
- *
- *  PARAMS:
- *
- *      No params
- *
+/**
+ * @brief Ends the current animation and removes it from the screen.
+ * @return 1
  */
-
 static int modflic_end( INSTANCE * my, intptr_t * params )
 {
     if ( current_fli )
@@ -658,21 +639,10 @@ static int modflic_end( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
-/*
- *  FUNCTION : modflic_frame
- *
- *  Check status for the current FLI/FLC animation
- *
- *  RETURN VALUE:
- *
- *      Current frame or 0 if animation has ended
- *
- *  PARAMS:
- *
- *      No params
- *
+/**
+ * @brief The frame the current animation shows.
+ * @return Number of the frame, counted from 1; 0 when it has finished, has not shown a frame yet or there is no current animation
  */
-
 static int modflic_frame( INSTANCE * my, intptr_t * params )
 {
     if ( current_fli ) return current_fli->finished ? 0 : current_fli->current_frame ;
@@ -681,6 +651,13 @@ static int modflic_frame( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Opens a FLI or FLC animation and starts playing it, alongside any others. It plays once at the file's speed, unrotated and at full size, and stays on screen until FLI_END.
+ * @param filename Path of the file
+ * @param x Horizontal position of the left edge, in screen pixels
+ * @param y Vertical position of the top edge, in screen pixels
+ * @return Handle of the animation for the other FLI_ functions, or 0 if it cannot be opened or is not a FLI or FLC animation
+ */
 static int modflic_startx1( INSTANCE * my, intptr_t * params )
 {
     FLIC * flic ;
@@ -706,6 +683,17 @@ static int modflic_startx1( INSTANCE * my, intptr_t * params )
     return 0 ;
 }
 
+/**
+ * @brief Opens a FLI or FLC animation and starts playing it, alongside any others, with the given depth, rotation, size and flags. It plays once at the file's speed and stays on screen until FLI_END.
+ * @param filename Path of the file
+ * @param x Horizontal position of the left edge, in screen pixels
+ * @param y Vertical position of the top edge, in screen pixels
+ * @param z Depth; lower values are drawn on top
+ * @param angle Rotation around the center, in thousandths of a degree
+ * @param size Scale, in percent; 100 is the original size
+ * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR, B_TRANSLUCENT or B_NOCOLORKEY
+ * @return Handle of the animation for the other FLI_ functions, or 0 if it cannot be opened or is not a FLI or FLC animation
+ */
 static int modflic_startx2( INSTANCE * my, intptr_t * params )
 {
     FLIC * flic ;
@@ -731,23 +719,49 @@ static int modflic_startx2( INSTANCE * my, intptr_t * params )
     return 0 ;
 }
 
+/**
+ * @brief Restarts an animation from its first frame.
+ * @param flic Handle from FLI_START
+ * @return 1
+ */
 static int modflic_resetx( INSTANCE * my, intptr_t * params )
 {
     flic_reset(( FLIC * ) params[0] ) ;
     return 1 ;
 }
 
+/**
+ * @brief Ends an animation, removes it from the screen and frees it. The handle is no longer valid.
+ * @param flic Handle from FLI_START
+ * @return 1
+ */
 static int modflic_endx( INSTANCE * my, intptr_t * params )
 {
     flic_destroy((( FLIC * ) params[0] ) ) ;
     return 1 ;
 }
 
+/**
+ * @brief The frame an animation shows.
+ * @param flic Handle from FLI_START
+ * @return Number of the frame, counted from 1; 0 when it has finished or has not shown a frame yet
+ */
 static int modflic_framex( INSTANCE * my, intptr_t * params )
 {
     return (( FLIC * ) params[0] )->finished ? 0 : (( FLIC * ) params[0] )->current_frame ;
 }
 
+/**
+ * @brief Sets the position, depth, rotation, size and flags of an animation.
+ * @param flic Handle from FLI_START
+ * @param x Horizontal position of the left edge, in screen pixels
+ * @param y Vertical position of the top edge, in screen pixels
+ * @param z Depth; lower values are drawn on top
+ * @param angle Rotation around the center, in thousandths of a degree
+ * @param size Scale, in percent; 100 is the original size
+ * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR, B_TRANSLUCENT or B_NOCOLORKEY
+ * @return 1
+ */
 static int modflic_params( INSTANCE * my, intptr_t * params )
 {
     FLIC * flic = ( FLIC * ) params[0] ;
@@ -762,6 +776,13 @@ static int modflic_params( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Moves an animation.
+ * @param flic Handle from FLI_START
+ * @param x Horizontal position of the left edge, in screen pixels
+ * @param y Vertical position of the top edge, in screen pixels
+ * @return 1
+ */
 static int modflic_move( INSTANCE * my, intptr_t * params )
 {
     FLIC * flic = ( FLIC * ) params[0] ;
@@ -772,6 +793,12 @@ static int modflic_move( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Sets the depth of an animation.
+ * @param flic Handle from FLI_START
+ * @param z Depth; lower values are drawn on top
+ * @return 1
+ */
 static int modflic_z( INSTANCE * my, intptr_t * params )
 {
     (( FLIC * ) params[0] )->z = params[1] ;
@@ -779,6 +806,12 @@ static int modflic_z( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Sets the rotation of an animation, around its center.
+ * @param flic Handle from FLI_START
+ * @param angle Rotation, in thousandths of a degree
+ * @return 1
+ */
 static int modflic_angle( INSTANCE * my, intptr_t * params )
 {
     (( FLIC * ) params[0] )->angle = params[1] ;
@@ -786,6 +819,12 @@ static int modflic_angle( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Sets the scale of an animation.
+ * @param flic Handle from FLI_START
+ * @param size Scale, in percent; 100 is the original size
+ * @return 1
+ */
 static int modflic_size( INSTANCE * my, intptr_t * params )
 {
     (( FLIC * ) params[0] )->size = params[1] ;
@@ -793,6 +832,12 @@ static int modflic_size( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Sets the drawing flags of an animation.
+ * @param flic Handle from FLI_START
+ * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR, B_TRANSLUCENT or B_NOCOLORKEY
+ * @return 1
+ */
 static int modflic_flags( INSTANCE * my, intptr_t * params )
 {
     (( FLIC * ) params[0] )->flags = params[1] ;
@@ -800,6 +845,20 @@ static int modflic_flags( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/**
+ * @brief Reads the settings and size of an animation into variables; a null pointer skips that value.
+ * @param flic Handle from FLI_START
+ * @param x Variable that receives the horizontal position of the left edge
+ * @param y Variable that receives the vertical position of the top edge
+ * @param z Variable that receives the depth
+ * @param angle Variable that receives the rotation, in thousandths of a degree
+ * @param size Variable that receives the scale, in percent
+ * @param flags Variable that receives the drawing flags
+ * @param frames Variable that receives the number of frames in the file
+ * @param width Variable that receives the width, in pixels
+ * @param height Variable that receives the height, in pixels
+ * @return 1
+ */
 static int modflic_getinfo( INSTANCE * my, intptr_t * params )
 {
     FLIC * flic = ( FLIC * ) params[0] ;

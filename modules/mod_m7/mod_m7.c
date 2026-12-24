@@ -891,11 +891,35 @@ static int __m7_start( int n, int fileid, int inid, int outid, int region, int h
     return 1;
 }
 
+/**
+ * @brief Starts a Mode 7 view on the screen: a map seen in perspective as a floor, from the process set in m7[number].camera.
+ * Resets m7[number] to height 32, distance 64, focus 256, z 256, color 0 and flags 0. Processes with ctype C_M7 are drawn in it.
+ * @param number Number of the view, 0 to 9
+ * @param file Library of the maps; 0 for the system library
+ * @param graph Code of the map drawn in its own area; 0 for none
+ * @param outside Code of the map repeated around it; 0 for none
+ * @param region Region of the screen the view is drawn in, 0 to 31
+ * @param horizon Stored in m7[number].horizon; drawing does not use it
+ * @return 1, or 0 if the number is out of range
+ */
 static int modm7_start( INSTANCE * my, intptr_t * params )
 {
     return __m7_start( params[0], params[1], params[2], params[3], params[4], params[5], 0, 0 );
 }
 
+/**
+ * @brief Starts a Mode 7 view drawn on a map: a map seen in perspective as a floor, from the process set in m7[number].camera.
+ * Resets m7[number] to height 32, distance 64, focus 256, z 256, color 0 and flags 0. Processes with ctype C_M7 are drawn in it.
+ * @param number Number of the view, 0 to 9
+ * @param file Library of the maps; 0 for the system library
+ * @param graph Code of the map drawn in its own area; 0 for none
+ * @param outside Code of the map repeated around it; 0 for none
+ * @param region Region the view is drawn in, 0 to 31
+ * @param horizon Stored in m7[number].horizon; drawing does not use it
+ * @param dest_file Library of the map drawn on; 0 for the system library
+ * @param dest_graph Code of the map drawn on; 0 for the screen
+ * @return 1, or 0 if the number is out of range
+ */
 static int modm7_start2( INSTANCE * my, intptr_t * params )
 {
     return __m7_start( params[0], params[1], params[2], params[3], params[4], params[5], params[6], params[7] );
@@ -903,6 +927,11 @@ static int modm7_start2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Stops a Mode 7 view.
+ * @param number Number of the view, 0 to 9; other values do nothing
+ * @return 1
+ */
 static int modm7_stop( INSTANCE * my, intptr_t * params )
 {
     int n = params[0];

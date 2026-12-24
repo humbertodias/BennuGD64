@@ -2859,6 +2859,14 @@ static int console_info( void * what, REGION * clip, int * z, int * drawme )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the interpreter's trace level: above 0, every instruction the
+ * program runs is printed to the standard output, and a line each time a
+ * process resumes.
+ * @param level 0 turns tracing off; 1 prints the instructions, 2 adds their
+ * offsets and codes, 3 or more also the stack contents
+ * @return 0
+ */
 static int moddebug_trace( INSTANCE * my, intptr_t * params )
 {
     debug = params[0];

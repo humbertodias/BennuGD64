@@ -1353,20 +1353,11 @@ static int reverse_stereo( int canal, int flip )
 /* --------------------------------------------------------------------------- */
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_load_song
- *
- *  Load a MOD from a file
- *
- *  PARAMS:
- *      file name
- *
- *  RETURN VALUE:
- *
- *      mod id
- *
+/**
+ * @brief Loads a song (music file in any format SDL_mixer can decode) for PLAY_SONG. Initializes audio first if needed; the file stays compressed in memory and is decoded as it plays.
+ * @param filename Path of the file
+ * @return Code of the song, or 0 on error
  */
-
 static int modsound_load_song( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1385,20 +1376,12 @@ static int modsound_load_song( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_load_song2
- *
- *  Load a MOD from a file
- *
- *  PARAMS:
- *      file name
- *      pointer mod id
- *
- *  RETURN VALUE:
- *
- *
+/**
+ * @brief Loads a song in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
  */
-
 static int modsound_bgload_song( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1410,22 +1393,12 @@ static int modsound_bgload_song( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_play_song
- *
- *  Play a MOD
- *
- *  PARAMS:
- *      mod id;
- *      number of loops (-1 infinite loops)
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Plays a song on the music track, replacing the one playing. Its volume is the song volume (SET_SONG_VOLUME) times the song's own (SET_WAV_VOLUME).
+ * @param id Code of the song
+ * @param loops Times to repeat after the first play; 0 plays once, -1 repeats forever
+ * @return 0, or -1 on error (invalid code, audio not initialized)
  */
-
 static int modsound_play_song( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1437,21 +1410,11 @@ static int modsound_play_song( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_unload_song
- *
- *  Frees the resources from a MOD and unloads it
- *
- *  PARAMS:
- *      mod id;
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Frees a song, stopping it first if it is playing.
+ * @param id Code of the song
+ * @return 0; -1 if the code is -1
  */
-
 static int modsound_unload_song( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1463,21 +1426,11 @@ static int modsound_unload_song( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_unload_song2
- *
- *  Frees the resources from a MOD and unloads it
- *
- *  PARAMS:
- *      mod *id;
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Frees a song, stopping it first if it is playing, and sets the variable holding its code to 0.
+ * @param id Variable holding the code of the song
+ * @return 0; -1 if the pointer is null or the variable holds -1
  */
-
 static int modsound_unload_song2( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1492,22 +1445,10 @@ static int modsound_unload_song2( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_stop_song
- *
- *  Stop the play of a mod
- *
- *  PARAMS:
- *
- *  no params
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Stops the music track at once.
+ * @return 0
  */
-
 static int modsound_stop_song( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1518,22 +1459,10 @@ static int modsound_stop_song( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_pause_song
- *
- *  Pause the mod in curse, you can resume it after
- *
- *  PARAMS:
- *
- *  no params
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Pauses the music track; RESUME_SONG continues it.
+ * @return 0
  */
-
 static int modsound_pause_song( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1544,22 +1473,10 @@ static int modsound_pause_song( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_resume_song
- *
- *  Resume the mod, paused before
- *
- *  PARAMS:
- *
- *  no params
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Resumes the music track after PAUSE_SONG.
+ * @return 0
  */
-
 static int modsound_resume_song( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1570,44 +1487,21 @@ static int modsound_resume_song( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_is_playing_song
- *
- *  Check if there is any mod playing
- *
- *  PARAMS:
- *
- *  no params
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  TRUE OR FALSE if there is no error
- *
+/**
+ * @brief Tells whether the music track is playing.
+ * @return 1 if playing; 0 if stopped, paused, finished or audio is not initialized
  */
-
 static int modsound_is_playing_song( INSTANCE * my, intptr_t * params )
 {
     return ( is_playing_song() );
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_set_song_volume
- *
- *  Set the volume for mod playing (0-128)
- *
- *  PARAMS:
- *
- *  int volume
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if there is no error
- *
+/**
+ * @brief Sets the volume of the music track, at once and for later songs. Initializes audio first if needed.
+ * @param volume Volume, 0 (silent) to 128 (full); values outside are clamped
+ * @return 0, or -1 if audio cannot be initialized
  */
-
 static int modsound_set_song_volume( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1618,22 +1512,13 @@ static int modsound_set_song_volume( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_fade_music_in
- *
- *  Play a MOD/OGG fading in it
- *
- *  PARAMS:
- *      mod pointer
- *      number of loops (-1 infinite loops)
- *      ms  microsends of fadding
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *
+/**
+ * @brief Plays a song on the music track, fading it in from silence.
+ * @param id Code of the song
+ * @param loops Times to repeat after the first play; 0 plays once, -1 repeats forever
+ * @param ms Length of the fade, in milliseconds; 0 or less starts without fading
+ * @return 0, or -1 on error (invalid code, audio not initialized)
  */
-
 static int modsound_fade_music_in( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1645,21 +1530,11 @@ static int modsound_fade_music_in( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_fade_music_off
- *
- *  Stop the play of a mod
- *
- *  PARAMS:
- *
- *  ms  microsends of fadding
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *
+/**
+ * @brief Fades the music track out and then stops it, returning at once.
+ * @param ms Length of the fade, in milliseconds; 0 or less stops at once
+ * @return 1, or 0 if audio is not initialized or the track cannot be stopped
  */
-
 static int modsound_fade_music_off( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1668,20 +1543,11 @@ static int modsound_fade_music_off( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_load_wav
- *
- *  Load a WAV from a file
- *
- *  PARAMS:
- *      file name
- *
- *  RETURN VALUE:
- *
- *      wav id
- *
+/**
+ * @brief Loads a sound effect (WAV or any other format SDL_mixer can decode) for PLAY_WAV. Initializes audio first if needed; the file is decoded into memory while loading.
+ * @param filename Path of the file
+ * @return Code of the sound, or 0 on error
  */
-
 static int modsound_load_wav( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1700,20 +1566,12 @@ static int modsound_load_wav( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_load_wav2
- *
- *  Load a WAV from a file
- *
- *  PARAMS:
- *      file name
- *      pointer wav id
- *
- *  RETURN VALUE:
- *
- *
+/**
+ * @brief Loads a sound effect in the background and returns at once.
+ * @param filename Path of the file
+ * @param id Variable that receives the result: -2 while loading, then what the one-parameter form returns
+ * @return 0
  */
-
 static int modsound_bgload_wav( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1725,22 +1583,12 @@ static int modsound_bgload_wav( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_play_wav
- *
- *  Play a WAV
- *
- *  PARAMS:
- *      wav id;
- *      number of loops (-1 infinite loops)
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Plays a sound effect on the first free channel, skipping the channels reserved with RESERVE_CHANNELS. Its volume is the channel volume times the sound's own (SET_WAV_VOLUME).
+ * @param id Code of the sound
+ * @param loops Times to repeat after the first play; 0 plays once, -1 repeats forever
+ * @return Channel number, or -1 on error (invalid code, no free channel, audio not initialized)
  */
-
 static int modsound_play_wav( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1752,23 +1600,13 @@ static int modsound_play_wav( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_play_wav_channel
- *
- *  Play a WAV
- *
- *  PARAMS:
- *      wav id;
- *      number of loops (-1 infinite loops)
- *      channel (-1 like modsound_play_wav)
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Plays a sound effect on a given channel, replacing what plays there. Its volume is the channel volume times the sound's own (SET_WAV_VOLUME).
+ * @param id Code of the sound
+ * @param loops Times to repeat after the first play; 0 plays once, -1 repeats forever
+ * @param channel Channel, 0 to sound_channels - 1; -1 picks the first free unreserved channel, as PLAY_WAV does
+ * @return Channel number, or -1 on error (invalid code or channel, no free channel, audio not initialized)
  */
-
 static int modsound_play_wav_channel( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1780,22 +1618,11 @@ static int modsound_play_wav_channel( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_unload_wav
- *
- *  Frees the resources from a wav, unloading it
- *
- *  PARAMS:
- *
- *  mod id
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Frees a sound effect.
+ * @param id Code of the sound
+ * @return 0; -1 if the code is -1
  */
-
 static int modsound_unload_wav( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1807,22 +1634,11 @@ static int modsound_unload_wav( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_unload_wav2
- *
- *  Frees the resources from a wav, unloading it
- *
- *  PARAMS:
- *
- *  mod *id
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Frees a sound effect and sets the variable holding its code to 0.
+ * @param id Variable holding the code of the sound
+ * @return 0; -1 if the pointer is null or the variable holds -1
  */
-
 static int modsound_unload_wav2( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1837,22 +1653,11 @@ static int modsound_unload_wav2( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_stop_wav
- *
- *  Stop a wav playing
- *
- *  PARAMS:
- *
- *  wav id
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Stops a sound channel at once.
+ * @param channel Channel number, or ALL_SOUND (-1) for every channel
+ * @return 0; -1 if the channel is invalid or not playing, or audio is not initialized
  */
-
 static int modsound_stop_wav( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1863,22 +1668,11 @@ static int modsound_stop_wav( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_pause_wav
- *
- *  Pause a wav playing, you can resume it after
- *
- *  PARAMS:
- *
- *  wav id
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Pauses a sound channel; RESUME_WAV continues it.
+ * @param channel Channel number, or ALL_SOUND (-1) for every channel
+ * @return 0; -1 if the channel is invalid or not playing, or audio is not initialized
  */
-
 static int modsound_pause_wav( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1889,22 +1683,11 @@ static int modsound_pause_wav( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : resume_wav
- *
- *  Resume a wav playing, paused before
- *
- *  PARAMS:
- *
- *  wav id
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if all goes ok
- *
+/**
+ * @brief Resumes a sound channel after PAUSE_WAV.
+ * @param channel Channel number, or ALL_SOUND (-1) for every channel
+ * @return 0; -1 if the channel is invalid or audio is not initialized
  */
-
 static int modsound_resume_wav( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1915,23 +1698,11 @@ static int modsound_resume_wav( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : is_playing_wav
- *
- *  Check a wav playing
- *
- *  PARAMS:
- *
- *  wav id
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  TRUE OR FALSE if there is no error
- *
+/**
+ * @brief Tells whether a sound channel is playing.
+ * @param channel Channel number, or ALL_SOUND (-1) to count the playing channels
+ * @return 1 if playing, 0 if not (also when paused, invalid or audio is not initialized); for ALL_SOUND, the number of playing channels
  */
-
-
 static int modsound_is_playing_wav( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1942,23 +1713,12 @@ static int modsound_is_playing_wav( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_set_channel_volume
- *
- *  Set the volume for a wav playing (0-128)
- *
- *  PARAMS:
- *
- *  wav id
- *  int volume
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if there is no error
- *
+/**
+ * @brief Sets the volume of a sound channel, at once and for later sounds on it. Initializes audio first if needed.
+ * @param channel Channel number, or ALL_SOUND (-1) for every channel
+ * @param volume Volume, 0 (silent) to 128 (full); values outside are clamped
+ * @return Previous volume of the channel; for ALL_SOUND, the new volume. -1 if the channel is invalid or audio cannot be initialized
  */
-
 static int modsound_set_channel_volume( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1969,21 +1729,11 @@ static int modsound_set_channel_volume( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_reserve_channels
- *
- *  Reserve the first channels (0 -> n-1) for the application, i.e. don't allocate
- *  them dynamically to the next sample if requested with a -1 value below.
- *
- *  PARAMS:
- *  number of channels to reserve.
- *
- *  RETURN VALUE:
- *  number of reserved channels.
- *  -1 if there is any error
- *
+/**
+ * @brief Reserves the first channels, so that PLAY_WAV without a channel never picks them. Initializes audio first if needed.
+ * @param count Number of channels, counted from channel 0; clamped to 0 to sound_channels
+ * @return Number of reserved channels, or -1 if audio cannot be initialized
  */
-
 static int modsound_reserve_channels( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -1994,23 +1744,12 @@ static int modsound_reserve_channels( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_set_wav_volume
- *
- *  Set the volume for a wav playing (0-128)
- *
- *  PARAMS:
- *
- *  wav id
- *  int volume
- *
- *  RETURN VALUE:
- *
- *  -1 if there is any error
- *  0 if there is no error
- *
+/**
+ * @brief Sets the own volume of a sound effect or song. It applies from its next PLAY_WAV or PLAY_SONG, multiplied by the channel or song volume.
+ * @param id Code of the sound or song
+ * @param volume Volume, 0 (silent) to 128 (full); values outside are clamped
+ * @return Previous volume, or -1 if the code is invalid or audio is not initialized
  */
-
 static int modsound_set_wav_volume( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -2021,19 +1760,13 @@ static int modsound_set_wav_volume( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_set_panning
- *
- *  Set the panning for a wav channel
- *
- *  PARAMS:
- *
- *  channel
- *  left volume (0-255)
- *  right volume (0-255)
- *
+/**
+ * @brief Sets the left and right volumes of a playing sound channel, forcing it to stereo output.
+ * @param channel Channel number
+ * @param left Left volume, 0 (silent) to 255 (full); values outside are clamped
+ * @param right Right volume, 0 (silent) to 255 (full); values outside are clamped
+ * @return 0, or -1 if the channel is invalid or not playing, or audio cannot be initialized
  */
-
 static int modsound_set_panning( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -2044,19 +1777,13 @@ static int modsound_set_panning( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_set_position
- *
- *  Set the position of a channel. (angle) is an integer from 0 to 360
- *
- *  PARAMS:
- *
- *  channel
- *  angle (0-360)
- *  distance (0-255)
- *
+/**
+ * @brief Places a playing sound channel around the listener, with SDL_mixer's 3D positioning.
+ * @param channel Channel number
+ * @param angle Direction, in degrees: 0 in front, 90 to the right
+ * @param distance Distance, 0 (at the listener) to 255 (farthest); values outside are clamped
+ * @return 0, or -1 if the channel is invalid or not playing, or audio cannot be initialized
  */
-
 static int modsound_set_position( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -2067,20 +1794,12 @@ static int modsound_set_position( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_set_distance
- *
- *  Set the "distance" of a channel. (distance) is an integer from 0 to 255
- *  that specifies the location of the sound in relation to the listener.
- *
- *  PARAMS:
- *
- *  channel
- *
- *  distance (0-255)
- *
+/**
+ * @brief Places a playing sound channel at a distance from the listener, with SDL_mixer's 3D positioning. The sound is put straight behind the listener, unlike SET_POSITION with angle 0.
+ * @param channel Channel number
+ * @param distance Distance, 0 (at the listener) to 255 (farthest); values outside are clamped
+ * @return 0, or -1 if the channel is invalid or not playing, or audio cannot be initialized
  */
-
 static int modsound_set_distance( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -2091,19 +1810,12 @@ static int modsound_set_distance( INSTANCE * my, intptr_t * params )
 }
 
 /* --------------------------------------------------------------------------- */
-/*
- *  FUNCTION : modsound_reverse_stereo
- *
- *  Causes a channel to reverse its stereo.
- *
- *  PARAMS:
- *
- *  channel
- *
- *  flip 0 normal != reverse
- *
+/**
+ * @brief Swaps or restores the left and right outputs of a playing sound channel.
+ * @param channel Channel number
+ * @param flip Nonzero swaps left and right; 0 restores them
+ * @return 0, or -1 if the channel is invalid or not playing, or audio cannot be initialized
  */
-
 static int modsound_reverse_stereo( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -2115,6 +1827,11 @@ static int modsound_reverse_stereo( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Moves the music track to a time in the current song.
+ * @param seconds Position from the start, in seconds; negative values mean 0
+ * @return 0, or -1 if audio is not initialized or the position cannot be set
+ */
 static int modsound_set_music_position( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -2134,6 +1851,10 @@ static int modsound_set_music_position( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Initializes audio, using the globals sound_freq (above 22050 gives 44100 Hz, above 11025 gives 22050 Hz, otherwise 11025 Hz), sound_mode (MODE_MONO or MODE_STEREO) and sound_channels (at most 32, 0 or less means 8; the value used is written back); some platforms adjust these. Loading a sound initializes audio by itself.
+ * @return 0, also when already initialized; -1 on error
+ */
 static int modsound_init( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
@@ -2145,6 +1866,10 @@ static int modsound_init( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Stops all sound and closes audio; a later SOUND_INIT or load opens it again.
+ * @return 0
+ */
 static int modsound_close( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320

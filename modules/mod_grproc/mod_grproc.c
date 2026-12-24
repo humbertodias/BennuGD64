@@ -134,6 +134,11 @@ DLVARFIXUP __bgdexport( mod_grproc, globals_fixup )[] =
 /* Funciones del sistema                                                       */
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Moves the process forward in the direction of its angle, changing its x and y.
+ * @param distance Distance, in the units of x and y; negative moves backwards
+ * @return 1
+ */
 static int grproc_advance( INSTANCE * my, intptr_t * params )
 {
     int angle = LOCINT32( mod_grproc, my, ANGLE ) ;
@@ -146,6 +151,12 @@ static int grproc_advance( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Moves the process in a direction, changing its x and y but not its angle.
+ * @param angle Direction, in thousandths of a degree; 0 is right and 90000 is up
+ * @param distance Distance, in the units of x and y; negative moves the opposite way
+ * @return 1
+ */
 static int grproc_xadvance( INSTANCE * my, intptr_t * params )
 {
     int angle = params[0] ;
@@ -158,6 +169,11 @@ static int grproc_xadvance( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The direction from the process to another process, from their x and y; resolution is not taken into account.
+ * @param id Identifier of the other process
+ * @return Angle, in thousandths of a degree, from -90000 to 270000; 0 is right and 90000 is up. -1 if the other process does not exist
+ */
 static int grproc_get_angle( INSTANCE * my, intptr_t * params )
 {
     INSTANCE * b = instance_get( params[0] ) ;
@@ -254,6 +270,11 @@ static int get_distance_proc( INSTANCE * a, INSTANCE * b )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief The distance from the process to another process, taking the resolution of both into account.
+ * @param id Identifier of the other process
+ * @return Distance, in the units of the process's x and y, rounded towards zero; -1 if the other process does not exist
+ */
 static int grproc_get_dist( INSTANCE * a, intptr_t * params )
 {
     return ( get_distance_proc( a, instance_get( params[0] ) ) );
@@ -261,6 +282,14 @@ static int grproc_get_dist( INSTANCE * a, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Where a control point of the graphic of the process is, after its size, size_x, size_y, angle (unless it uses xgraph) and B_HMIRROR/B_VMIRROR flags.
+ * If point 0 (the center) is not defined, it is set to the middle of the map.
+ * @param point Number of the control point
+ * @param x Variable that receives the horizontal position, in the units of the process's x
+ * @param y Variable that receives the vertical position, in the units of the process's y
+ * @return 1, or 0 if the process has no graphic or the point does not exist
+ */
 static int grproc_get_real_point( INSTANCE * my, intptr_t * params )
 {
     GRAPH * b ;
@@ -925,6 +954,12 @@ static int __collision( INSTANCE * my, int id, int colltype )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Checks whether the graphic of the process overlaps another one pixel by pixel; pixels of value 0 do not count.
+ * Only processes of the same ctype (C_SCREEN or C_SCROLL) collide, and, when scanning, only running or frozen ones.
+ * @param target Identifier of a process; a process type, where each call returns the next colliding process of that type; 0 for any process, where each call within a frame returns the next one; or -1 for the mouse pointer
+ * @return Identifier of the colliding process, or 0 if there is none; 1 or 0 for the mouse pointer
+ */
 static int grproc_collision( INSTANCE * my, intptr_t * params )
 {
     return __collision( my, params[ 0 ], COLLISION_NORMAL );
@@ -932,6 +967,12 @@ static int grproc_collision( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Checks whether the bounding box of the graphic of the process overlaps another one.
+ * Only processes of the same ctype (C_SCREEN or C_SCROLL) collide, and, when scanning, only running or frozen ones.
+ * @param target Identifier of a process; a process type, where each call returns the next colliding process of that type; 0 for any process, where each call within a frame returns the next one; or -1 for the mouse pointer
+ * @return Identifier of the colliding process, or 0 if there is none; 1 or 0 for the mouse pointer
+ */
 static int grproc_collision_box( INSTANCE * my, intptr_t * params )
 {
     return __collision( my, params[ 0 ], COLLISION_BOX );
@@ -939,6 +980,13 @@ static int grproc_collision_box( INSTANCE * my, intptr_t * params )
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Checks whether a circle around the graphic of the process overlaps another one.
+ * Each circle is centered on the bounding box, with a radius of a quarter of its width plus height.
+ * Only processes of the same ctype (C_SCREEN or C_SCROLL) collide, and, when scanning, only running or frozen ones.
+ * @param target Identifier of a process; a process type, where each call returns the next colliding process of that type; 0 for any process, where each call within a frame returns the next one; or -1 for the mouse pointer
+ * @return Identifier of the colliding process, or 0 if there is none; 1 or 0 for the mouse pointer
+ */
 static int grproc_collision_circle( INSTANCE * my, intptr_t * params )
 {
     return __collision( my, params[ 0 ], COLLISION_CIRCLE );

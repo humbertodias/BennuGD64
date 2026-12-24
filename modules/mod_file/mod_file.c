@@ -41,6 +41,13 @@
 
 /* ----------------------------------------------------------------- */
 
+/**
+ * @brief Saves a variable to a file, replacing the file.
+ * Strings are stored as their length followed by their characters; LOAD and FREAD read the file back.
+ * @param filename Path of the file
+ * @param data Variable to save, such as a struct or an array
+ * @return Size of the data in memory, in bytes (each string counts 4); 0 if the file could not be opened
+ */
 static int modfile_save( INSTANCE * my, intptr_t * params )
 {
     file * fp ;
@@ -60,6 +67,13 @@ static int modfile_save( INSTANCE * my, intptr_t * params )
     return result ;
 }
 
+/**
+ * @brief Loads into a variable a file written by SAVE or FWRITE.
+ * The variable must have the layout of the one that was saved.
+ * @param filename Path of the file
+ * @param data Variable to fill, such as a struct or an array
+ * @return Size of the data in memory, in bytes (each string counts 4); 0 if the file could not be opened
+ */
 static int modfile_load( INSTANCE * my, intptr_t * params )
 {
     file * fp ;
@@ -79,6 +93,13 @@ static int modfile_load( INSTANCE * my, intptr_t * params )
     return result ;
 }
 
+/**
+ * @brief Opens a file.
+ * If the path does not open, the file is also looked for in a folder named after its extension (such as fpg/ for a .fpg file) and in the search paths.
+ * @param filename Path of the file
+ * @param mode O_READ to read, O_READWRITE (or O_RDWR) to read and write an existing file, O_WRITE to create or empty it and write, O_ZREAD to read a file that may be gzip-compressed, O_ZWRITE to write it gzip-compressed
+ * @return Handle of the open file; 0 if it could not be opened
+ */
 static int modfile_fopen( INSTANCE * my, intptr_t * params )
 {
     static char * ops[] = { "rb0", "r+b0", "wb0", "rb", "wb6" } ;
@@ -92,58 +113,123 @@ static int modfile_fopen( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
+/**
+ * @brief Closes a file opened with FOPEN.
+ * @param handle File handle
+ * @return 1
+ */
 static int modfile_fclose( INSTANCE * my, intptr_t * params )
 {
     file_close(( file * ) bgd_handle_get( params[0] ) ) ; bgd_handle_free( params[0] ) ;
     return 1 ;
 }
 
+/**
+ * @brief Reads into a variable data written by FWRITE or SAVE, from the current position of a file.
+ * @param handle File handle
+ * @param data Variable to fill, such as a struct or an array
+ * @return Size of the data in memory, in bytes (each string counts 4)
+ */
 static int modfile_fread( INSTANCE * my, intptr_t * params )
 {
     return loadtypes(( file * ) bgd_handle_get( params[0] ), bgd_ptr( params[1] ), bgd_ptr( params[2] ), params[3], 0 );
 }
 
+/**
+ * @brief Writes a variable at the current position of a file.
+ * Strings are written as their length followed by their characters; FREAD reads the data back.
+ * @param handle File handle
+ * @param data Variable to write, such as a struct or an array
+ * @return Size of the data in memory, in bytes (each string counts 4)
+ */
 static int modfile_fwrite( INSTANCE * my, intptr_t * params )
 {
     return savetypes(( file * ) bgd_handle_get( params[0] ), bgd_ptr( params[1] ), bgd_ptr( params[2] ), params[3], 0 );
 }
 
+/**
+ * @brief Reads bytes from the current position of a file into memory.
+ * @param buffer Address of the memory to fill
+ * @param length Number of bytes to read
+ * @param handle File handle
+ * @return Number of bytes read
+ */
 static int modfile_freadC( INSTANCE * my, intptr_t * params )
 {
     return file_read(( file * ) bgd_handle_get( params[2] ), bgd_ptr( params[0] ), params[1] );
 }
 
+/**
+ * @brief Writes bytes from memory at the current position of a file.
+ * @param buffer Address of the memory to write
+ * @param length Number of bytes to write
+ * @param handle File handle
+ * @return Number of bytes written; for a file opened with O_ZWRITE, 0 if not all of them were written
+ */
 static int modfile_fwriteC( INSTANCE * my, intptr_t * params )
 {
     return file_write(( file * ) bgd_handle_get( params[2] ), bgd_ptr( params[0] ), params[1] );
 }
 
+/**
+ * @brief Moves the read and write position of a file.
+ * @param handle File handle
+ * @param offset Position in bytes, counted from the point that origin sets
+ * @param origin SEEK_SET from the start, SEEK_CUR from the current position, SEEK_END from the end
+ * @return 0 on success, -1 on failure; for a file opened with O_ZREAD or O_ZWRITE, the new position or -1
+ */
 static int modfile_fseek( INSTANCE * my, intptr_t * params )
 {
     return file_seek(( file * ) bgd_handle_get( params[0] ), params[1], params[2] ) ;
 }
 
+/**
+ * @brief Moves the position of a file back to its start.
+ * @param handle File handle
+ */
 static int modfile_frewind( INSTANCE * my, intptr_t * params )
 {
     file_rewind(( file * ) bgd_handle_get( params[0] ) ) ;
     return 1;
 }
 
+/**
+ * @brief The current read and write position of a file.
+ * @param handle File handle
+ * @return Position, in bytes from the start of the file
+ */
 static int modfile_ftell( INSTANCE * my, intptr_t * params )
 {
     return file_pos(( file * ) bgd_handle_get( params[0] ) ) ;
 }
 
+/**
+ * @brief Writes out the data of a file still held in memory.
+ * @param handle File handle
+ * @return 0 on success, -1 on failure; always 0 for a file opened with O_ZREAD or O_ZWRITE
+ */
 static int modfile_fflush( INSTANCE * my, intptr_t * params )
 {
     return file_flush(( file * ) bgd_handle_get( params[0] ) ) ;
 }
 
+/**
+ * @brief The size of an open file.
+ * @param handle File handle
+ * @return Size in bytes; for a file opened with O_ZREAD, the uncompressed size
+ */
 static int modfile_filelength( INSTANCE * my, intptr_t * params )
 {
     return file_size(( file * ) bgd_handle_get( params[0] ) ) ;
 }
 
+/**
+ * @brief Writes a line of text at the current position of a file.
+ * Adds a carriage return and a line feed unless the text ends with a line feed.
+ * @param handle File handle
+ * @param text Text to write
+ * @return Number of bytes of the text written, without the line end added
+ */
 static int modfile_fputs( INSTANCE * my, intptr_t * params )
 {
     char * str = ( char * ) string_get( params[1] );
@@ -154,6 +240,11 @@ static int modfile_fputs( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
+/**
+ * @brief Reads a line of text from the current position of a file.
+ * @param handle File handle
+ * @return The line, without its line end; an empty string at the end of the file
+ */
 static int modfile_fgets( INSTANCE * my, intptr_t * params )
 {
     char buffer[1025] ;
@@ -178,6 +269,12 @@ static int modfile_fgets( INSTANCE * my, intptr_t * params )
     return str ;
 }
 
+/**
+ * @brief The content of a file, as a string.
+ * Reading stops at the first zero byte; a gzip-compressed file is decompressed.
+ * @param filename Path of the file
+ * @return The content; an empty string if the file could not be opened
+ */
 static int modfile_file( INSTANCE * my, intptr_t * params )
 {
     char buffer[1025] ;
@@ -210,11 +307,22 @@ static int modfile_file( INSTANCE * my, intptr_t * params )
     return str ;
 }
 
+/**
+ * @brief Tells whether a read has reached the end of a file.
+ * @param handle File handle
+ * @return 1 once a read has hit the end of the file, 0 otherwise
+ */
 static int modfile_feof( INSTANCE * my, intptr_t * params )
 {
     return file_eof(( file * ) bgd_handle_get( params[0] ) ) ;
 }
 
+/**
+ * @brief Tells whether a file can be opened for reading.
+ * The file is looked for as FOPEN does.
+ * @param filename Path of the file
+ * @return 1 if it exists, 0 if not
+ */
 static int modfile_exists( INSTANCE * my, intptr_t * params )
 {
     int r = file_exists( string_get( params[0] ) ) ;
@@ -222,6 +330,11 @@ static int modfile_exists( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
+/**
+ * @brief Deletes a file.
+ * @param filename Path of the file
+ * @return 0 on success, -1 on failure
+ */
 static int modfile_remove( INSTANCE * my, intptr_t * params )
 {
     int r = file_remove( string_get( params[0] ) ) ;
@@ -229,6 +342,12 @@ static int modfile_remove( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
+/**
+ * @brief Renames or moves a file.
+ * @param source Current path of the file
+ * @param target New path
+ * @return 0 on success, non-zero on failure
+ */
 static int modfile_move( INSTANCE * my, intptr_t * params )
 {
     int r = file_move( string_get( params[0] ), string_get( params[1] ) ) ;

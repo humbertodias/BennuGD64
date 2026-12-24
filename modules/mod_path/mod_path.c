@@ -365,6 +365,25 @@ static int path_set_wall( int n )
 /* --------------------------------------------------------------------------- */
 /* Funciones de búsqueda de caminos */
 
+/**
+ * @brief Finds a path between two points of an 8-bit map, where pixels with
+ * a value at or above the PATH_WALL threshold are walls. Read the points with
+ * PATH_GETXY.
+ *
+ * Pixel values below the threshold are passable; the search favors lower
+ * values. Points whose squared distance to the destination exceeds 131072
+ * (about 362 pixels) are never used, so farther starts find no path.
+ * @param file File identifier of the map (0 for the system file)
+ * @param graph Graphic identifier of the map
+ * @param x_start Horizontal position of the start, in pixels
+ * @param y_start Vertical position of the start, in pixels
+ * @param x_end Horizontal position of the destination, in pixels
+ * @param y_end Vertical position of the destination, in pixels
+ * @param options 0, or a sum of PF_NODIAG (no diagonal moves) and PF_REVERSE
+ * (points from the destination to the start)
+ * @return 1 if a path was found, 0 if not or if the map doesn't exist or
+ * isn't 8-bit
+ */
 static int modpathfind_path_find( INSTANCE * my, intptr_t * params )
 {
     GRAPH * gpath = bitmap_get( params[0], params[1] ) ;
@@ -374,6 +393,15 @@ static int modpathfind_path_find( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Reads the next point of the path found by the last PATH_FIND call,
+ * from the start (included) to the destination, or the other way with
+ * PF_REVERSE.
+ * @param x Variable that receives the horizontal position, in pixels
+ * @param y Variable that receives the vertical position, in pixels
+ * @return 1 if a point was read, 0 when there are no more (the variables are
+ * left unchanged)
+ */
 static int modpathfind_path_getxy( INSTANCE * my, intptr_t * params )
 {
     return path_get(( int * )params[0], ( int * )params[1] ) ;
@@ -381,6 +409,12 @@ static int modpathfind_path_getxy( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the lowest pixel value that PATH_FIND treats as a wall; it is 1
+ * at start.
+ * @param value New threshold, 1 or more; smaller values leave it unchanged
+ * @return The threshold in effect
+ */
 static int modpathfind_path_wall( INSTANCE * my, intptr_t * params )
 {
     return path_set_wall( params[0] ) ;

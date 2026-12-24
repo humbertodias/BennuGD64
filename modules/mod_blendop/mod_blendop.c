@@ -56,6 +56,11 @@
  *      Pointer to the new blendop table or NULL if not enough memory
  */
 
+/**
+ * @brief Creates a blend table, which changes how 16-bit maps are drawn. It starts as the identity: colors are drawn unchanged.
+ * A blend table gives each color a source part and a background part, added together when drawn.
+ * @return Identifier of the table, or 0 if there is not enough memory
+ */
 static int modblendop_create_blendop( INSTANCE * my, intptr_t * params )
 {
     return bgd_handle_put( blend_create() );
@@ -77,6 +82,13 @@ static int modblendop_create_blendop( INSTANCE * my, intptr_t * params )
  *      1               OK
  */
 
+/**
+ * @brief Changes the pixels of a 16-bit map with a blend table: each pixel becomes the sum of both parts of the table for its own color. Pixels of value 0 are left alone; maps of other depths do not change.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param blendop Identifier returned by BLENDOP_NEW
+ * @return 1, or 0 if the map does not exist
+ */
 static int modblendop_apply( INSTANCE * my, intptr_t * params )
 {
     GRAPH * graph = bitmap_get( params[0], params[1] );
@@ -101,6 +113,13 @@ static int modblendop_apply( INSTANCE * my, intptr_t * params )
  *      None
  */
 
+/**
+ * @brief Makes a map be drawn through a blend table from now on. A map with a blend table is not drawn on 32-bit destinations.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param blendop Identifier returned by BLENDOP_NEW, or 0 to remove the table
+ * @return 1, or 0 if the map does not exist
+ */
 static int modblendop_assign( INSTANCE * my, intptr_t * params )
 {
     GRAPH * graph = bitmap_get( params[0], params[1] );
@@ -122,6 +141,11 @@ static int modblendop_assign( INSTANCE * my, intptr_t * params )
  *      None
  */
 
+/**
+ * @brief Frees a blend table. Maps and processes must no longer use it.
+ * @param blendop Identifier returned by BLENDOP_NEW
+ * @return 1
+ */
 static int modblendop_free( INSTANCE * my, intptr_t * params )
 {
     blend_free(( int16_t * )bgd_handle_get( params[0] ) );
@@ -142,6 +166,11 @@ static int modblendop_free( INSTANCE * my, intptr_t * params )
  *      None
  */
 
+/**
+ * @brief Resets a blend table to the identity, undoing every operation: colors are drawn unchanged.
+ * @param blendop Identifier returned by BLENDOP_NEW
+ * @return 1
+ */
 static int modblendop_identity( INSTANCE * my, intptr_t * params )
 {
     blend_init(( int16_t * )bgd_handle_get( params[0] ) );
@@ -172,6 +201,12 @@ static int modblendop_identity( INSTANCE * my, intptr_t * params )
  *      1               Ok
  */
 
+/**
+ * @brief Makes the source part of a blend table a shade of gray of the original color, discarding the earlier operations, and clears the background part.
+ * @param blendop Identifier returned by BLENDOP_NEW
+ * @param method 1 (luminance: 0.3 red + 0.59 green + 0.11 blue), 2 (desaturate: average of the highest and lowest channels) or 3 (highest channel); other values do nothing
+ * @return 1
+ */
 static int modblendop_grayscale( INSTANCE * my, intptr_t * params )
 {
     blend_grayscale(( int16_t * )bgd_handle_get( params[0] ), params[1] );
@@ -195,6 +230,12 @@ static int modblendop_grayscale( INSTANCE * my, intptr_t * params )
  *      None
  */
 
+/**
+ * @brief Makes a blend table see-through: the source part is scaled by 1 - amount, after the operations already in it, and the background part becomes the background color scaled by amount.
+ * @param blendop Identifier returned by BLENDOP_NEW
+ * @param amount Transparency, 0.0 (opaque) to 1.0 (invisible); clamped to that range
+ * @return 1
+ */
 static int modblendop_translucency( INSTANCE * my, intptr_t * params )
 {
     blend_translucency(( int16_t * )bgd_handle_get( params[0] ), *( float * )( &params[1] ) );
@@ -219,6 +260,12 @@ static int modblendop_translucency( INSTANCE * my, intptr_t * params )
  *      None
  */
 
+/**
+ * @brief Scales the brightness of the source part of a blend table, after the operations already in it. Each channel is capped at its maximum.
+ * @param blendop Identifier returned by BLENDOP_NEW
+ * @param amount Factor; 1.0 leaves colors unchanged, values below 0.0 count as 0.0
+ * @return 1
+ */
 static int modblendop_intensity( INSTANCE * my, intptr_t * params )
 {
     blend_intensity(( int16_t * )bgd_handle_get( params[0] ), *( float * )( &params[1] ) );
@@ -239,6 +286,11 @@ static int modblendop_intensity( INSTANCE * my, intptr_t * params )
  *      None
  */
 
+/**
+ * @brief Swaps the source and background parts of a blend table.
+ * @param blendop Identifier returned by BLENDOP_NEW
+ * @return 1
+ */
 static int modblendop_swap( INSTANCE * my, intptr_t * params )
 {
     blend_swap(( int16_t * )bgd_handle_get( params[0] ) );
@@ -267,6 +319,15 @@ static int modblendop_swap( INSTANCE * my, intptr_t * params )
  *      None
  */
 
+/**
+ * @brief Mixes the source part of a blend table with a constant color, after the operations already in it.
+ * @param blendop Identifier returned by BLENDOP_NEW
+ * @param amount Share of the constant color, 0.0 (none) to 1.0 (all); clamped to that range
+ * @param r Red of the constant color, 0 to 255
+ * @param g Green of the constant color, 0 to 255
+ * @param b Blue of the constant color, 0 to 255
+ * @return 1
+ */
 static int modblendop_tint( INSTANCE * my, intptr_t * params )
 {
     blend_tint(( int16_t * )bgd_handle_get( params[0] ), *( float * )( &params[1] ), ( uint8_t ) params[2], ( uint8_t ) params[3], ( uint8_t ) params[4] );

@@ -74,6 +74,15 @@ DLVARFIXUP __bgdexport( mod_screen, globals_fixup )[] =
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the rectangle of a region, used to clip drawing. Region 0 is the whole screen and cannot be changed.
+ * @param region Number of the region, 1 to 31
+ * @param x Left edge, in pixels
+ * @param y Top edge, in pixels
+ * @param width Width, in pixels
+ * @param height Height, in pixels
+ * @return The region number
+ */
 static int modscreen_define_region( INSTANCE * my, intptr_t * params )
 {
     REGION * orig = region_get( params[0] );
@@ -86,6 +95,12 @@ static int modscreen_define_region( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Whether the graphic of a process is completely outside a region. For a process with ctype C_SCROLL, the position in the first active scroll of its cnumber is used.
+ * @param id Identifier of the process
+ * @param region Number of the region, 0 to 31
+ * @return 1 if it is outside, 0 if it overlaps the region; also 0 if the process does not exist or has no graphic, or the region is out of range
+ */
 static int modscreen_out_region( INSTANCE * my, intptr_t * params )
 {
     INSTANCE * proc = instance_get( params[0] ) ;
@@ -132,6 +147,14 @@ static int modscreen_out_region( INSTANCE * my, intptr_t * params )
 /* --------------------------------------------------------------------------- */
 /* Funciones gráficas */
 
+/**
+ * @brief Draws a map on the background (map 0 of file 0), with its center at a position.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param x Horizontal position of the center, in pixels
+ * @param y Vertical position of the center, in pixels
+ * @return 1, or 0 if the map does not exist
+ */
 static int modscreen_put( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map = bitmap_get( params[0], params[1] ) ;
@@ -145,6 +168,18 @@ static int modscreen_put( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Draws a map on the background (map 0 of file 0), with its center at a position, rotated, scaled and clipped to a region.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @param x Horizontal position of the center, in pixels
+ * @param y Vertical position of the center, in pixels
+ * @param angle Rotation, in thousandths of a degree
+ * @param size Size, in percent (100 is the original size)
+ * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR or B_TRANSLUCENT
+ * @param region Region the drawing is clipped to, 0 to 31
+ * @return 1, or 0 if the map does not exist or the region is out of range
+ */
 static int modscreen_xput( INSTANCE * my, intptr_t * params )
 {
     int r ;
@@ -164,6 +199,12 @@ static int modscreen_xput( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Clears the background (map 0 of file 0) and draws a map centered on it, without transparency.
+ * @param file Library of the map; 0 for the system library
+ * @param graph Code of the map
+ * @return 1, or 0 if the map does not exist
+ */
 static int modscreen_put_screen( INSTANCE * my, intptr_t * params )
 {
     int     x, y ;
@@ -188,6 +229,10 @@ static int modscreen_put_screen( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Clears the background (map 0 of file 0).
+ * @return 1
+ */
 static int modscreen_clear_screen( INSTANCE * my, intptr_t * params )
 {
     gr_clear( background ) ;
@@ -196,6 +241,10 @@ static int modscreen_clear_screen( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Copies the current screen into a new map of the system library.
+ * @return Code of the new map
+ */
 static int modscreen_get_screen( INSTANCE * my, intptr_t * params )
 {
     GRAPH * map = bitmap_clone( bitmap_get( 0, -1 ) );

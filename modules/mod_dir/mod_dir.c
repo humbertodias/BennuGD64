@@ -105,6 +105,10 @@ DLVARFIXUP __bgdexport( mod_dir, globals_fixup)[] =
 /* ----------------------------------------------------------------- */
 /* DIRECTORY FUNCTIONS */
 
+/**
+ * @brief The current working directory.
+ * @return Full path of the directory
+ */
 static int moddir_cd( INSTANCE * my, intptr_t * params )
 {
     char * d = dir_current() ;
@@ -114,6 +118,11 @@ static int moddir_cd( INSTANCE * my, intptr_t * params )
     return r ;
 }
 
+/**
+ * @brief Changes the current working directory.
+ * @param path Directory to change to, absolute or relative to the current one
+ * @return 0 on success, -1 on failure
+ */
 static int moddir_chdir( INSTANCE * my, intptr_t * params )
 {
     const char * d = string_get( params[ 0 ] ) ;
@@ -122,6 +131,11 @@ static int moddir_chdir( INSTANCE * my, intptr_t * params )
     return ( ret ) ;
 }
 
+/**
+ * @brief Creates a directory.
+ * @param path Directory to create; its parent must exist
+ * @return 0 on success, -1 on failure
+ */
 static int moddir_mkdir( INSTANCE * my, intptr_t * params )
 {
     const char * d = string_get( params[ 0 ] ) ;
@@ -130,6 +144,11 @@ static int moddir_mkdir( INSTANCE * my, intptr_t * params )
     return ( ret ) ;
 }
 
+/**
+ * @brief Deletes an empty directory.
+ * @param path Directory to delete
+ * @return 0 on success, -1 on failure
+ */
 static int moddir_rmdir( INSTANCE * my, intptr_t * params )
 {
     const char * d = string_get( params[ 0 ] ) ;
@@ -138,6 +157,11 @@ static int moddir_rmdir( INSTANCE * my, intptr_t * params )
     return ( ret ) ;
 }
 
+/**
+ * @brief Deletes a file.
+ * @param filename Path of the file
+ * @return 1 on success, 0 on failure
+ */
 static int moddir_rm( INSTANCE * my, intptr_t * params )
 {
     const char * d = string_get( params[ 0 ] ) ;
@@ -203,13 +227,13 @@ static int __moddir_read(__DIR_ST * dh )
     return result;
 }
 
-/*  string GLOB (STRING path)
- *
- *  Given a path with wildcards ('*' or '?' characters), returns the first
- *  file that matches and, in every next call, all matching files found
- *  until no more files exists. It then returns NIL.
+/**
+ * @brief Finds the files that match a pattern, one per call.
+ * Each call returns the next match and fills the FILEINFO global (path, name, directory, hidden, readonly, size and times); a call with another pattern starts a new search.
+ * Outside Windows, letter case does not matter in the pattern.
+ * @param pattern Path with the wildcards * and ?, such as "*.dat"
+ * @return Name of the next matching file, without its directory; an empty string when there are no more
  */
-
 static int moddir_glob( INSTANCE * my, intptr_t * params )
 {
     const char * path = string_get( params[ 0 ] );
@@ -236,12 +260,12 @@ static int moddir_glob( INSTANCE * my, intptr_t * params )
     return ( __moddir_read( dh ) ) ;
 }
 
-/*  int DIROPEN (STRING path)
- *
- *  Open a dir for read it, returns handle id.
- *  return 0 if fail.
+/**
+ * @brief Starts a listing of the files that match a pattern, to read with DIRREAD.
+ * Outside Windows, letter case does not matter in the pattern.
+ * @param pattern Path with the wildcards * and ?, such as "*.dat"
+ * @return Handle of the listing; 0 if no file matches or it failed
  */
-
 static int moddir_open( INSTANCE * my, intptr_t * params )
 {
     int result = ( int ) dir_open( string_get( params[ 0 ] ) );
@@ -249,22 +273,23 @@ static int moddir_open( INSTANCE * my, intptr_t * params )
     return result;
 }
 
-/*  int DIRCLOSE (INT handle)
+/**
+ * @brief Ends a listing started with DIROPEN.
+ * @param handle Listing handle; 0 is ignored
+ * @return 1
  */
-
 static int moddir_close( INSTANCE * my, intptr_t * params )
 {
     if ( params[ 0 ] ) dir_close ( ( __DIR_ST * ) params[ 0 ] ) ;
     return 1;
 }
 
-/*  string DIRREAD (INT handle)
- *
- *  Given a path with wildcards ('*' or '?' characters), returns the first
- *  file that matches and, in every next call, all matching files found
- *  until no more files exists. It then returns NIL.
+/**
+ * @brief The next file of a listing started with DIROPEN.
+ * Fills the FILEINFO global (path, name, directory, hidden, readonly, size and times).
+ * @param handle Listing handle
+ * @return Name of the file, without its directory; an empty string when there are no more
  */
-
 static int moddir_read( INSTANCE * my, intptr_t * params )
 {
     return ( __moddir_read((__DIR_ST *) params[ 0 ] ) ) ;

@@ -290,11 +290,11 @@ static int sort_variables( void * data, int key_offset, int key_type, int elemen
 }
 
 /**
- *  SORT (variable)
- *  Sorts an array of structs or simple values. If a struct, uses the first
- *  variable as a key for sorting order.
- **/
-
+ * @brief Sorts an array in ascending order.
+ * Elements that are structs are sorted by their first member; strings are compared byte by byte, so letter case matters.
+ * @param array Array of at least two values or structs
+ * @return 1 if it was sorted; 0 if the variable is not an array, has fewer than two elements, or its key cannot be compared
+ */
 static int modsort_sort( INSTANCE * my, intptr_t * params )
 {
     /* Get the description of the data to be sorted */
@@ -346,10 +346,12 @@ static int modsort_sort( INSTANCE * my, intptr_t * params )
 }
 
 /**
- *  KSORT (variable, key)
- *  Sorts an array of structs, using the given variable as a key
- **/
-
+ * @brief Sorts an array of structs in ascending order of one of their members.
+ * Strings are compared byte by byte, so letter case matters.
+ * @param array Array of at least two structs
+ * @param key Member of the first element to sort by, such as list[0].score
+ * @return 1 if it was sorted; 0 if the variable is not an array, has fewer than two elements, the key is not in its first element, or the key cannot be compared
+ */
 static int modsort_ksort( INSTANCE * my, intptr_t * params )
 {
     /* Get the description of the data to be sorted */
@@ -412,12 +414,12 @@ static int modsort_ksort( INSTANCE * my, intptr_t * params )
 }
 
 /**
- *  SORT (variable, count)
- *  Sorts an array of structs or simple values. If a struct, uses the first
- *  variable as a key for sorting order. It accepts arrays of one element
- *  or a pointer to an array, unlike the simple SORT version.
- **/
-
+ * @brief Sorts the first elements of an array in ascending order.
+ * Elements that are structs are sorted by their first member; strings are compared byte by byte, so letter case matters.
+ * @param array Array, pointer to an array, or single variable
+ * @param count Number of elements to sort
+ * @return 1 if it was sorted; 0 if the key cannot be compared
+ */
 static int modsort_sort_n( INSTANCE * my, intptr_t * params )
 {
     /* Get the description of the data to be sorted */
@@ -470,12 +472,13 @@ static int modsort_sort_n( INSTANCE * my, intptr_t * params )
 }
 
 /**
- *  KSORT (variable, key, elements)
- *  Sorts an array of structs, using the given variable as a key and
- *  limiting the sorting to the first n elements. Accepts pointers or
- *  single elements, unlike the previous version of KSORT above.
- **/
-
+ * @brief Sorts the first structs of an array in ascending order of one of their members.
+ * Strings are compared byte by byte, so letter case matters.
+ * @param array Array of structs, pointer to one, or single struct
+ * @param key Member of the first element to sort by, such as list[0].score
+ * @param count Number of elements to sort
+ * @return 1 if it was sorted; 0 if the key is not in the first element or cannot be compared
+ */
 static int modsort_ksort_n( INSTANCE * my, intptr_t * params )
 {
     /* Get the description of the data to be sorted */
@@ -583,16 +586,16 @@ static void QuickSort( uint8_t *Data, int inf, int sup, int *params )
     if ( left < sup ) QuickSort( Data, left, sup, params );
 }
 
-/*
- *  QSort:
- *      pointer to array,
- *      sizeof data,
- *      numbers of data,
- *      offset key,
- *      sizeof key,
- *      datatype (int=0, float=1)
+/**
+ * @brief Sorts an array of elements in ascending order of a numeric key.
+ * @param array Address of the first element
+ * @param element_size Size of each element, in bytes
+ * @param count Number of elements
+ * @param key_offset Position of the key inside each element, in bytes
+ * @param key_size Size of the key in bytes: 1 (byte), 2 (word) or 4 (int or float)
+ * @param key_type For a 4-byte key, 0 for int and 1 for float
+ * @return 1
  */
-
 static int modsort_quicksort( INSTANCE *my, intptr_t *params )
 {
 

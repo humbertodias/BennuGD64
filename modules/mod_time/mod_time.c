@@ -51,6 +51,11 @@
 /* --------------------------------------------------------------------------- */
 /* Timer                                                                       */
 
+/**
+ * @brief The time elapsed since SDL started, in milliseconds (on PS4 and
+ * PS5, the process time).
+ * @return Milliseconds
+ */
 static int modtime_get_timer( INSTANCE * my, intptr_t * params )
 {
 #ifdef TARGET_PS4
@@ -65,6 +70,10 @@ static int modtime_get_timer( INSTANCE * my, intptr_t * params )
 /* --------------------------------------------------------------------------- */
 /* Hora del día                                                                */
 
+/**
+ * @brief The current time, in seconds since 1970-01-01 00:00:00 UTC.
+ * @return Seconds
+ */
 static int modtime_time( INSTANCE * my, intptr_t * params )
 {
     return time( 0 ) ;
@@ -84,6 +93,15 @@ static int modtime_time( INSTANCE * my, intptr_t * params )
  *
  */
 
+/**
+ * @brief Formats a time as text, in local time, with the C strftime()
+ * conversions (%Y year, %m month, %d day, %H hour, %M minute, %S second and
+ * so on).
+ * @param format Format text with % conversions; the result can't be longer
+ * than 127 characters
+ * @param time Time in seconds since 1970-01-01 00:00:00 UTC, as TIME returns
+ * @return The formatted text
+ */
 static int modtime_ftime( INSTANCE * my, intptr_t * params )
 {
     char buffer[128] ;

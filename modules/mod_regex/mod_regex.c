@@ -59,12 +59,14 @@ DLVARFIXUP __bgdexport( mod_regex, globals_fixup) [] =   {
 
 /* ----------------------------------------------------------------- */
 
-/** REGEX (STRING pattern, STRING string)
- *  Match a regular expresion to the given string. Fills the
- *  REGEX_REG global variables and returns the character position
- *  of the match or -1 if none found.
+/**
+ * @brief Searches a text for a POSIX extended regular expression.
+ * Fills REGEX_REG[0] with the match and REGEX_REG[1] to REGEX_REG[15] with the groups of the expression.
+ * In this function + and ? match themselves, \+ and \? are the operators, and letter case matters.
+ * @param pattern Regular expression
+ * @param text Text to search
+ * @return Position of the match, in bytes from 0; -1 if there is none or the expression is not valid
  */
-
 static int modregex_regex (INSTANCE * my, intptr_t * params)
 {
     const char * reg = string_get(params[0]);
@@ -120,14 +122,14 @@ static int modregex_regex (INSTANCE * my, intptr_t * params)
     return result;
 }
 
-/** REGEX_REPLACE (STRING pattern, STRING string, STRING replacement)
- *  Match a regular expresion to the given string. For each
- *  match, substitute it with the given replacement. \0 - \9
- *  escape sequences are accepted in the replacement.
- *  Returns the resulting string. REGEX_REG variables are
- *  filled with information about the first match.
+/**
+ * @brief Replaces every match of a POSIX extended regular expression in a text.
+ * REGEX_REG is filled with the first match and its groups, as REGEX does.
+ * @param pattern Regular expression
+ * @param replacement Text to put in place of each match; \0 stands for the match and \1 to \9 for its groups
+ * @param text Text to search
+ * @return The text with the replacements; the text unchanged if nothing matches or the expression is not valid
  */
-
 static int modregex_regex_replace (INSTANCE * my, intptr_t * params)
 {
     const char * reg = string_get(params[0]);
@@ -297,13 +299,14 @@ static int modregex_regex_replace (INSTANCE * my, intptr_t * params)
     return result_string;
 }
 
-/** SPLIT (STRING regex, STRING string, STRING POINTER array, INT array_size)
- *  Fills the given array with sections of the given string, using
- *  the given regular expression as separators. Returns the number
- *  of elements filled in the array.
- *
+/**
+ * @brief Splits a text at each match of a POSIX extended regular expression.
+ * @param pattern Regular expression that matches the separators
+ * @param text Text to split
+ * @param array Address of the first element of a string array, which receives the pieces
+ * @param size Number of elements in the array; once it is full, the rest of the text is left out
+ * @return Number of pieces stored; 0 if the expression is not valid
  */
-
 static int modregex_split (INSTANCE * my, intptr_t * params)
 {
     const char * reg = string_get(params[0]);
@@ -367,11 +370,13 @@ static int modregex_split (INSTANCE * my, intptr_t * params)
     return count;
 }
 
-/** JOIN (STRING separator, STRING POINTER array, INT array_size)
- *  Joins an array of strings, given a separator. Returns the
- *  resulting string.
+/**
+ * @brief Joins the strings of an array, with a separator between them.
+ * @param separator Text to put between the strings
+ * @param array Address of the first element of a string array
+ * @param count Number of strings to join
+ * @return The joined text
  */
-
 static int modregex_join (INSTANCE * my, intptr_t * params)
 {
     const char * sep = string_get(params[0]);

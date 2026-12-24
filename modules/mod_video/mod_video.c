@@ -62,6 +62,11 @@ DLVARFIXUP __bgdexport( mod_video, globals_fixup )[] =
 
 /* Funciones de inicialización y carga */
 
+/**
+ * @brief Sets the screen resolution, packed in one number. Depth and options come from GRAPH_MODE.
+ * @param mode Width * 10000 + height, such as the M640X480 constants; a width or height below 1 becomes 320 or 200
+ * @return 0 on success, -1 if the screen or window could not be created
+ */
 static int modvideo_set_mode( INSTANCE * my, intptr_t * params )
 {
     return gr_set_mode( params[0] / 10000, params[0] % 10000, 0 ) ;
@@ -69,6 +74,12 @@ static int modvideo_set_mode( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the screen resolution. Depth and options come from GRAPH_MODE.
+ * @param width Width, in pixels; below 1 becomes 320
+ * @param height Height, in pixels; below 1 becomes 200
+ * @return 0 on success, -1 if the screen or window could not be created
+ */
 static int modvideo_set_mode_2( INSTANCE * my, intptr_t * params )
 {
     return gr_set_mode( params[0], params[1], 0 ) ;
@@ -76,6 +87,13 @@ static int modvideo_set_mode_2( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the screen resolution and color depth, keeping the options in GRAPH_MODE.
+ * @param width Width, in pixels; below 1 becomes 320
+ * @param height Height, in pixels; below 1 becomes 200
+ * @param depth Bits per pixel: MODE_8BITS, MODE_16BITS or MODE_32BITS
+ * @return 0 on success, -1 if the screen or window could not be created
+ */
 static int modvideo_set_mode_3( INSTANCE * my, intptr_t * params )
 {
     GLODWORD( mod_video, GRAPH_MODE ) = (( GLODWORD( mod_video, GRAPH_MODE ) & 0xFF00 ) | params[2] );
@@ -84,6 +102,14 @@ static int modvideo_set_mode_3( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the screen resolution, color depth and options, replacing GRAPH_MODE.
+ * @param width Width, in pixels; below 1 becomes 320
+ * @param height Height, in pixels; below 1 becomes 200
+ * @param depth Bits per pixel: MODE_8BITS, MODE_16BITS or MODE_32BITS
+ * @param flags Options, combined with |: MODE_WINDOW, MODE_FULLSCREEN, MODE_2XSCALE, MODE_DOUBLEBUFFER, MODE_HARDWARE, MODE_MODAL (grabs mouse and keyboard), MODE_FRAMELESS and MODE_WAITVSYNC
+ * @return 0 on success, -1 if the screen or window could not be created
+ */
 static int modvideo_set_mode_4( INSTANCE * my, intptr_t * params )
 {
     GLODWORD( mod_video, GRAPH_MODE ) = ( params[2] | params[3] );
@@ -92,6 +118,12 @@ static int modvideo_set_mode_4( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Sets the frames per second and the most frames that may be skipped to keep up.
+ * @param fps Frames per second; 0 for no limit
+ * @param skip Most frames that may be skipped in a row when the program runs late; 0 never skips
+ * @return The fps given
+ */
 static int modvideo_set_fps( INSTANCE * my, intptr_t * params )
 {
     gr_set_fps( params[0], params[1] ) ;
@@ -107,6 +139,12 @@ Returns NULL if there are no dimensions available for a particular format,
 or -1 if any dimension is okay for the given format.
 */
 
+/**
+ * @brief The full-screen resolutions of the main display.
+ * @param depth Ignored
+ * @param flags Ignored
+ * @return Address of a list of width, height pairs, in pixels, ended by 0, 0; it is reused by the next call. 0 if there are none, -2 if out of memory
+ */
 static int modvideo_list_modes( INSTANCE * my, intptr_t * params )
 {
     int i, n = 0;
@@ -156,6 +194,14 @@ static int modvideo_list_modes( INSTANCE * my, intptr_t * params )
 
 */
 
+/**
+ * @brief Checks a resolution against the full-screen modes of the main display. Any resolution is accepted, as it can be used in a window.
+ * @param width Width, in pixels
+ * @param height Height, in pixels
+ * @param depth Bits per pixel; 0 to take it from flags
+ * @param flags Options; MODE_32BITS or MODE_16BITS give the depth when depth is 0, otherwise 8
+ * @return Bits per pixel of the full-screen mode with that size, or the requested depth if there is none
+ */
 static int modvideo_mode_is_ok( INSTANCE * my, intptr_t * params )
 {
     int depth = params[2];

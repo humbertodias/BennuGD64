@@ -49,6 +49,17 @@
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief Runs an external program, searched in the PATH, with arguments.
+ * Platforms built without process support always return -1.
+ * @param mode _P_WAIT to wait until the program ends, _P_NOWAIT to return at
+ * once
+ * @param program Program name or path
+ * @param argc Number of arguments in argv
+ * @param argv Array of argc strings passed to the program as its arguments
+ * @return With _P_WAIT, the program's exit code; with _P_NOWAIT, the process
+ * identifier of the program; -1 if it couldn't be started
+ */
 static int modsys_exec( INSTANCE * my, intptr_t * params )
 {
     int mode = params[0];
@@ -115,6 +126,12 @@ static int modsys_exec( INSTANCE * my, intptr_t * params )
 
 /* ---------------------------------------------------------------------- */
 
+/**
+ * @brief The value of an environment variable.
+ * @param name Variable name
+ * @return The value, or an empty string if the variable isn't set (always
+ * empty on PS2)
+ */
 static int modsys_getenv( INSTANCE * my, intptr_t * params )
 {
     char *e ;
@@ -205,6 +222,12 @@ static const char * modsys_running_os_name( void )
 #endif
 }
 
+/**
+ * @brief The name of the platform the program runs on, set when the runtime
+ * was built.
+ * @return "Linux", "macOS", "Windows", "Web", "Android", "iOS", "Switch",
+ * "PS4" and so on, or "Unknown"
+ */
 static int modsys_os_name( INSTANCE * my, intptr_t * params )
 {
     int str;

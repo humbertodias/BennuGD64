@@ -77,6 +77,11 @@ static _inline int _get_key( int code )
 
 /* --------------------------------------------------------------------------- */
 
+/**
+ * @brief Whether a key is pressed.
+ * @param key Key constant, such as _ESC, _ENTER or _SPACE (the codes go up to 126)
+ * @return 1 if pressed (any of the keyboard keys mapped to the code); 0 otherwise or before the keyboard state is available
+ */
 static int modkey_key( INSTANCE * my, intptr_t * params )
 {
     return ( _get_key( params[0] ) );

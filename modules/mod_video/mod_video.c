@@ -35,6 +35,7 @@
 #include <stdint.h>
 
 #include "bgdrtm.h"
+#include "bgd_lowmem.h"
 
 #include "libgrbase.h"
 #include "libvideo.h"
@@ -132,18 +133,16 @@ static int modvideo_set_fps( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 /*
-Return a pointer to an array of available screen dimensions for the given format and video flags,
-sorted largest to smallest.
-
-Returns NULL if there are no dimensions available for a particular format,
-or -1 if any dimension is okay for the given format.
+The list lives in the low 32-bit address range (bgd_low_malloc), like the
+program's own variables, because a language POINTER is 4 bytes on LP64 hosts
+and the program reads the list directly (modes[0], modes[1], ...).
 */
 
 /**
  * @brief The full-screen resolutions of the main display.
  * @param depth Ignored
  * @param flags Ignored
- * @return Address of a list of width, height pairs, in pixels, ended by 0, 0; it is reused by the next call. 0 if there are none, -2 if out of memory
+ * @return Address of a list of width, height pairs, in pixels, ended by 0, 0; it stays valid until the next call. 0 if there are none, -2 if out of memory
  */
 static int modvideo_list_modes( INSTANCE * my, intptr_t * params )
 {
@@ -162,7 +161,8 @@ static int modvideo_list_modes( INSTANCE * my, intptr_t * params )
         return 0;
     }
 
-    available_modes = realloc( available_modes, ( 1 + n ) * sizeof( int ) * 2 );
+    bgd_low_free( available_modes );
+    available_modes = bgd_low_malloc( ( 1 + n ) * sizeof( int ) * 2 );
     if ( !available_modes )
     {
         SDL_free( modes );

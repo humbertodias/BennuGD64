@@ -33,30 +33,34 @@
 #include <string.h>
 
 #include "bgddl.h"
+#include "bgd_handles.h"
 
 /* --------------------------------------------------------------------------- */
 
 /**
  * @brief Prepares a key for CRYPT_ENCRYPT and CRYPT_DECRYPT.
  * @param method CRYPT_DES or CRYPT_3DES
- * @param key Address of the key: 8 bytes for CRYPT_DES, 24 for CRYPT_3DES
- * @return Handle of the prepared key, for CRYPT_DEL to free; 0 if the method is not CRYPT_DES or CRYPT_3DES or the key is rejected
+ * @param key Address or handle of the key: 8 bytes for CRYPT_DES, 24 for CRYPT_3DES
+ * @return Handle of the prepared key (a small number, not a memory address), for CRYPT_DEL to free; 0 if the method is not CRYPT_DES or CRYPT_3DES, the key address is 0 or the key is rejected
  */
 static int modcrypt_new( INSTANCE * my, intptr_t * params )
 {
-    return ( ( int ) crypt_create( params[0], ( char * ) params[1] ) );
+    char * key = ( char * ) bgd_ptr( params[1] );
+    if ( !key ) return 0;
+    return ( bgd_handle_put( crypt_create( params[0], key ) ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 /**
  * @brief Frees a key prepared with CRYPT_NEW.
- * @param handle Key handle; 0 is ignored
+ * @param handle Key handle; 0 and invalid handles are ignored
  * @return 1
  */
 static int modcrypt_del( INSTANCE * my, intptr_t * params )
 {
-    crypt_destroy( ( crypt_handle * ) params[0] );
+    crypt_destroy( ( crypt_handle * ) bgd_handle_get( params[0] ) );
+    bgd_handle_free( params[0] );
     return 1;
 }
 
@@ -81,14 +85,14 @@ static int __crypt( crypt_handle * ch, char * in, char * out, int blocks, int en
 /**
  * @brief Encrypts data in 8-byte blocks (ECB mode) with a key prepared by CRYPT_NEW.
  * @param handle Key handle
- * @param source Address of the data to encrypt
- * @param target Address where the encrypted data is written
+ * @param source Address or handle of the data to encrypt
+ * @param target Address or handle of the block where the encrypted data is written
  * @param blocks Number of 8-byte blocks
- * @return 0 on success; -1 if the handle or an address is 0, or blocks is not positive
+ * @return 0 on success; -1 if the handle is invalid, an address is 0, or blocks is not positive
  */
 static int modcrypt_encrypt( INSTANCE * my, intptr_t * params )
 {
-    return ( __crypt( ( crypt_handle * ) params[0], ( char * ) params[1], ( char * ) params[2], params[3], 1 ) );
+    return ( __crypt( ( crypt_handle * ) bgd_handle_get( params[0] ), ( char * ) bgd_ptr( params[1] ), ( char * ) bgd_ptr( params[2] ), params[3], 1 ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -96,14 +100,14 @@ static int modcrypt_encrypt( INSTANCE * my, intptr_t * params )
 /**
  * @brief Decrypts data in 8-byte blocks (ECB mode) with a key prepared by CRYPT_NEW.
  * @param handle Key handle
- * @param source Address of the encrypted data
- * @param target Address where the decrypted data is written
+ * @param source Address or handle of the encrypted data
+ * @param target Address or handle of the block where the decrypted data is written
  * @param blocks Number of 8-byte blocks
- * @return 0 on success; -1 if the handle or an address is 0, or blocks is not positive
+ * @return 0 on success; -1 if the handle is invalid, an address is 0, or blocks is not positive
  */
 static int modcrypt_decrypt( INSTANCE * my, intptr_t * params )
 {
-    return ( __crypt( ( crypt_handle * ) params[0], ( char * ) params[1], ( char * ) params[2], params[3], 0 ) );
+    return ( __crypt( ( crypt_handle * ) bgd_handle_get( params[0] ), ( char * ) bgd_ptr( params[1] ), ( char * ) bgd_ptr( params[2] ), params[3], 0 ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -111,17 +115,18 @@ static int modcrypt_decrypt( INSTANCE * my, intptr_t * params )
 /**
  * @brief Encrypts data in 8-byte blocks (ECB mode) with a key.
  * @param method CRYPT_DES or CRYPT_3DES
- * @param key Address of the key: 8 bytes for CRYPT_DES, 24 for CRYPT_3DES
- * @param source Address of the data to encrypt
- * @param target Address where the encrypted data is written
+ * @param key Address or handle of the key: 8 bytes for CRYPT_DES, 24 for CRYPT_3DES
+ * @param source Address or handle of the data to encrypt
+ * @param target Address or handle of the block where the encrypted data is written
  * @param blocks Number of 8-byte blocks
  * @return 0 on success; -1 if the method or key is rejected, an address is 0, or blocks is not positive
  */
 static int modcrypt_encrypt2( INSTANCE * my, intptr_t * params )
 {
     int r;
-    crypt_handle * ch = crypt_create( params[0], ( char * ) params[1] );
-    r = __crypt( ch, ( char * ) params[2], ( char * ) params[3], params[4], 1 );
+    char * key = ( char * ) bgd_ptr( params[1] );
+    crypt_handle * ch = key ? crypt_create( params[0], key ) : NULL;
+    r = __crypt( ch, ( char * ) bgd_ptr( params[2] ), ( char * ) bgd_ptr( params[3] ), params[4], 1 );
     crypt_destroy( ch );
     return r;
 }
@@ -131,17 +136,18 @@ static int modcrypt_encrypt2( INSTANCE * my, intptr_t * params )
 /**
  * @brief Decrypts data in 8-byte blocks (ECB mode) with a key.
  * @param method CRYPT_DES or CRYPT_3DES
- * @param key Address of the key: 8 bytes for CRYPT_DES, 24 for CRYPT_3DES
- * @param source Address of the encrypted data
- * @param target Address where the decrypted data is written
+ * @param key Address or handle of the key: 8 bytes for CRYPT_DES, 24 for CRYPT_3DES
+ * @param source Address or handle of the encrypted data
+ * @param target Address or handle of the block where the decrypted data is written
  * @param blocks Number of 8-byte blocks
  * @return 0 on success; -1 if the method or key is rejected, an address is 0, or blocks is not positive
  */
 static int modcrypt_decrypt2( INSTANCE * my, intptr_t * params )
 {
     int r;
-    crypt_handle * ch = crypt_create( params[0], ( char * ) params[1] );
-    r = __crypt( ch, ( char * ) params[2], ( char * ) params[3], params[4], 0 );
+    char * key = ( char * ) bgd_ptr( params[1] );
+    crypt_handle * ch = key ? crypt_create( params[0], key ) : NULL;
+    r = __crypt( ch, ( char * ) bgd_ptr( params[2] ), ( char * ) bgd_ptr( params[3] ), params[4], 0 );
     crypt_destroy( ch );
     return r;
 }

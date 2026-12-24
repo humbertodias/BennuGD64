@@ -77,39 +77,6 @@ button:focus-visible, select:focus-visible {
   padding: 6px 10px;
 }
 #actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.split-btn { position: relative; display: inline-flex; align-items: stretch; }
-.split-btn > #btn-compile { border-radius: 8px 0 0 8px; }
-.split-caret {
-  border-radius: 0 8px 8px 0;
-  padding: 6px 8px;
-  border-left: 1px solid rgba(0, 0, 0, 0.28);
-  line-height: 1;
-}
-.split-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 40;
-  min-width: 132px;
-  margin: 0;
-  padding: 4px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-}
-.split-menu[hidden] { display: none; }
-.split-menu button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  color: var(--text);
-  font-weight: 550;
-  border-radius: 6px;
-}
-.split-menu button:hover,
-.split-menu button:focus-visible { background: #243049; outline: none; }
 #status-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .pill {
   border-radius: 999px;
@@ -295,25 +262,6 @@ body.resizing-col { cursor: col-resize; }
 body.resizing-row { cursor: row-resize; }
 body.resizing iframe { pointer-events: none; }
 
-#debug-bar {
-  flex: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--line);
-  background: #141924;
-}
-#debug-bar button, #debug-bar input { padding: 3px 8px; font-size: 12px; }
-#debug-bar input {
-  flex: 1;
-  min-width: 12em;
-  background: #0c1018;
-}
-#debug-bar button.dbg-on { outline: 1px solid var(--accent); }
-#debug-bar[hidden] { display: none; }
-
 #editor, #player {
   flex: 1;
   min-height: 0;
@@ -322,22 +270,103 @@ body.resizing iframe { pointer-events: none; }
 }
 #editor { background: #1e1e1e; }
 .monaco-editor .glyph-margin { cursor: pointer; }
-.debug-current-line { background: rgba(226, 179, 64, 0.28); }
-.debug-current-glyph {
-  background: #e2b340;
-  clip-path: polygon(20% 15%, 20% 85%, 85% 50%);
-  margin-left: 4px;
-  width: 14px !important;
-  height: 14px !important;
+
+/* ---- Run and Debug (debug-ui.js), after VS Code's dark theme */
+#editor-wrap { flex: 1; min-height: 0; position: relative; display: flex; }
+#dbg-start.active { outline: 2px solid var(--warn); }
+#dbg-start .codicon { vertical-align: -3px; }
+
+.pane-tabs { display: flex; gap: 2px; padding: 4px 6px 0; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+.pane-tabs .tab {
+  background: transparent; color: var(--muted); border-radius: 6px 6px 0 0;
+  padding: 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  border-bottom: 2px solid transparent;
 }
-.debug-bp-glyph {
-  background: #e23b3b;
-  border-radius: 50%;
-  width: 9px !important;
-  height: 9px !important;
-  margin-left: 6px;
-  margin-top: 4px;
+.pane-tabs .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.pane-tabs .tab .codicon { font-size: 14px; vertical-align: -3px; }
+#explorer-tools[hidden], #files[hidden], #debug-view[hidden], #term[hidden], #debug-console[hidden] { display: none; }
+
+#debug-toolbar {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 2px; padding: 3px 6px;
+  background: #252526; border: 1px solid #3c3c3c; border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
+#debug-toolbar[hidden] { display: none; }
+#debug-toolbar button { background: transparent; padding: 3px 5px; border-radius: 4px; line-height: 0; }
+#debug-toolbar button[hidden] { display: none; }
+#debug-toolbar button:hover:not([disabled]) { background: #3a3d41; }
+#debug-toolbar .codicon { font-size: 16px; color: #75beff; }
+#dbg-continue .codicon, #dbg-restart .codicon { color: #89d185; }
+#dbg-stop .codicon { color: #f48771; }
+#debug-state { color: var(--muted); font-size: 11px; padding: 0 4px 0 6px; white-space: nowrap; }
+
+.bp-glyph, .bp-hint, .dbg-frame-glyph { font-size: 14px !important; display: flex !important; align-items: center; justify-content: center; }
+.bp-glyph { color: #e51400; }
+.bp-glyph.bp-disabled, .bp-glyph.bp-unverified { color: #848484; }
+.bp-hint { color: rgba(229, 20, 0, 0.45); }
+.dbg-frame-glyph { color: #ffcc00; }
+.dbg-current-line { background: rgba(255, 255, 0, 0.18); }
+.dbg-frame-line { background: rgba(122, 189, 122, 0.22); }
+.dbg-fault-line { background: rgba(255, 80, 80, 0.25); }
+
+.bp-widget {
+  position: absolute; z-index: 15; right: 14px; display: flex; gap: 6px; padding: 6px 8px;
+  background: #252526; border-top: 2px solid #e51400; border-bottom: 2px solid #e51400;
+}
+.bp-widget select, .bp-widget input { padding: 3px 6px; font-size: 12px; border-radius: 3px; background: #3c3c3c; }
+.bp-widget input { flex: 1; font-family: var(--mono); }
+
+#debug-view { flex: 1; min-height: 0; overflow: auto; font-size: 12px; }
+.dbg-section-h {
+  display: flex; align-items: center; gap: 4px; padding: 3px 4px; cursor: pointer; user-select: none;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text);
+  border-top: 1px solid var(--line);
+}
+.dbg-section-h .dbg-actions { margin-left: auto; display: flex; }
+.dbg-action { background: transparent; padding: 0 4px; color: var(--muted); line-height: 0; }
+.dbg-section-b { padding-bottom: 4px; }
+.dbg-row {
+  display: flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; cursor: default;
+  white-space: nowrap; overflow: hidden; font-family: var(--mono); font-size: 12px;
+}
+.dbg-row:hover { background: #2a2d2e; }
+.dbg-row.selected { background: #37373d; }
+.dbg-row input[type=checkbox] { appearance: auto; padding: 0; margin: 0 4px 0 0; }
+.dbg-scope, .dbg-thread { font-family: var(--ui); cursor: pointer; }
+.dbg-name { color: #c586c0; overflow: hidden; text-overflow: ellipsis; }
+.dbg-scope .dbg-name, .dbg-thread span { color: var(--text); }
+.dbg-sep { color: var(--muted); }
+.dbg-value { color: #b5cea8; overflow: hidden; text-overflow: ellipsis; }
+.dbg-value.dbg-string { color: #ce9178; }
+.dbg-value.dbg-error { color: var(--err); }
+.dbg-where { color: var(--muted); margin-left: auto; }
+.dbg-detail { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.dbg-count { color: var(--muted); margin-left: auto; font-size: 11px; }
+.dbg-badge { margin-left: auto; color: #ffcc00; font-size: 11px; text-transform: uppercase; }
+.dbg-frame { padding-left: 26px; cursor: pointer; }
+.dbg-frame .dbg-name { color: var(--text); }
+.dbg-unverified { opacity: 0.6; }
+.dbg-empty { color: var(--muted); padding: 4px 12px; font-style: italic; }
+.dbg-x { background: transparent; padding: 0 2px; margin-left: 4px; color: var(--muted); line-height: 0; visibility: hidden; }
+.dbg-row:hover .dbg-x { visibility: visible; }
+.dbg-add, .dbg-edit { margin: 4px 8px; width: calc(100% - 16px); padding: 2px 6px; font-size: 12px; font-family: var(--mono); border-radius: 3px; background: #3c3c3c; }
+.dbg-edit { margin: 0; width: auto; flex: 1; }
+
+#debug-console { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#dbg-output { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
+#dbg-input { margin: 0 8px 6px; border-radius: 3px; font-family: var(--mono); font-size: 12px; background: #1e1e1e; }
+.dbg-line.dbg-info { color: #75beff; }
+.dbg-line.dbg-error { color: var(--err); }
+.dbg-line.dbg-input { color: var(--muted); }
+.dbg-line.dbg-result { color: #b5cea8; }
+
+.dbg-menu {
+  position: fixed; z-index: 100; min-width: 200px; padding: 4px; background: #252526;
+  border: 1px solid #454545; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.dbg-menu button { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); font-weight: 400; padding: 4px 10px; border-radius: 4px; }
+.dbg-menu button:hover { background: #04395e; }
+.dbg-menu-sep { height: 1px; margin: 4px 0; background: #454545; }
 #canvas-frame {
   width: 100%;
   height: 100%;

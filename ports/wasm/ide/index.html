@@ -6,6 +6,7 @@
     <title>BennuGD Web IDE</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/editor/editor.main.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.36/dist/codicon.css">
     <link rel="stylesheet" href="ide.css">
   </head>
   <body>
@@ -21,14 +22,9 @@
         <span class="pill" id="pill-bgdi">bgdi</span>
       </div>
       <div id="actions">
-        <div class="split-btn" id="compile-split">
-          <button type="button" id="btn-compile">Compile</button>
-          <button type="button" class="split-caret" id="btn-compile-more" aria-haspopup="menu" aria-expanded="false" aria-label="Compile options" title="Compile options">▾</button>
-          <div id="compile-menu" class="split-menu" role="menu" hidden>
-            <button type="button" role="menuitem" id="btn-compile-debug" title="Compile with -g and show the debug bar">Debug</button>
-          </div>
-        </div>
+        <button type="button" id="btn-compile">Compile</button>
         <button type="button" id="btn-run">Run</button>
+        <button type="button" id="dbg-start" title="Start Debugging (F5)"><span class="codicon codicon-debug-alt" aria-hidden="true"></span> Debug</button>
         <button type="button" class="secondary" id="btn-stop">Stop</button>
         <button type="button" class="secondary" id="btn-export">Export</button>
         <a class="hint" href="../">Player</a>
@@ -37,7 +33,11 @@
 
     <main id="work">
       <section class="pane" id="explorer-pane">
-        <div class="pane-h" title="Explorer">
+        <div class="pane-tabs" role="tablist">
+          <button type="button" role="tab" class="tab active" id="tab-explorer" title="Explorer"><span class="codicon codicon-files" aria-hidden="true"></span> Explorer</button>
+          <button type="button" role="tab" class="tab" id="tab-debug" title="Run and Debug"><span class="codicon codicon-debug-alt-small" aria-hidden="true"></span> Run and Debug</button>
+        </div>
+        <div class="pane-h" id="explorer-tools" title="Explorer">
           <div class="row">
             <select id="sample-select" aria-label="Load sample">
               <option value="">Sample…</option>
@@ -48,6 +48,12 @@
           </div>
         </div>
         <div id="files" title="Right-click for actions. Drop files or folders here. Drag items to a folder to move them."></div>
+        <div id="debug-view" hidden>
+          <div class="dbg-section" id="dbg-variables"></div>
+          <div class="dbg-section" id="dbg-watch"></div>
+          <div class="dbg-section" id="dbg-stack"></div>
+          <div class="dbg-section" id="dbg-breakpoints"></div>
+        </div>
       </section>
       <div id="explorer-split" role="separator" aria-orientation="vertical" aria-label="Resize explorer"></div>
 
@@ -56,21 +62,26 @@
           <span id="editor-title">Monaco</span>
           <button type="button" class="secondary" id="btn-delete">Delete</button>
         </div>
-        <div id="editor"></div>
+        <div id="editor-wrap">
+          <div id="editor"></div>
+          <div id="debug-toolbar" role="toolbar" aria-label="Debug" hidden>
+            <button type="button" id="dbg-continue" title="Continue (F5)"><span class="codicon codicon-debug-continue"></span></button>
+            <button type="button" id="dbg-pause" title="Pause (F6)" hidden><span class="codicon codicon-debug-pause"></span></button>
+            <button type="button" id="dbg-next" title="Step Over (F10)"><span class="codicon codicon-debug-step-over"></span></button>
+            <button type="button" id="dbg-step-in" title="Step Into (F11)"><span class="codicon codicon-debug-step-into"></span></button>
+            <button type="button" id="dbg-step-out" title="Step Out (Shift+F11)"><span class="codicon codicon-debug-step-out"></span></button>
+            <button type="button" id="dbg-step-back" title="Step Back"><span class="codicon codicon-debug-step-back"></span></button>
+            <button type="button" id="dbg-reverse" title="Reverse Continue"><span class="codicon codicon-debug-reverse-continue"></span></button>
+            <button type="button" id="dbg-restart" title="Restart (Ctrl/Cmd+Shift+F5)"><span class="codicon codicon-debug-restart"></span></button>
+            <button type="button" id="dbg-stop" title="Stop (Shift+F5)"><span class="codicon codicon-debug-stop"></span></button>
+            <span id="debug-state"></span>
+          </div>
+        </div>
       </section>
       <div id="player-split" role="separator" aria-orientation="vertical" aria-label="Resize canvas"></div>
 
       <section class="pane" id="player-pane">
         <div class="pane-h">Canvas (bgdi)</div>
-        <div id="debug-bar" hidden>
-          <button type="button" class="secondary" id="dbg-console" title="Open or close the in-game console (Alt+C)" disabled>Console</button>
-          <button type="button" class="secondary" id="dbg-step" title="One Bennu statement (F8)" disabled>Step</button>
-          <button type="button" class="secondary" id="dbg-frame" title="Run until this frame ends (F10)" disabled>Frame</button>
-          <button type="button" class="secondary" id="dbg-proc" title="Run until the next process (F11)" disabled>Proc</button>
-          <button type="button" class="secondary" id="dbg-go" title="Continue (F5)" disabled>Go</button>
-          <input id="dbg-cmd" placeholder="SHOW n  ·  BREAK Main  ·  LOCALS 65535" disabled aria-label="Debug command">
-          <button type="button" class="secondary" id="dbg-send" title="Send the command to the debug console" disabled>Send</button>
-        </div>
         <div id="player">
           <div id="player-empty">Compile a .prg, then Run to start bgdi.</div>
           <iframe id="canvas-frame" hidden title="BennuGD interpreter"></iframe>
@@ -80,8 +91,15 @@
 
     <div id="term-split" role="separator" aria-orientation="horizontal" aria-label="Resize terminal"></div>
     <section id="term-wrap">
-      <div class="pane-h">Terminal</div>
+      <div class="pane-tabs" role="tablist">
+        <button type="button" role="tab" class="tab active" id="tab-terminal"><span class="codicon codicon-terminal" aria-hidden="true"></span> Terminal</button>
+        <button type="button" role="tab" class="tab" id="tab-console"><span class="codicon codicon-debug-console" aria-hidden="true"></span> Debug Console</button>
+      </div>
       <div id="term"></div>
+      <div id="debug-console" hidden>
+        <div id="dbg-output" role="log"></div>
+        <input id="dbg-input" placeholder="Evaluate an expression while paused (Enter)" spellcheck="false" aria-label="Debug Console input">
+      </div>
     </section>
 
     <div id="ctx-menu" hidden role="menu" aria-label="Explorer"></div>

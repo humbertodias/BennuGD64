@@ -36,7 +36,8 @@ belong to the game. The existing `-d` diagnostic option and the
   Without the switch the interpreter ignores this variable.
 - Emscripten builds support `--debug` through `bgdi-debug.js` and
   `bgdi-debug.wasm`. The host supplies commands via `globalThis.debugInput`
-  and embeds the existing canvas directly.
+  and embeds the existing canvas directly. The web IDE does this through a
+  DAP adapter in the page; see [Web IDE](dap.md#web-ide).
 
 ## Building
 

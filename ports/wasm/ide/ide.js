@@ -8,6 +8,7 @@ import { openExportDialog } from './export-dialog.js';
 import { platformById } from './export-platforms.js';
 import { Shell } from './shell.js';
 import { registerBennu, attachBennuFeatures } from './bennu-lang.js';
+import { createDebugger } from './debug-ui.js';
 
 const SAMPLE_NAMES = [
   'hello', 'fire', 'firework', 'rain', 'starfield', 'keyboard', 'joystick', 'wpad'
@@ -42,6 +43,7 @@ let currentPath = 'hello.prg';
 let selectedPath = 'hello.prg';
 let editorLocked = false;
 let bennuFeatures = null; // language features, from bennu-lang.js
+let debugUi = null;       // Run and Debug, from debug-ui.js
 let term;
 let fit;
 let shell;
@@ -421,8 +423,8 @@ function openFile(path) {
     monacoApi.editor.setModelLanguage(editor.getModel(), languageFor(path));
   }
   renderExplorer();
-  paintDebugMarks(false);
   if (bennuFeatures) bennuFeatures.opened();
+  if (debugUi) debugUi.opened();
 }
 
 function flushEditor() {
@@ -443,8 +445,6 @@ function setDcbPill(info) {
   }
   pill('pill-dcb', `${info.kind} ${info.label}`, info.runtimeOk ? 'ok' : 'warn');
 }
-
-let debugBuild = false;
 
 async function compileInner(srcPath, debug = false) {
   flushEditor();
@@ -476,7 +476,6 @@ async function compileInner(srcPath, debug = false) {
     log(formatDcb(info), !info.ok);
     setDcbPill(info);
     pill('pill-bgdc', result.exitCode === 0 ? 'bgdc ok' : `bgdc ${result.exitCode}`, result.exitCode === 0 ? 'ok' : 'warn');
-    if (result.exitCode === 0) setDebugBar(!!debug);
     renderExplorer();
     if (currentPath === out) openFile(out);
     return { path: out, info, ok: info.ok && info.runtimeOk };
@@ -492,14 +491,26 @@ function compile(srcPath, debug = false) {
 }
 
 function stopGame() {
+  if (debugUi && debugUi.active()) return debugUi.stop();
+  hideGame();
+}
+
+function hideGame() {
   frame.hidden = true;
   empty.hidden = false;
   frame.removeAttribute('src');
+  frameDebug = false;
   pill('pill-bgdi', 'bgdi', '');
-  setDebugLive(false);
 }
 
-function runGame(dcbPath) {
+let frameDebug = false; // the frame runs bgdi-debug for the debugger
+
+function postToFrame(message) {
+  if (frame.contentWindow && !frame.hidden) frame.contentWindow.postMessage(message, '*');
+}
+
+// debug: run bgdi-debug --debug (run.html?debug=1) for debug-ui.js.
+function runGame(dcbPath, debug = false) {
   empty.hidden = true;
   frame.hidden = false;
   pill('pill-bgdi', 'bgdi…', 'warn');
@@ -512,10 +523,12 @@ function runGame(dcbPath) {
   };
   frame.removeAttribute('src');
   frame.onload = send;
-  frame.src = 'run.html';
+  frameDebug = debug;
+  frame.src = debug ? 'run.html?debug=1' : 'run.html';
 }
 
 async function runTarget(path) {
+  if (debugUi && debugUi.active()) await debugUi.stop();
   if (path && isRunnableDcb(path)) {
     flushEditor();
     const bytes = vfs.read(path);
@@ -534,7 +547,7 @@ async function runTarget(path) {
     runGame(path);
     return;
   }
-  const compiled = await compileInner(path, debugBuild);
+  const compiled = await compileInner(path, false);
   if (!compiled || !compiled.ok) {
     log('Not running: DCB missing or incompatible.', true);
     return;
@@ -823,280 +836,24 @@ function bindExplorerMenu() {
 
 function onParentMessage(ev) {
   const msg = ev.data;
-  if (!msg || typeof msg !== 'object') return;
+  if (!msg || typeof msg !== 'object' || ev.source !== frame.contentWindow) return;
+  const debugging = frameDebug && debugUi && debugUi.active();
   if (msg.type === 'bgdi-ready') pill('pill-bgdi', 'bgdi ready', 'ok');
   if (msg.type === 'bgdi-start') {
-    pill('pill-bgdi', 'bgdi running', 'ok');
-    log(`[bgdi] ${msg.entry}`);
-    setDebugLive(true);
+    pill('pill-bgdi', debugging ? 'bgdi-debug running' : 'bgdi running', 'ok');
+    log(`[${debugging ? 'bgdi-debug' : 'bgdi'}] ${msg.entry}`);
   }
-  if (msg.type === 'bgdi-print') log(msg.text, !!msg.err);
+  // While debugging, the program's output goes to the Debug Console.
+  if (msg.type === 'bgdi-print') {
+    if (debugging) debugUi.vmPrint(msg.text);
+    else log(msg.text, !!msg.err);
+  }
+  if (msg.type === 'bgdi-dbg' && debugging) debugUi.vmLines(msg.lines);
   if (msg.type === 'bgdi-exit') {
     pill('pill-bgdi', `bgdi exit ${msg.code}`, msg.code ? 'warn' : 'ok');
     log(`[bgdi] exit ${msg.code}`);
-    setDebugLive(false);
+    if (debugging) debugUi.vmExit(msg.code);
   }
-  if (msg.type === 'bgdi-debug' && !frame.hidden) {
-    showDebugStop(msg.file, msg.line, msg.proc, msg.id);
-  }
-}
-
-let debugConsole = false;
-let debugLive = false;
-
-function setDebugLive(on) {
-  debugLive = !!on;
-  debugConsole = false;
-  const bar = document.getElementById('debug-bar');
-  bar.querySelectorAll('button, input').forEach((el) => { el.disabled = !on; });
-  document.getElementById('dbg-console').classList.remove('dbg-on');
-  if (!on) clearDebugStop();
-}
-
-function setDebugBar(on) {
-  debugBuild = !!on;
-  const bar = document.getElementById('debug-bar');
-  bar.hidden = !debugBuild;
-  if (!debugBuild) clearDebugStop();
-  else bar.querySelectorAll('button, input').forEach((el) => { el.disabled = !debugLive; });
-}
-
-let debugStop = null;
-let debugDecos = [];
-let debugSyncing = false;
-const DEBUG_STMT = /^\s*debug\s*;\s*(?:\/\/.*)?$/i;
-const DEBUG_IMPORT = /^\s*import\s+["']mod_debug["']\s*;?\s*(?:\/\/.*)?$/i;
-
-function importInsertIndex(lines) {
-  let i = 0;
-  while (i < lines.length && !lines[i].trim()) i++;
-  while (i < lines.length && /^\s*\/\//.test(lines[i])) i++;
-  while (i < lines.length && !lines[i].trim()) i++;
-  let at = i;
-  while (i < lines.length) {
-    if (/^\s*import\s+/i.test(lines[i])) {
-      at = i + 1;
-      i++;
-      continue;
-    }
-    if (!lines[i].trim()) {
-      i++;
-      continue;
-    }
-    break;
-  }
-  return at;
-}
-
-function placeDebugImport(lines) {
-  const hasDebug = lines.some((line) => DEBUG_STMT.test(line));
-  const removed = [];
-  const kept = [];
-  lines.forEach((line, index) => {
-    if (DEBUG_IMPORT.test(line)) removed.push(index);
-    else kept.push(line);
-  });
-  if (hasDebug && removed.length === 1) return { lines, removed: [], inserted: -1 };
-  if (!hasDebug) return { lines: kept, removed, inserted: -1 };
-  const semi = kept.some((line) => /^\s*import\s+\S.*;\s*(?:\/\/.*)?$/i.test(line)) ? ';' : '';
-  const at = importInsertIndex(kept);
-  kept.splice(at, 0, `import "mod_debug"${semi}`);
-  return { lines: kept, removed, inserted: at };
-}
-
-function mapDebugIndex(index, removed, inserted) {
-  const next = index - removed.filter((at) => at < index).length;
-  return inserted >= 0 && inserted <= next ? next + 1 : next;
-}
-
-function writeDebugProgram(lines, lineNumber, column) {
-  const model = editor.getModel();
-  const text = lines.join(model.getEOL());
-  if (text === model.getValue()) return;
-  debugSyncing = true;
-  editor.executeEdits('debug-gutter', [{ range: model.getFullModelRange(), text }]);
-  debugSyncing = false;
-  const max = editor.getModel().getLineCount();
-  const line = Math.max(1, Math.min(lineNumber, max));
-  editor.setPosition({ lineNumber: line, column: Math.max(1, column || 1) });
-  editor.revealLineInCenterIfOutsideViewport(line);
-}
-
-function syncDebugImport(cursor) {
-  if (debugSyncing || !editor || editorLocked || !/\.prg$/i.test(currentPath || '')) return;
-  const model = editor.getModel();
-  if (!model) return;
-  const lines = model.getLinesContent();
-  const placed = placeDebugImport(lines);
-  if (placed.lines === lines) return;
-  const pos = cursor || editor.getPosition() || { lineNumber: 1, column: 1 };
-  const mapped = mapDebugIndex(pos.lineNumber - 1, placed.removed, placed.inserted);
-  writeDebugProgram(placed.lines, mapped + 1, pos.column);
-}
-
-function toggleDebugLine(lineNumber) {
-  if (debugSyncing || !editor || editorLocked || !/\.prg$/i.test(currentPath || '')) return;
-  const model = editor.getModel();
-  if (!model) return;
-  const lines = model.getLinesContent();
-  const index = lineNumber - 1;
-  if (index < 0 || index >= lines.length) return;
-  let focus = index;
-  if (DEBUG_STMT.test(lines[index])) {
-    lines.splice(index, 1);
-    focus = Math.min(index, Math.max(0, lines.length - 1));
-  } else {
-    const indent = (lines[index].match(/^[ \t]*/) || [''])[0];
-    if (!lines[index].trim()) lines[index] = indent + 'DEBUG;';
-    else {
-      lines.splice(index, 0, indent + 'DEBUG;');
-      focus = index;
-    }
-  }
-  const placed = placeDebugImport(lines);
-  writeDebugProgram(placed.lines, mapDebugIndex(focus, placed.removed, placed.inserted) + 1, 1);
-  paintDebugMarks(false);
-}
-
-function findSourcePath(file) {
-  const norm = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
-  const files = vfs.list().filter((p) => !vfs.isDir(p));
-  if (norm && files.includes(norm)) return norm;
-  const base = norm.slice(norm.lastIndexOf('/') + 1);
-  const hits = base ? files.filter((p) => p === base || p.endsWith('/' + base)) : [];
-  if (currentPath && hits.includes(currentPath)) return currentPath;
-  return hits[0] || null;
-}
-
-function paintDebugMarks(reveal) {
-  if (!editor || !monacoApi) return;
-  const marks = [];
-  const model = editor.getModel();
-  if (model && !editorLocked && /\.prg$/i.test(currentPath || '')) {
-    const count = model.getLineCount();
-    for (let i = 1; i <= count; i++) {
-      if (!DEBUG_STMT.test(model.getLineContent(i))) continue;
-      marks.push({
-        range: new monacoApi.Range(i, 1, i, 1),
-        options: {
-          glyphMarginClassName: 'debug-bp-glyph',
-          glyphMarginHoverMessage: { value: 'Click to remove DEBUG' }
-        }
-      });
-    }
-    if (debugStop && debugStop.path === currentPath) {
-      const line = Math.max(1, Math.min(debugStop.line, count));
-      marks.push({
-        range: new monacoApi.Range(line, 1, line, 1),
-        options: {
-          isWholeLine: true,
-          className: 'debug-current-line',
-          glyphMarginClassName: 'debug-current-glyph',
-          overviewRuler: {
-            color: '#e2b340',
-            position: monacoApi.editor.OverviewRulerLane.Full
-          }
-        }
-      });
-      if (reveal) editor.revealLineInCenter(line);
-    }
-  }
-  debugDecos = editor.deltaDecorations(debugDecos, marks);
-}
-
-function clearDebugStop() {
-  debugStop = null;
-  paintDebugMarks(false);
-}
-
-function showDebugStop(file, line, proc, id) {
-  const path = findSourcePath(file);
-  const n = line | 0;
-  if (!path || n < 1) {
-    log(`break ${proc || '?'}(${id}) ${file || '?'}:${n}`);
-    return;
-  }
-  debugStop = { path, line: n, proc, id };
-  if (path !== currentPath) openFile(path);
-  paintDebugMarks(true);
-  log(`break ${proc || '?'}(${id}) ${path}:${n}`);
-}
-
-function sendDebugKeys(keys) {
-  if (!frame.contentWindow || frame.hidden) return;
-  frame.contentWindow.postMessage({ type: 'debug-keys', keys }, '*');
-}
-
-function debugSpec(ch) {
-  if (ch === ' ') return { key: ' ', code: 'Space' };
-  if (ch === '.') return { key: '.', code: 'Period' };
-  if (ch === '_') return { key: '_', code: 'Minus', shift: true };
-  if (ch === '-') return { key: '-', code: 'Minus' };
-  if (ch === '=') return { key: '=', code: 'Equal' };
-  if (ch === '+') return { key: '+', code: 'Equal', shift: true };
-  if (ch === '(') return { key: '(', code: 'Digit9', shift: true };
-  if (ch === ')') return { key: ')', code: 'Digit0', shift: true };
-  if (ch === '*') return { key: '*', code: 'Digit8', shift: true };
-  if (ch === '/') return { key: '/', code: 'Slash' };
-  if (ch === ',') return { key: ',', code: 'Comma' };
-  if (ch >= 'a' && ch <= 'z') return { key: ch, code: 'Key' + ch.toUpperCase() };
-  if (ch >= 'A' && ch <= 'Z') return { key: ch, code: 'Key' + ch, shift: true };
-  if (ch >= '0' && ch <= '9') return { key: ch, code: 'Digit' + ch };
-  return null;
-}
-
-function consoleKeys() {
-  if (debugConsole) return [];
-  debugConsole = true;
-  document.getElementById('dbg-console').classList.add('dbg-on');
-  log('Debug console on. The program must import "mod_debug". Step runs one statement.');
-  return [{ key: 'c', code: 'KeyC', alt: true }];
-}
-
-function debugCommand(text) {
-  const keys = [];
-  const skipped = [];
-  for (const ch of text) {
-    const spec = debugSpec(ch);
-    if (spec) keys.push(spec);
-    else skipped.push(ch);
-  }
-  keys.push({ key: 'Enter', code: 'Enter' });
-  return { keys, skipped };
-}
-
-function bindDebugBar() {
-  const go = (key, code) => {
-    sendDebugKeys([...consoleKeys(), { key, code }]);
-  };
-  document.getElementById('dbg-console').onclick = () => {
-    sendDebugKeys([{ key: 'c', code: 'KeyC', alt: true }]);
-    debugConsole = !debugConsole;
-    document.getElementById('dbg-console').classList.toggle('dbg-on', debugConsole);
-    if (debugConsole) log('Debug console on. The program must import "mod_debug". Step runs one statement.');
-  };
-  document.getElementById('dbg-step').onclick = () => go('F8', 'F8');
-  document.getElementById('dbg-frame').onclick = () => go('F10', 'F10');
-  document.getElementById('dbg-proc').onclick = () => go('F11', 'F11');
-  document.getElementById('dbg-go').onclick = () => go('F5', 'F5');
-  const send = () => {
-    const text = document.getElementById('dbg-cmd').value.trim();
-    if (!text) return;
-    const command = debugCommand(text);
-    if (command.skipped.length) {
-      log('Debug command skipped unsupported characters: ' + command.skipped.join(' '));
-      return;
-    }
-    sendDebugKeys([...consoleKeys(), ...command.keys]);
-    log('> ' + text);
-  };
-  document.getElementById('dbg-send').onclick = send;
-  document.getElementById('dbg-cmd').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      send();
-    }
-  });
 }
 
 async function loadSamples() {
@@ -1317,36 +1074,8 @@ function bindTermResize() {
   });
 }
 
-function bindCompileMenu() {
-  const wrap = document.getElementById('compile-split');
-  const caret = document.getElementById('btn-compile-more');
-  const menu = document.getElementById('compile-menu');
-  const close = () => {
-    menu.hidden = true;
-    caret.setAttribute('aria-expanded', 'false');
-  };
-  caret.onclick = (e) => {
-    e.stopPropagation();
-    const open = menu.hidden;
-    menu.hidden = !open;
-    caret.setAttribute('aria-expanded', open ? 'true' : 'false');
-  };
-  document.getElementById('btn-compile-debug').onclick = () => {
-    close();
-    compile(undefined, true);
-  };
-  document.addEventListener('pointerdown', (e) => {
-    if (menu.hidden || wrap.contains(e.target)) return;
-    close();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close();
-  });
-}
-
 function bindUi() {
   document.getElementById('btn-compile').onclick = () => compile();
-  bindCompileMenu();
   document.getElementById('btn-run').onclick = () => compileAndRun();
   document.getElementById('btn-stop').onclick = () => stopGame();
   document.getElementById('btn-export').onclick = () => exportGame();
@@ -1427,7 +1156,7 @@ async function main() {
 
   log('BennuGD Web IDE');
   log('Virtual FS → bgdc.wasm → DCB detector → bgdi → canvas');
-  log('Ctrl/Cmd+Space opens IntelliSense. Ctrl/Cmd+Shift+B compiles. Ctrl/Cmd+Enter runs. F1 opens the command palette.');
+  log('Ctrl/Cmd+Space opens IntelliSense. Ctrl/Cmd+Shift+B compiles. Ctrl/Cmd+Enter runs. F5 debugs, F9 toggles a breakpoint. F1 opens the command palette.');
   log('Click the terminal and type help for commands.');
 
   monacoApi = await loadMonaco();
@@ -1461,26 +1190,37 @@ async function main() {
     open: (path) => openFile(path),
     log
   });
-  editor.onDidChangeModelContent((ev) => {
-    paintDebugMarks(false);
+  editor.onDidChangeModelContent(() => {
     if (!editorLocked) bennuFeatures.changed();
-    if (!ev.isUndoing && !ev.isRedoing) syncDebugImport();
   });
-  editor.onMouseDown((ev) => {
-    const kind = monacoApi.editor.MouseTargetType;
-    const type = ev.target.type;
-    const gutter = type === kind.GUTTER_GLYPH_MARGIN;
-    if (!gutter || !ev.target.position) return;
-    ev.event.preventDefault();
-    ev.event.stopPropagation();
-    toggleDebugLine(ev.target.position.lineNumber);
+  debugUi = createDebugger(monacoApi, editor, {
+    currentPath: () => currentPath,
+    open: (path) => openFile(path),
+    isSource: (path) => /\.(prg|inc|h)$/i.test(path || '') && vfs.has(path) && !editorLocked,
+    compileDebug: async () => {
+      if (frame && !frame.hidden) hideGame();
+      const compiled = await compile(sourcePath(), true);
+      return compiled && compiled.ok ? compiled.path : null;
+    },
+    startVm: (program) => {
+      runGame(program, true);
+      return {
+        send: (text) => postToFrame({ type: 'debug-input', text }),
+        pause: () => postToFrame({ type: 'debug-pause' }),
+        kill: () => {}
+      };
+    },
+    stopVm: () => hideGame(),
+    log,
+    sessionChanged: (active) => {
+      document.getElementById('dbg-start').classList.toggle('active', active);
+    }
   });
   registerIdeCommands(monacoApi, editor);
 
   await loadSamples();
   openFile('hello.prg');
   bindUi();
-  bindDebugBar();
 
   try {
     await loadBgdc();

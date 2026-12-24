@@ -15,6 +15,8 @@ Open `http://localhost:8080/`. Drop a `.dcb` plus assets (or a game folder) onto
 `bgdc.wasm` and runs the result in `bgdi`. Completion, hover, go to
 definition, signatures, outline and errors while typing come from
 `bgdc.wasm --symbols`; see [the language server guide](../../doc/lsp.md#the-web-ide).
+**Debug** (F5) runs `bgdi-debug` with breakpoints, stepping, variables, watches
+and a Debug Console, as in VS Code; see [the DAP guide](../../doc/dap.md#web-ide).
 
 ## Libretro
 

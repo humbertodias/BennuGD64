@@ -129,6 +129,32 @@ The native adapter supports local launch. To attach a stdio DAP client
 to an existing browser VM use the [loopback bridge](../tools/ext/vscode/README.md#attach-to-a-browser-game).
 The browser retains ownership of the interpreter and Game Preview.
 
+## Web IDE
+
+The browser IDE in `ports/wasm/ide` debugs with the same protocol. A browser
+cannot start `bgdi-dap`, so `dap-adapter.js` ports its standard path (all of
+the above except the div-ide profile) and runs in the page; `dap-expression.js`
+ports the expression, condition and logpoint rules. The adapter drives
+`bgdi-debug.js --debug` in the game frame (`run.html?debug=1`): `@dbg` records
+arrive by `postMessage`, and commands go back through `globalThis.debugCommands`
+and `globalThis.debugPause`. `debug-ui.js` is the client, laid out like VS Code:
+
+- **Debug** (F5) compiles with `-g` and starts; the floating toolbar has
+  Continue/Pause (F5/F6), Step Over (F10), Step Into (F11), Step Out (⇧F11),
+  Step Back, Reverse Continue, Restart (Ctrl/⌘⇧F5) and Stop (⇧F5).
+- **Breakpoints** are set in the gutter (click, or F9 on the cursor's line).
+  Right-click adds a conditional breakpoint, a hit count or a logpoint, and
+  edits, disables or removes one. They follow edits to the file.
+- **Run and Debug** beside the Explorer shows Variables (double-click edits,
+  the menu adds a watch or a data breakpoint), Watch, Call Stack (one thread
+  per process) and Breakpoints, with the runtime errors filter.
+- **Debug Console** beside the Terminal shows the program's output, logpoints
+  and stops, and evaluates expressions while paused. Hovering a name while
+  paused shows its value.
+
+The debug keys work while the editor has focus. The game frame takes the
+keyboard when it is clicked, and after a restart; use the toolbar then.
+
 ## div-ide desktop profile
 
 The optional capability `bennuStudio: 1` enables div-ide to request the

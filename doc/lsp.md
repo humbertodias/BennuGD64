@@ -13,6 +13,8 @@ debugging. It offers:
 | Hover: declaration, type, constant value, module of a function, members of a type | `textDocument/hover` |
 | Parameters of the process or module function being called | `textDocument/signatureHelp` |
 | Outline: processes with their parameters and private variables, types with their members, constants, globals and locals | `textDocument/documentSymbol` |
+| Auto-import: functions and constants of modules the program does not import yet complete after the rest, and accepting one adds the `import` line | `textDocument/completion` (`additionalTextEdits`) |
+| Quick fix "Import mod_…" on an unknown name that a module exports | `textDocument/codeAction` |
 
 ## How it works
 
@@ -65,6 +67,15 @@ include the same file.
   folder cannot load a library from it. A static `bgdc` has its modules built in.
 - **Module functions** have no source location: hover shows their signature
   and module, and go to definition does nothing.
+- **Auto-import needs a static `bgdc`.** It lists the exports of the `mod_*`
+  modules built into the compiler; a shared `bgdc` reports none. A `lib*`
+  module comes with the `mod_*` modules that need it, so its constants are
+  not offered on their own. The import line goes after the file's last
+  `import` (with a `;` if that line has one), else after a `PROGRAM` line,
+  else at the top.
+- **A quick fix needs the error on that name.** `bgdc` reports only the first
+  error, and an unknown function only at the end of the program ("Undefined
+  procedure"), so a second unknown name gets its fix after the first is fixed.
 
 ## The web IDE
 
@@ -82,6 +93,8 @@ from `bgdc-lsp`; `bennu-lang.js` connects them to Monaco. Differences:
 - **`import "…"`** completes the modules built into `bgdc.wasm`, from the
   report's `modules` list; `include "…"` completes the project's sources.
 - **Go to definition** opens the target file in the IDE.
+- **Auto-import and the quick fix** work as in `bgdc-lsp`; `bgdc.wasm` is
+  static, so every module is offered.
 
 ## Build and test
 

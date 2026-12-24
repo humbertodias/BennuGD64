@@ -18,7 +18,9 @@ Restart VS Code after changing PATH.
 
 With `bgdc-lsp` installed next to `bgdc`, the extension adds completion,
 go to definition, hover, signature help, the outline and compiler errors
-as you type. The server runs `bgdc` on your unsaved text; it writes no DCB.
+as you type. Completion also offers the functions of modules you have not
+imported and adds the `import` line, and an unknown name gets an
+"Import mod_…" quick fix. The server runs `bgdc` on your unsaved text; it writes no DCB.
 Discovery works as for `bgdi-dap`; otherwise set **BennuGD: Server Path**
 (`bennugd.serverPath`). A file that another PRG includes is analysed
 through that PRG. If the workspace has several programs, set

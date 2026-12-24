@@ -69,6 +69,20 @@ export class Analysis {
       defined: s.defined !== false,
       path: fileOf(s.file == null ? -1 : s.file)
     }));
+    // Exports of modules the program does not import, for auto-import.
+    this.available = (report.available || []).map((s) => ({
+      name: s.name || '',
+      kind: s.kind || '',
+      type: s.type || '',
+      container: '',
+      module: s.module || '',
+      value: s.value == null ? '' : String(s.value),
+      signature: s.signature || '',
+      line: 0,
+      end: 0,
+      defined: true,
+      path: ''
+    }));
     this.diagnostics = (report.diagnostics || []).map((d) => {
       let path = fileOf(d.file == null ? -1 : d.file);
       let message = d.message || '';
@@ -206,7 +220,14 @@ export class Analysis {
     return s ? { path: s.path, ...this.site(s) } : null;
   }
 
-  // Items of { label, kind, detail }; kind is a symbol kind, 'keyword' or 'module'.
+  // The export of a module not imported yet that is named name, or null.
+  availableFor(name) {
+    const wanted = String(name || '').toUpperCase();
+    return this.available.find((s) => s.name === wanted) || null;
+  }
+
+  // Items of { label, kind, detail, module? }; kind is a symbol kind or 'keyword'.
+  // An item with module comes from a module the program does not import yet.
   completion(path, line, text, column) {
     const items = [];
     const seen = new Set();
@@ -243,6 +264,11 @@ export class Analysis {
       if (seen.has(k.toUpperCase())) continue;
       seen.add(k.toUpperCase());
       items.push({ label: k, kind: 'keyword', detail: '' });
+    }
+    for (const s of this.available) {
+      if (seen.has(s.name)) continue;
+      seen.add(s.name);
+      items.push({ label: s.name.toLowerCase(), kind: s.kind, detail: this.declaration(s) + ' (import ' + s.module + ')', module: s.module });
     }
     return items;
   }
@@ -349,4 +375,25 @@ function afterDot(text, start) {
   let i = start;
   while (i > 0 && /[ \t]/.test(text[i - 1])) i--;
   return i > 0 && text[i - 1] === '.';
+}
+
+// Where import "module" goes in a source: after its last import, else after a
+// PROGRAM line, else at the top; with or without ";" as the file does.
+// Returns { line, column, text }: insert text at that 1-based line and 0-based column.
+export function importEdit(source, module) {
+  const lines = String(source).split(/\r?\n/);
+  let anchor = -1;
+  let semicolon = true;
+  let imports = false;
+  lines.forEach((raw, i) => {
+    const rest = raw.trimStart().toLowerCase();
+    if (/^import[ "]/.test(rest)) {
+      anchor = i;
+      semicolon = rest.includes(';');
+      imports = true;
+    } else if (!imports && /^program /.test(rest)) anchor = i;
+  });
+  const line = 'import "' + module + '"' + (semicolon ? ';' : '');
+  if (anchor < 0) return { line: 1, column: 0, text: line + '\n' };
+  return { line: anchor + 1, column: lines[anchor].length, text: '\n' + line };
 }

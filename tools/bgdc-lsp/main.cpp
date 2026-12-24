@@ -211,6 +211,7 @@ struct Analysis {
     vector<string> keys;
     vector<fs::path> paths;
     vector<Symbol> symbols;
+    vector<Symbol> available; // exports of modules the program does not import
     vector<Diagnostic> diagnostics;
     bool complete = false;
 
@@ -326,6 +327,8 @@ class Server {
             return completion(params);
         if (method == "textDocument/signatureHelp")
             return signature_help(params);
+        if (method == "textDocument/codeAction")
+            return code_actions(params);
         throw MethodNotFound{};
     }
 
@@ -406,7 +409,8 @@ class Server {
                   {"hoverProvider", true},
                   {"definitionProvider", true},
                   {"documentSymbolProvider", true},
-                  {"signatureHelpProvider", {{"triggerCharacters", {"(", ","}}}}}},
+                  {"signatureHelpProvider", {{"triggerCharacters", {"(", ","}}}},
+                  {"codeActionProvider", {{"codeActionKinds", {"quickfix"}}}}}},
                 {"serverInfo", {{"name", "bgdc-lsp"}}}};
     }
 
@@ -635,6 +639,16 @@ class Server {
                 path = result.paths[file];
             }
         };
+        for (auto &item : report.value("available", Json::array())) {
+            Symbol s;
+            s.name      = item.value("name", "");
+            s.kind      = item.value("kind", "");
+            s.type      = item.value("type", "");
+            s.module    = item.value("module", "");
+            s.value     = item.value("value", "");
+            s.signature = item.value("signature", "");
+            result.available.push_back(std::move(s));
+        }
         for (auto &item : report.value("symbols", Json::array())) {
             Symbol s;
             s.name      = item.value("name", "");
@@ -1036,7 +1050,85 @@ class Server {
         for (auto *word : keywords)
             if (seen.insert(upper(word)).second)
                 items.push_back({{"label", word}, {"kind", 14}});
+        // Auto-import: the exports of modules not imported yet, after the rest;
+        // accepting one adds the import line.
+        if (!a->available.empty()) {
+            std::map<string, Json> edits;
+            for (auto &s : a->available) {
+                if (!seen.insert(s.name).second)
+                    continue;
+                auto edit = edits.find(s.module);
+                if (edit == edits.end())
+                    edit = edits.emplace(s.module, import_edit(c.key, c.path, s.module)).first;
+                items.push_back({{"label", lower(s.name)},
+                                 {"kind", completion_kind(s.kind)},
+                                 {"detail", declaration(*a, s) + " (import " + s.module + ")"},
+                                 {"labelDetails", {{"description", "import " + s.module}}},
+                                 {"sortText", "~" + lower(s.name)},
+                                 {"additionalTextEdits", Json::array({edit->second})}});
+            }
+        }
         return items;
+    }
+
+    // The edit that adds import "module" to a file: after its last import, else
+    // after a PROGRAM line, else at the top; with or without ";" as the file does.
+    Json import_edit(const string &key, const fs::path &path, const string &module) {
+        auto &all  = lines(key, path);
+        int anchor = -1;
+        bool semicolon = true, imports = false;
+        for (size_t i = 0; i < all.size(); i++) {
+            auto text  = lower(all[i]);
+            auto first = text.find_first_not_of(" \t");
+            if (first == string::npos)
+                continue;
+            auto rest = text.substr(first);
+            bool is_import = rest.rfind("import", 0) == 0 && rest.size() > 6 && (rest[6] == ' ' || rest[6] == '"');
+            bool is_program = !imports && rest.rfind("program", 0) == 0 && rest.size() > 7 && rest[7] == ' ';
+            if (is_import) {
+                anchor    = static_cast<int>(i);
+                semicolon = rest.find(';') != string::npos;
+                imports   = true;
+            } else if (is_program)
+                anchor = static_cast<int>(i);
+        }
+        string line = "import \"" + module + "\"" + (semicolon ? ";" : "");
+        if (anchor < 0)
+            return {{"range", range(0, 0, 0)}, {"newText", line + "\n"}};
+        int end = utf16_column(all[anchor], all[anchor].size());
+        return {{"range", range(anchor, end, end)}, {"newText", "\n" + line}};
+    }
+
+    // Quick fix: import the module that declares a name the compiler did not know.
+    Json code_actions(const Json &params) {
+        Json actions = Json::array();
+        auto uri     = params.at("textDocument").value("uri", "");
+        auto doc     = docs.find(uri);
+        const Document *open = doc != docs.end() ? &doc->second : open_document(document_key(params));
+        if (!open)
+            return actions;
+        auto *a = analysis_for(open->key);
+        if (!a || a->available.empty())
+            return actions;
+        std::set<string> offered;
+        for (auto &d : params.value("context", Json::object()).value("diagnostics", Json::array())) {
+            if (!d.contains("range"))
+                continue;
+            int line   = d["range"]["start"].value("line", 0) + 1;
+            auto text  = line_text(open->key, open->path, line);
+            auto name  = upper(word_at(text, byte_index(text, d["range"]["start"].value("character", 0))));
+            for (auto &s : a->available) {
+                if (s.name != name || !offered.insert(s.module).second)
+                    continue;
+                actions.push_back({{"title", "Import " + s.module},
+                                   {"kind", "quickfix"},
+                                   {"isPreferred", true},
+                                   {"diagnostics", Json::array({d})},
+                                   {"edit", {{"changes", {{uri, Json::array({import_edit(open->key, open->path, s.module)})}}}}}});
+                break;
+            }
+        }
+        return actions;
     }
 
     Json signature_help(const Json &params) {

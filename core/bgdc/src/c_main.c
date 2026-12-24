@@ -475,7 +475,19 @@ void symbols_static_modules( void )
         fake_dl_init();
         fake_dl_inited = 1;
     }
-    for ( fdl = __fake_dl ; fdl->dlname ; fdl++ ) symbols_available_module( fdl->dlname ) ;
+    for ( fdl = __fake_dl ; fdl->dlname ; fdl++ )
+    {
+        DLSYSFUNCS * f ;
+        DLCONSTANT * c ;
+
+        symbols_available_module( fdl->dlname ) ;
+        /* A lib* module comes with the mod_* modules that need it. */
+        if ( strncmp( fdl->dlname, "mod_", 4 ) || symbols_module_imported( fdl->dlname ) ) continue ;
+        for ( f = fdl->functions_exports ; f && f->name ; f++ )
+            symbols_available_function( fdl->dlname, f->name, f->paramtypes, f->type ) ;
+        for ( c = fdl->constants_def ; c && c->name ; c++ )
+            symbols_available_constant( fdl->dlname, c->name, c->type, c->code ) ;
+    }
 #endif
 }
 

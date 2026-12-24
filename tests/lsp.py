@@ -148,7 +148,7 @@ def main():
         util.write_text(UTIL)
 
         caps = lsp.request("initialize", processId=None, rootUri=uri(root), capabilities={})["capabilities"]
-        for feature in ["hoverProvider", "definitionProvider", "documentSymbolProvider"]:
+        for feature in ["hoverProvider", "definitionProvider", "documentSymbolProvider", "codeActionProvider"]:
             assert caps[feature], caps
         lsp.notify("initialized")
 
@@ -219,6 +219,34 @@ def main():
             lsp.notify("textDocument/didClose", textDocument=dict(uri=uri(other)))
             assert "hp" in {i["label"] for i in lsp.at("textDocument/completion", game, GAME, "frame;")}
             assert lsp.at("textDocument/hover", util, bad, "add(int")
+        # Auto-import: exports of modules not imported yet complete after the
+        # rest and add the import line after the last one, with its ";".
+        items = {i["label"]: i for i in lsp.at("textDocument/completion", game, GAME, "frame;")}
+        assert "additionalTextEdits" not in items["say"], items["say"]
+        edit = items["rand"]["additionalTextEdits"][0]
+        last = where(GAME, 'import "mod_math";', len('import "mod_math";'))
+        assert edit == {"range": {"start": last, "end": last}, "newText": '\nimport "mod_rand";'}, edit
+        assert items["rand"]["sortText"] > items["hp"].get("sortText", "hp"), items["rand"]
+
+        # Quick fix for a module function called without its import; this file
+        # writes imports without ";".
+        loose = root / "loose.prg"
+        LOOSE = 'import "mod_say"\n\nbegin\n    say(rand(1, 6));\nend\n'
+        loose.write_text(LOOSE)
+        lsp.notify("textDocument/didOpen",
+                   textDocument=dict(uri=uri(loose), languageId="bennugd", version=1, text=LOOSE))
+        errors = lsp.published(loose)
+        assert errors and errors[0]["range"]["start"] == where(LOOSE, "rand("), errors
+        actions = lsp.request("textDocument/codeAction", textDocument={"uri": uri(loose)},
+                              range=errors[0]["range"], context={"diagnostics": errors})
+        assert [a["title"] for a in actions] == ["Import mod_rand"], actions
+        end = where(LOOSE, 'import "mod_say"', len('import "mod_say"'))
+        assert actions[0]["edit"]["changes"][uri(loose)] == [
+            {"range": {"start": end, "end": end}, "newText": '\nimport "mod_rand"'}], actions
+        fixed = LOOSE.replace('import "mod_say"', 'import "mod_say"\nimport "mod_rand"')
+        lsp.notify("textDocument/didChange", textDocument=dict(uri=uri(loose), version=2),
+                   contentChanges=[{"text": fixed}])
+        assert lsp.published(loose) == []
         assert not list(Path(tmp).rglob("*.dcb")), "an analysis wrote a DCB"
     print("LSP integration passed")
 

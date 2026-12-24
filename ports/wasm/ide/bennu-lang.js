@@ -3,7 +3,7 @@
  * bgdc.wasm --symbols report, as in tools/bgdc-lsp; nothing here lists the API. */
 
 import { analyzeWithBgdc } from './bgdc.js';
-import { Analysis } from './bennu-symbols.js';
+import { Analysis, importEdit } from './bennu-symbols.js';
 
 // Words coloured as keywords.
 const HIGHLIGHT = [
@@ -150,14 +150,21 @@ export function attachBennuFeatures(monaco, editor, hooks) {
       const here = await at(model, position);
       const items = here ? here.analysis.completion(here.path, here.line, here.text, here.column) : [];
       const afterDot = /\.\s*\w*$/.test(until);
+      const imports = new Map(); // module → the edit that imports it
+      const importFor = (module) => {
+        if (!imports.has(module)) imports.set(module, [toTextEdit(monaco, importEdit(model.getValue(), module))]);
+        return imports.get(module);
+      };
       const suggestions = items.map((item) => ({
-        label: item.label,
+        label: item.module ? { label: item.label, description: 'import ' + item.module } : item.label,
         kind: completionKind[item.kind] ?? K.Variable,
         insertText: item.label,
         detail: item.detail || undefined,
         range,
-        // The scope's own names, then the program's and the modules', snippets, keywords.
-        sortText: ({ param: '0', private: '0', public: '0', keyword: '3' }[item.kind] ?? '1') + item.label.toLowerCase()
+        // The scope's own names, then the program's and the modules', snippets,
+        // keywords, and last the exports of modules to import.
+        sortText: (item.module ? '4' : { param: '0', private: '0', public: '0', keyword: '3' }[item.kind] ?? '1') + item.label.toLowerCase(),
+        additionalTextEdits: item.module ? importFor(item.module) : undefined
       }));
       if (!afterDot) {
         for (const sn of snippets) {
@@ -174,6 +181,37 @@ export function attachBennuFeatures(monaco, editor, hooks) {
         }
       }
       return { suggestions };
+    }
+  });
+
+  // Quick fix: import the module that declares a name bgdc did not know.
+  monaco.languages.registerCodeActionProvider('bennu', {
+    async provideCodeActions(model, range, context) {
+      const actions = [];
+      const offered = new Set();
+      for (const marker of context.markers) {
+        if (marker.source !== 'bgdc') continue;
+        const here = await at(model, { lineNumber: marker.startLineNumber, column: marker.startColumn });
+        if (!here) continue;
+        const word = model.getWordAtPosition({ lineNumber: marker.startLineNumber, column: marker.startColumn });
+        const found = word && here.analysis.availableFor(word.word);
+        if (!found || offered.has(found.module)) continue;
+        offered.add(found.module);
+        actions.push({
+          title: 'Import ' + found.module,
+          kind: 'quickfix',
+          isPreferred: true,
+          diagnostics: [marker],
+          edit: {
+            edits: [{
+              resource: model.uri,
+              versionId: model.getVersionId(),
+              textEdit: toTextEdit(monaco, importEdit(model.getValue(), found.module))
+            }]
+          }
+        });
+      }
+      return { actions, dispose() {} };
     }
   });
 
@@ -270,6 +308,10 @@ export function attachBennuFeatures(monaco, editor, hooks) {
   });
 
   return { changed: () => service.changed(), opened: () => service.opened() };
+}
+
+function toTextEdit(monaco, edit) {
+  return { range: new monaco.Range(edit.line, edit.column + 1, edit.line, edit.column + 1), text: edit.text };
 }
 
 // Runs bgdc.wasm --symbols on the root program of the file in the editor, after

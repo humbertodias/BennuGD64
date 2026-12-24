@@ -11,13 +11,17 @@
  *      "diagnostics": [ { "severity": "error", "file": 0, "line": 9,
  *                         "message": "...", "token": "FOO" } ],
  *      "symbols":     [ { "name": "SPEED", "kind": "global", "type": "int",
- *                         "file": 0, "line": 5 } ] }
+ *                         "file": 0, "line": 5 } ],
+ *      "available":   [ { "name": "RAND", "kind": "sysproc", "type": "int",
+ *                         "signature": "RAND(int, int)", "module": "mod_rand" } ] }
  *
  *  A "scope" record follows a process, function or the main BEGIN block once
  *  its END is read, with the lines of both ends ("line" and "end").
  *
  *  "modules" lists the modules built into a static bgdc, which import can
- *  name; a shared bgdc leaves it empty. "file" indexes "files"; -1 means the symbol comes from a module, named by
+ *  name; a shared bgdc leaves it empty. "available" holds the functions and
+ *  constants of the mod_* modules among them that the program does not
+ *  import, each with its "module", for auto-import. "file" indexes "files"; -1 means the symbol comes from a module, named by
  *  "module". Lines start at 1. Names are in upper case, as the compiler keeps
  *  them. The report is written at the end, or by compile_error with
  *  "complete": false and the symbols declared up to the error.
@@ -54,6 +58,11 @@ static sbuf   symbols_json ;
 static sbuf   diagnostics_json ;
 static sbuf   includes_json ;
 static sbuf   modules_json ;
+static sbuf   available_json ;
+
+#define MAX_IMPORTED 256
+static const char * imported[MAX_IMPORTED] ;
+static int          n_imported = 0 ;
 static int    written = 0 ;
 
 static char * overlay_path[MAX_SOURCES] ;
@@ -284,7 +293,19 @@ const char * symbols_source_for( const char * requested, int file )
 
 void symbols_set_module( const char * name )
 {
+    int i ;
+
     current_module = name ;
+    if ( !name ) return ;
+    for ( i = 0 ; i < n_imported ; i++ ) if ( !strcmp( imported[i], name ) ) return ;
+    if ( n_imported < MAX_IMPORTED ) imported[n_imported++] = name ;
+}
+
+int symbols_module_imported( const char * name )
+{
+    int i ;
+    for ( i = 0 ; i < n_imported ; i++ ) if ( !strcmp( imported[i], name ) ) return 1 ;
+    return 0 ;
 }
 
 const char * symbols_get_module( void )
@@ -414,17 +435,14 @@ void symbols_define( int code, int file, int line, const char * text )
 }
 
 /* Module functions: NAME(INT, STRING). "V" takes any variable; "+" marks its type data. */
-void symbols_sysproc( const char * name, const char * params, int type )
+static void signature_of( char * signature, size_t size, const char * name, const char * params )
 {
-    char signature[1024] ;
     const char * p ;
     size_t len ;
     int first = 1 ;
 
-    if ( !symbols_enabled || !name ) return ;
-
-    len = snprintf( signature, sizeof( signature ), "%s(", name ) ;
-    for ( p = params ? params : "" ; *p && len < sizeof( signature ) - 32 ; p++ )
+    len = snprintf( signature, size, "%s(", name ) ;
+    for ( p = params ? params : "" ; *p && len < size - 32 ; p++ )
     {
         const char * t ;
         switch ( *p )
@@ -438,10 +456,19 @@ void symbols_sysproc( const char * name, const char * params, int type )
             case 'V': t = "var" ; break ;
             default:  continue ;
         }
-        len += snprintf( signature + len, sizeof( signature ) - len, "%s%s", first ? "" : ", ", t ) ;
+        len += snprintf( signature + len, size - len, "%s%s", first ? "" : ", ", t ) ;
         first = 0 ;
     }
-    snprintf( signature + len, sizeof( signature ) - len, ")" ) ;
+    snprintf( signature + len, size - len, ")" ) ;
+}
+
+void symbols_sysproc( const char * name, const char * params, int type )
+{
+    char signature[1024] ;
+
+    if ( !symbols_enabled || !name ) return ;
+
+    signature_of( signature, sizeof( signature ), name, params ) ;
 
     sb_begin( &symbols_json, "name", name ) ;
     sb_field( &symbols_json, "kind", "sysproc" ) ;
@@ -449,6 +476,41 @@ void symbols_sysproc( const char * name, const char * params, int type )
     sb_field( &symbols_json, "signature", signature ) ;
     sb_location( &symbols_json, -1, 0 ) ;
     sb_puts( &symbols_json, "}" ) ;
+}
+
+/* Exports of a module the program does not import: "available" in the report. */
+void symbols_available_function( const char * module, const char * name, const char * params, int type )
+{
+    char signature[1024] ;
+
+    if ( !symbols_enabled || !name ) return ;
+    signature_of( signature, sizeof( signature ), name, params ) ;
+    sb_begin( &available_json, "name", name ) ;
+    sb_field( &available_json, "kind", "sysproc" ) ;
+    sb_field( &available_json, "type", basic_type( type ) ) ;
+    sb_field( &available_json, "signature", signature ) ;
+    sb_field( &available_json, "module", module ) ;
+    sb_puts( &available_json, "}" ) ;
+}
+
+void symbols_available_constant( const char * module, const char * name, int type, int value )
+{
+    char valuetext[64] ;
+
+    if ( !symbols_enabled || !name ) return ;
+    sb_begin( &available_json, "name", name ) ;
+    sb_field( &available_json, "kind", "const" ) ;
+    sb_field( &available_json, "type", basic_type( type ) ) ;
+    if ( type == TYPE_FLOAT )
+    {
+        float f ;
+        memcpy( &f, &value, sizeof( f ) ) ;
+        snprintf( valuetext, sizeof( valuetext ), "%g", f ) ;
+    }
+    else snprintf( valuetext, sizeof( valuetext ), "%d", value ) ;
+    if ( type != TYPE_STRING ) sb_field( &available_json, "value", valuetext ) ;
+    sb_field( &available_json, "module", module ) ;
+    sb_puts( &available_json, "}" ) ;
 }
 
 void symbols_include( int file, int line, int included )
@@ -535,6 +597,7 @@ void symbols_write( int complete )
     fprintf( f, "],\n\"includes\":[\n%s],\n", includes_json.data ? includes_json.data : "" ) ;
     fprintf( f, "\"modules\":[%s],\n", modules_json.data ? modules_json.data : "" ) ;
     fprintf( f, "\"diagnostics\":[\n%s],\n", diagnostics_json.data ? diagnostics_json.data : "" ) ;
-    fprintf( f, "\"symbols\":[\n%s]}\n", symbols_json.data ? symbols_json.data : "" ) ;
+    fprintf( f, "\"symbols\":[\n%s],\n", symbols_json.data ? symbols_json.data : "" ) ;
+    fprintf( f, "\"available\":[\n%s]}\n", available_json.data ? available_json.data : "" ) ;
     fclose( f ) ;
 }

@@ -1,5 +1,6 @@
 """Drive bgdc-lsp over LSP stdio with the real compiler: tests/lsp.py <bgdc-lsp> <bgdc>."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -57,7 +58,8 @@ end
 
 
 def uri(path):
-    return path.resolve().as_uri()
+    """The URI a client sends: the path as opened, without resolving symlinks."""
+    return Path(os.path.abspath(path)).as_uri()
 
 
 def where(text, needle, offset=0):
@@ -133,8 +135,14 @@ def names(symbols):
 
 def main():
     with tempfile.TemporaryDirectory() as tmp, Client() as lsp:
-        root = Path(tmp) / "jogo é"
-        root.mkdir()
+        real = Path(tmp).resolve() / "jogo é"
+        real.mkdir()
+        # Open the workspace through a symlink, as with a home folder linked to another disk.
+        root = Path(tmp).resolve() / "link"
+        try:
+            root.symlink_to(real, target_is_directory=True)
+        except OSError:
+            root = real
         game, util = root / "game.prg", root / "util.inc"
         game.write_text(GAME)
         util.write_text(UTIL)
@@ -203,6 +211,14 @@ def main():
                    contentChanges=[{"text": bad}])
         errors = lsp.published(util)
         assert errors and errors[0]["range"]["start"] == where(bad, "missing"), errors
+        # The same file opened and closed under its other name leaves this one open.
+        if root != real:
+            other = real / "util.inc"
+            lsp.notify("textDocument/didOpen",
+                       textDocument=dict(uri=uri(other), languageId="bennugd", version=1, text=UTIL))
+            lsp.notify("textDocument/didClose", textDocument=dict(uri=uri(other)))
+            assert "hp" in {i["label"] for i in lsp.at("textDocument/completion", game, GAME, "frame;")}
+            assert lsp.at("textDocument/hover", util, bad, "add(int")
         assert not list(Path(tmp).rglob("*.dcb")), "an analysis wrote a DCB"
     print("LSP integration passed")
 

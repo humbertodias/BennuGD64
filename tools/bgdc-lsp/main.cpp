@@ -219,10 +219,14 @@ struct Analysis {
     }
 };
 
+// An open document, by the URI the client uses. Through a symlink, one file can be
+// open under two URIs; they share a key (file_key) but stay separate documents.
 struct Document {
     string uri, text;
     fs::path path;
     int version = 0;
+    string key;
+    unsigned long touched = 0; // the latest edit wins when two URIs name one file
 };
 
 static const char *keywords[] = {
@@ -237,12 +241,14 @@ static const char *keywords[] = {
 // ---------------------------------------------------------------------------
 
 class Server {
-    std::map<string, Document> docs;     // by file key
+    std::map<string, Document> docs;     // by URI
+    unsigned long edits = 0;
     std::map<string, Analysis> analyses; // by root key
     std::map<string, string> owner;      // include file key -> root key
     std::map<string, std::set<string>> published; // root key -> file keys with diagnostics sent
     std::map<string, vector<string>> disk_lines;
     string compiler;
+    string compiler_problem; // set when compiler cannot write --symbols reports
     fs::path main_file;
     fs::path temp;
     vector<fs::path> folders;
@@ -324,8 +330,10 @@ class Server {
     }
 
     void notify(const string &method, const Json &params) {
-        if (method == "initialized")
+        if (method == "initialized") {
+            check_compiler();
             scan_workspace();
+        }
         else if (method == "exit") {
             exit_requested = true;
             exit_code      = shut_down ? 0 : 1;
@@ -335,18 +343,22 @@ class Server {
                          item.value("version", 0)};
             if (doc.path.empty())
                 return;
-            auto key  = file_key(doc.path);
-            docs[key] = doc;
+            doc.key     = file_key(doc.path);
+            doc.touched = ++edits;
+            auto key    = doc.key;
+            docs[doc.uri] = doc;
+            disk_lines.erase(key);
             analyze_for(key, true);
         } else if (method == "textDocument/didChange") {
-            auto key = document_key(params);
-            auto it  = docs.find(key);
+            auto it = docs.find(params.at("textDocument").value("uri", ""));
             if (it == docs.end())
                 return;
+            auto key = it->second.key;
             for (auto &change : params.at("contentChanges"))
                 if (!change.contains("range"))
                     it->second.text = change.at("text");
             it->second.version = params.at("textDocument").value("version", 0);
+            it->second.touched = ++edits;
             disk_lines.erase(key);
             analyze_for(key, true);
         } else if (method == "textDocument/didSave") {
@@ -354,18 +366,19 @@ class Server {
             disk_lines.erase(key);
             analyze_for(key, true);
         } else if (method == "textDocument/didClose") {
-            auto key = document_key(params);
-            auto it  = docs.find(key);
+            auto it = docs.find(params.at("textDocument").value("uri", ""));
             if (it == docs.end())
                 return;
             auto uri = it->second.uri;
+            auto key = it->second.key;
             docs.erase(it);
             disk_lines.erase(key);
             send({{"jsonrpc", "2.0"},
                   {"method", "textDocument/publishDiagnostics"},
                   {"params", {{"uri", uri}, {"diagnostics", Json::array()}}}});
-            for (auto &[root, keys] : published)
-                keys.erase(key);
+            if (!open_document(key))
+                for (auto &[root, keys] : published)
+                    keys.erase(key);
         }
     }
 
@@ -395,6 +408,35 @@ class Server {
                   {"documentSymbolProvider", true},
                   {"signatureHelpProvider", {{"triggerCharacters", {"(", ","}}}}}},
                 {"serverInfo", {{"name", "bgdc-lsp"}}}};
+    }
+
+    // An older bgdc, or a bgdc from another installation, has no --symbols: its
+    // usage text lists the option. Say so once instead of failing every analysis.
+    void check_compiler() {
+        string usage;
+        try {
+            int code = 0;
+            Process bgdc(temp_dir(), {compiler}, false);
+            usage = bgdc.collect(code);
+        } catch (const std::exception &e) {
+            compiler_problem = "Cannot run bgdc (" + compiler + "): " + e.what();
+        }
+        if (compiler_problem.empty() && usage.find("--symbols") == string::npos)
+            compiler_problem = "This bgdc does not support --symbols: " + compiler +
+                               ". Install bgdc-lsp next to the bgdc of the same build, or set the compiler path.";
+        if (!compiler_problem.empty())
+            send({{"jsonrpc", "2.0"},
+                  {"method", "window/showMessage"},
+                  {"params", {{"type", 1}, {"message", "bgdc-lsp: " + compiler_problem}}}});
+    }
+
+    fs::path temp_dir() {
+        std::error_code ec;
+        if (temp.empty()) {
+            temp = fs::temp_directory_path(ec) / ("bgdc-lsp-" + std::to_string(getpid()));
+            fs::create_directories(temp, ec);
+        }
+        return temp;
     }
 
     // Learns which main sources include which files, so that editing an include
@@ -427,7 +469,35 @@ class Server {
     }
 
     string document_key(const Json &params) const {
-        return file_key(uri_to_path(params.at("textDocument").at("uri")));
+        auto it = docs.find(params.at("textDocument").value("uri", ""));
+        return it != docs.end() ? it->second.key : file_key(uri_to_path(params.at("textDocument").at("uri")));
+    }
+
+    // The open document of a file, most recently edited first; nullptr if none.
+    const Document *open_document(const string &key) const {
+        const Document *best = nullptr;
+        for (auto &[uri, doc] : docs)
+            if (doc.key == key && (!best || doc.touched > best->touched))
+                best = &doc;
+        return best;
+    }
+
+    // A path in the spelling of the workspace folder that holds it, so that the
+    // client does not open a file again under its symlink-resolved name.
+    fs::path client_path(const fs::path &path) const {
+        auto real = fs::u8path(file_key(path));
+        for (auto &folder : folders) {
+            auto base = fs::u8path(file_key(folder));
+            auto rel  = real.lexically_relative(base);
+            if (!rel.empty() && *rel.begin() != "..")
+                return folder / rel;
+        }
+        return path;
+    }
+
+    string client_uri(const string &key, const fs::path &path) const {
+        auto doc = open_document(key);
+        return doc ? doc->uri : path_to_uri(client_path(path));
     }
 
     // ---- running the compiler
@@ -452,10 +522,10 @@ class Server {
         auto root = root_for(key);
         auto it   = analyses.find(root);
         if (it == analyses.end() || !it->second.contains(key)) {
-            auto doc = docs.find(key);
-            if (doc == docs.end())
+            auto doc = open_document(key);
+            if (!doc)
                 return nullptr;
-            analyze(doc->second.path, true);
+            analyze(doc->path, true);
             it = analyses.find(root_for(key));
             if (it == analyses.end())
                 return nullptr;
@@ -465,15 +535,15 @@ class Server {
 
     void analyze_for(const string &key, bool publish) {
         auto root = root_for(key);
-        auto doc  = docs.find(root);
-        fs::path path = doc != docs.end() ? doc->second.path : fs::path();
+        auto doc  = open_document(root);
+        fs::path path = doc ? doc->path : fs::path();
         if (path.empty()) {
             auto it = analyses.find(root);
             if (it != analyses.end() && !it->second.paths.empty())
                 path = it->second.paths.front();
         }
         if (path.empty())
-            path = docs.at(key).path;
+            path = open_document(key)->path;
         analyze(path, publish);
         // A file included by another program: analyse that program instead.
         auto again = root_for(key);
@@ -483,16 +553,16 @@ class Server {
 
     void analyze(const fs::path &source, bool publish) {
         std::error_code ec;
-        if (temp.empty()) {
-            temp = fs::temp_directory_path(ec) / ("bgdc-lsp-" + std::to_string(getpid()));
-            fs::create_directories(temp, ec);
-        }
-        auto output = temp / "symbols.json";
+        auto output = temp_dir() / "symbols.json";
         fs::remove(output, ec);
 
         vector<string> args{compiler, "--symbols", output.u8string()};
         int n = 0;
-        for (auto &[key, doc] : docs) {
+        std::set<string> overlaid;
+        for (auto &[uri, open] : docs) {
+            if (!overlaid.insert(open.key).second)
+                continue;
+            auto &doc    = *open_document(open.key);
             auto overlay = temp / ("overlay" + std::to_string(n++) + ".prg");
             std::ofstream(overlay, std::ios::binary) << doc.text;
             args.insert(args.end(), {"--overlay", doc.path.u8string(), overlay.u8string()});
@@ -526,8 +596,10 @@ class Server {
             d.key     = result.root;
             d.path    = source;
             d.line    = 1;
-            d.message = "bgdc could not analyse this file (" + compiler + ", exit " +
-                        std::to_string(code) + "): " + console.substr(console.size() > 400 ? console.size() - 400 : 0);
+            d.message = !compiler_problem.empty()
+                            ? compiler_problem
+                            : "bgdc could not analyse this file (" + compiler + ", exit " + std::to_string(code) +
+                                  "): " + console.substr(console.size() > 400 ? console.size() - 400 : 0);
             result.keys.push_back(result.root);
             result.paths.push_back(source);
             result.diagnostics.push_back(d);
@@ -605,9 +677,8 @@ class Server {
         if (it != disk_lines.end())
             return it->second;
         string text;
-        auto doc = docs.find(key);
-        if (doc != docs.end())
-            text = doc->second.text;
+        if (auto doc = open_document(key))
+            text = doc->text;
         else {
             std::ifstream in(path, std::ios::binary);
             std::stringstream buffer;
@@ -679,18 +750,26 @@ class Server {
         }
         auto &sent = published[a.root];
         for (auto &key : sent)
-            if (!by_file.count(key) && docs.count(key))
+            if (!by_file.count(key) && open_document(key))
                 by_file[key] = Json::array();
         sent.clear();
         for (auto &[key, list] : by_file) {
-            auto doc = docs.find(key);
-            if (doc == docs.end() && list.empty())
-                continue;
-            string uri = doc != docs.end() ? doc->second.uri : path_to_uri(paths[key]);
-            Json params{{"uri", uri}, {"diagnostics", list}};
-            if (doc != docs.end())
-                params["version"] = doc->second.version;
-            send({{"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"}, {"params", params}});
+            // Every URI the file is open under, or the workspace spelling of its path.
+            vector<std::pair<string, const Document *>> targets;
+            for (auto &[uri, doc] : docs)
+                if (doc.key == key)
+                    targets.emplace_back(uri, &doc);
+            if (targets.empty()) {
+                if (list.empty())
+                    continue;
+                targets.emplace_back(path_to_uri(client_path(paths[key])), nullptr);
+            }
+            for (auto &[uri, doc] : targets) {
+                Json params{{"uri", uri}, {"diagnostics", list}};
+                if (doc)
+                    params["version"] = doc->version;
+                send({{"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"}, {"params", params}});
+            }
             if (!list.empty())
                 sent.insert(key);
         }
@@ -708,11 +787,12 @@ class Server {
 
     Cursor cursor(const Json &params) {
         Cursor c;
-        c.key  = document_key(params);
-        auto doc = docs.find(c.key);
-        if (doc == docs.end())
+        auto doc = docs.find(params.at("textDocument").value("uri", ""));
+        const Document *open = doc != docs.end() ? &doc->second : open_document(document_key(params));
+        if (!open)
             throw std::invalid_argument("Document is not open");
-        c.path = doc->second.path;
+        c.key  = open->key;
+        c.path = open->path;
         auto &pos = params.at("position");
         c.line    = pos.at("line").get<int>() + 1;
         c.text    = line_text(c.key, c.path, c.line);
@@ -869,8 +949,7 @@ class Server {
     }
 
     string uri_of(const Symbol &s) {
-        auto doc = docs.find(s.key);
-        return doc != docs.end() ? doc->second.uri : path_to_uri(s.path);
+        return client_uri(s.key, s.path);
     }
 
     Json hover(const Json &params) {
@@ -907,6 +986,9 @@ class Server {
             return items;
         std::set<string> seen;
         auto add = [&](const Symbol &s) {
+            // Compiler internals such as #COPY# cannot be written in a program.
+            if (s.name.empty() || !(std::isalpha(static_cast<unsigned char>(s.name[0])) || s.name[0] == '_'))
+                return;
             if (!seen.insert(s.name).second)
                 return;
             Json item{{"label", display_name(s)}, {"kind", completion_kind(s.kind)}};

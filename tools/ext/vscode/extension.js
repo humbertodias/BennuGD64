@@ -7,14 +7,16 @@ const { LanguageClient } = require('vscode-languageclient/node');
 function findTool(folder, name, setting, hint) {
     const configured = vscode.workspace.getConfiguration('bennugd').get(setting);
     const exe = process.platform === 'win32' ? name + '.exe' : name;
-    const dirs = (process.env.PATH || '').split(path.delimiter).filter(p => path.isAbsolute(p));
-    if (process.platform === 'darwin') dirs.push('/opt/homebrew/bin', '/usr/local/bin');
+    // A build inside the open workspace comes before an installation on PATH.
+    const dirs = [];
     if (folder) {
         for (const build of ['build-static', 'build-shared', 'build-dap', 'build-unified', 'build']) {
             for (const sub of ['stage', '', 'Release', 'Debug'])
                 dirs.push(path.join(folder.uri.fsPath, build, sub));
         }
     }
+    dirs.push(...(process.env.PATH || '').split(path.delimiter).filter(p => path.isAbsolute(p)));
+    if (process.platform === 'darwin') dirs.push('/opt/homebrew/bin', '/usr/local/bin');
     const candidates = configured ? [configured] : dirs.map(dir => path.join(dir, exe));
     for (const file of candidates) {
         try {

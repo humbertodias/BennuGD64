@@ -94,7 +94,11 @@ static int modtext_write_in_map( INSTANCE * my, intptr_t * params )
 {
     const char * text = string_get( params[1] );
     GRAPH * gr ;
-    if ( !text ) return 0 ;
+    if ( !text )
+    {
+        string_discard( params[1] );
+        return 0 ;
+    }
     gr = gr_text_bitmap( params[0], text, params[2] );
     string_discard( params[1] );
     if ( !gr ) return 0 ;
@@ -116,7 +120,8 @@ static int modtext_write_in_map( INSTANCE * my, intptr_t * params )
  *      params[5] : DCB_TYPE
  *
  *  FENIX RETURN VALUE:
- *     Text ID for the newly created text
+ *     Text ID for the newly created text, 0 if there are too many texts,
+ *     -1 for an unsupported type (including arrays that are not char arrays)
  *
  */
 
@@ -156,7 +161,7 @@ static int __modtext_write_var( int withz, INSTANCE * my, intptr_t * params )
                 t = TEXT_CHARARRAY;
                 break ;
             }
-            break;
+            return -1;
 
         case TYPE_SBYTE:
             t = TEXT_SBYTE;

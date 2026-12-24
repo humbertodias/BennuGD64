@@ -59,7 +59,7 @@ static int bgd_set_title( INSTANCE * my, intptr_t * params )
 /* --------------------------------------------------------------------------- */
 
 /**
- * @brief Sets the icon of the window from a map. The top-left 32x32 pixels are used, with color 0 transparent.
+ * @brief Sets the icon of the window from a map. Its top-left 32x32 pixels are used, or the whole map if it is smaller, with color 0 transparent.
  * @param file Library of the map; 0 for the system library
  * @param graph Code of the map; a map that does not exist leaves the window icon unchanged
  * @return 1

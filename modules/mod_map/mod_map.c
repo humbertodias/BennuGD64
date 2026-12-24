@@ -379,12 +379,14 @@ static int modmap_map_xput( INSTANCE * my, intptr_t * params )
  * @param size_x Horizontal scale, in percent; 100 is the original size
  * @param size_y Vertical scale, in percent; 100 is the original size
  * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR, B_TRANSLUCENT or B_NOCOLORKEY
- * @return 1
+ * @return 1, or 0 if a map does not exist
  */
 static int modmap_map_xputnp( INSTANCE * my, intptr_t * params )
 {
     GRAPH * dest = bitmap_get( params[0], params[1] ) ;
     GRAPH * orig = bitmap_get( params[2], params[3] ) ;
+
+    if ( !dest || !orig ) return 0 ;
 
     if ( params[6] == 0 && params[7] == 100 && params[8] == 100 )
         gr_blit( dest, 0, params[4], params[5], params[9], orig ) ;
@@ -591,7 +593,7 @@ static int modmap_save_map( INSTANCE * my, intptr_t * params )
 /**
  * @brief Loads a palette from a PAL, MAP, FPG, FNT or PNG file and makes it the system palette.
  * @param filename Path of the file
- * @return Nonzero on success, 0 on error
+ * @return Palette identifier, for the other PAL_* functions; 0 on error
  */
 static int modmap_load_pal( INSTANCE * my, intptr_t * params )
 {
@@ -894,11 +896,12 @@ static int modmap_rgba_depth( INSTANCE * my, intptr_t * params )
  * @param r Variable that receives red, 0 to 255
  * @param g Variable that receives green, 0 to 255
  * @param b Variable that receives blue, 0 to 255
- * @return 1
+ * @return 1, or 0 if the map does not exist (the variables are left unchanged)
  */
 static int modmap_get_rgb_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
+    if ( !bmp ) return 0 ;
     _get_rgb( bmp->format, params[2], ( int * )params[3], ( int * )params[4], ( int * )params[5] ) ;
     return 1 ;
 }
@@ -914,11 +917,12 @@ static int modmap_get_rgb_map( INSTANCE * my, intptr_t * params )
  * @param g Variable that receives green, 0 to 255
  * @param b Variable that receives blue, 0 to 255
  * @param a Variable that receives alpha, 0 to 255
- * @return 1
+ * @return 1, or 0 if the map does not exist (the variables are left unchanged)
  */
 static int modmap_get_rgba_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
+    if ( !bmp ) return 0 ;
     _get_rgba( bmp->format, params[2], ( int * )params[3], ( int * )params[4], ( int * )params[5], ( int * )params[6] ) ;
     return 1 ;
 }
@@ -932,11 +936,12 @@ static int modmap_get_rgba_map( INSTANCE * my, intptr_t * params )
  * @param r Red, 0 to 255
  * @param g Green, 0 to 255
  * @param b Blue, 0 to 255
- * @return The color
+ * @return The color; 0 if the map does not exist
  */
 static int modmap_rgb_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
+    if ( !bmp ) return 0 ;
     return _rgb( bmp->format, params[2], params[3], params[4] ) ;
 }
 
@@ -950,11 +955,12 @@ static int modmap_rgb_map( INSTANCE * my, intptr_t * params )
  * @param g Green, 0 to 255
  * @param b Blue, 0 to 255
  * @param a Alpha, 0 (transparent) to 255 (opaque)
- * @return The color
+ * @return The color; 0 if the map does not exist
  */
 static int modmap_rgba_map( INSTANCE * my, intptr_t * params )
 {
     GRAPH * bmp = bitmap_get( params[0], params[1] ) ;
+    if ( !bmp ) return 0 ;
     return _rgba( bmp->format, params[2], params[3], params[4], params[5] ) ;
 }
 
@@ -1366,8 +1372,8 @@ static int modmap_get_glyph( INSTANCE * my, intptr_t * params )
     GRAPH * map ;
     unsigned char c = params[1];
 
-    if ( font->charset == /*CHARSET_CP850*/ CHARSET_ISO8859 ) c = win_to_dos[c];
     if ( !font ) return 0;
+    if ( font->charset == /*CHARSET_CP850*/ CHARSET_ISO8859 ) c = win_to_dos[c];
     if ( !font->glyph[c].bitmap ) return 0;
 
     map = bitmap_clone( font->glyph[c].bitmap );
@@ -1399,9 +1405,10 @@ static int modmap_set_glyph( INSTANCE * my, intptr_t * params )
     GRAPH * map  = bitmap_get( params[2], params[3] );
     unsigned char c = params[1];
 
+    if ( !font ) return 0 ;
     if ( font->charset == /*CHARSET_CP850*/CHARSET_ISO8859 ) c = win_to_dos[c];
 
-    if ( font && map )
+    if ( map )
     {
         if ( font->glyph[c].bitmap ) grlib_unload_map( 0, font->glyph[c].bitmap->code );
         font->glyph[c].bitmap = bitmap_clone( map );

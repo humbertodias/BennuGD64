@@ -81,11 +81,13 @@ DLVARFIXUP __bgdexport( mod_screen, globals_fixup )[] =
  * @param y Top edge, in pixels
  * @param width Width, in pixels
  * @param height Height, in pixels
- * @return The region number
+ * @return The region number, or 0 if the region number is out of range
  */
 static int modscreen_define_region( INSTANCE * my, intptr_t * params )
 {
     REGION * orig = region_get( params[0] );
+
+    if ( !orig ) return 0 ;
 
     gr_mark_rect( MIN( orig->x, params[1] ), MIN( orig->y, params[2] ), MAX( orig->x2, params[1] + params[3] ), MAX( orig->y2, params[2] + params[4] ) );
     region_define( params[0], params[1], params[2], params[3], params[4] ) ;
@@ -215,7 +217,7 @@ static int modscreen_put_screen( INSTANCE * my, intptr_t * params )
     x = background->width / 2;
     y = background->height / 2;
 
-    if ( map->ncpoints > 0 )
+    if ( map->ncpoints > 0 && map->cpoints[0].x != CPOINT_UNDEFINED )
     {
         x = x -  map->width  / 2 +  map->cpoints[0].x ;
         y = y -  map->height / 2 +  map->cpoints[0].y ;
@@ -243,11 +245,16 @@ static int modscreen_clear_screen( INSTANCE * my, intptr_t * params )
 
 /**
  * @brief Copies the current screen into a new map of the system library.
- * @return Code of the new map
+ * @return Code of the new map, or 0 if the screen is not available or there is not enough memory
  */
 static int modscreen_get_screen( INSTANCE * my, intptr_t * params )
 {
-    GRAPH * map = bitmap_clone( bitmap_get( 0, -1 ) );
+    GRAPH * map, * screen = bitmap_get( 0, -1 ) ;
+
+    if ( !screen ) return 0 ;
+
+    map = bitmap_clone( screen ) ;
+    if ( !map ) return 0 ;
 
     map->info_flags = GI_NOCOLORKEY ;
     map->code = bitmap_next_code();

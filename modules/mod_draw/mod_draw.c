@@ -246,8 +246,6 @@ static int _moddraw_object_new( DRAWING_OBJECT * dr, int z )
 
     /* Fill the struct and register the new object */
 
-    if ( drawing_objects ) drawing_objects->prev = dr ;
-
     dr->prev = NULL;
     dr->next = drawing_objects;
     dr->color8 = pixel_color8;
@@ -255,6 +253,12 @@ static int _moddraw_object_new( DRAWING_OBJECT * dr, int z )
     dr->color32 = pixel_color32;
 
     dr->id = gr_new_object( z, _moddraw_object_info, _moddraw_object_draw, dr );
+    if ( !dr->id )
+    {
+        free( dr );
+        return -1;
+    }
+
     dr->handle = bgd_handle_put( dr );
     if ( !dr->handle )
     {
@@ -263,6 +267,7 @@ static int _moddraw_object_new( DRAWING_OBJECT * dr, int z )
         return -1;
     }
 
+    if ( drawing_objects ) drawing_objects->prev = dr ;
     drawing_objects = dr;
 
     return dr->handle;
@@ -472,6 +477,8 @@ static int moddraw_box( INSTANCE * my, intptr_t * params )
     {
         DRAWING_OBJECT * dr = malloc( sizeof( DRAWING_OBJECT ) );
 
+        if ( !dr ) return -1 ;
+
         dr->type = DRAWOBJ_BOX;
         dr->x1 = params[ 0 ];
         dr->y1 = params[ 1 ];
@@ -499,6 +506,8 @@ static int moddraw_rect( INSTANCE * my, intptr_t * params )
     if ( !drawing_graph )
     {
         DRAWING_OBJECT * dr = malloc( sizeof( DRAWING_OBJECT ) );
+
+        if ( !dr ) return -1 ;
 
         dr->type = DRAWOBJ_RECT;
         dr->x1 = params[ 0 ];
@@ -528,6 +537,8 @@ static int moddraw_line( INSTANCE * my, intptr_t * params )
     {
         DRAWING_OBJECT * dr = malloc( sizeof( DRAWING_OBJECT ) );
 
+        if ( !dr ) return -1 ;
+
         dr->type = DRAWOBJ_LINE;
         dr->x1 = params[ 0 ];
         dr->y1 = params[ 1 ];
@@ -555,6 +566,8 @@ static int moddraw_circle( INSTANCE * my, intptr_t * params )
     {
         DRAWING_OBJECT * dr = malloc( sizeof( DRAWING_OBJECT ) );
 
+        if ( !dr ) return -1 ;
+
         dr->type = DRAWOBJ_CIRCLE;
         dr->x1 = params[ 0 ];
         dr->y1 = params[ 1 ];
@@ -580,6 +593,8 @@ static int moddraw_fcircle( INSTANCE * my, intptr_t * params )
     if ( !drawing_graph )
     {
         DRAWING_OBJECT * dr = malloc( sizeof( DRAWING_OBJECT ) );
+
+        if ( !dr ) return -1 ;
 
         dr->type = DRAWOBJ_FCIRCLE;
         dr->x1 = params[ 0 ];
@@ -613,6 +628,8 @@ static int moddraw_bezier( INSTANCE * my, intptr_t * params )
     if ( !drawing_graph )
     {
         DRAWING_OBJECT * dr = malloc( sizeof( DRAWING_OBJECT ) );
+
+        if ( !dr ) return -1 ;
 
         dr->type = DRAWOBJ_CURVE;
         dr->x1 = params[ 0 ];

@@ -99,7 +99,7 @@ static int modjoy_axes( INSTANCE * my, intptr_t * params )
 /**
  * @brief Whether a button of the selected joystick is pressed.
  * @param button Number of the button, from 0
- * @return 1 if pressed, 0 if not or if no valid joystick is selected
+ * @return 1 if pressed, 0 if not, if no valid joystick is selected or if the button does not exist
  */
 static int modjoy_get_button( INSTANCE * my, intptr_t * params )
 {
@@ -110,7 +110,7 @@ static int modjoy_get_button( INSTANCE * my, intptr_t * params )
 /**
  * @brief The position of an axis of the selected joystick.
  * @param axis Number of the axis, from 0
- * @return Position, from -32768 to 32767; 0 if no valid joystick is selected
+ * @return Position, from -32768 to 32767; 0 if no valid joystick is selected or if the axis does not exist
  */
 static int modjoy_get_position( INSTANCE * my, intptr_t * params )
 {

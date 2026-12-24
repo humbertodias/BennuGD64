@@ -54,7 +54,8 @@
  *      key             Internal code of the key
  *
  *  RETURN VALUE :
- *      A non-zero positive value if the key is pressed, 0 otherwise
+ *      A non-zero positive value if the key is pressed, 0 otherwise or if the
+ *      code is outside the key table (0 to 126)
  */
 
 static _inline int _get_key( int code )
@@ -63,6 +64,9 @@ static _inline int _get_key( int code )
     int found = 0 ;
 
     if ( !keystate ) return 0;
+
+    /* key_table has 127 entries (libkey.c) */
+    if ( code < 0 || code >= 127 ) return 0 ;
 
     curr = &key_table[code] ;
 
@@ -80,7 +84,7 @@ static _inline int _get_key( int code )
 /**
  * @brief Whether a key is pressed.
  * @param key Key constant, such as _ESC, _ENTER or _SPACE (the codes go up to 126)
- * @return 1 if pressed (any of the keyboard keys mapped to the code); 0 otherwise or before the keyboard state is available
+ * @return 1 if pressed (any of the keyboard keys mapped to the code); 0 otherwise, for codes outside 0 to 126 or before the keyboard state is available
  */
 static int modkey_key( INSTANCE * my, intptr_t * params )
 {

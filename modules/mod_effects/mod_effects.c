@@ -128,8 +128,8 @@ static void _put_pixel( GRAPH * dest, int x, int y, int color )
  * Results are clamped to 0..255 per channel, and black results become 0 (transparent).
  * @param file Library of the map; 0 for the system library
  * @param graph Code of the map
- * @param kernel Array of 10 ints: 9 weights, row by row from the top left, then the divisor (must not be 0)
- * @return 1, or 0 if the map does not exist or has fewer than 16 bits per pixel
+ * @param kernel Array of 10 ints: 9 weights, row by row from the top left, then the divisor (0 is treated as 1)
+ * @return 1, or 0 if the map does not exist, has fewer than 16 bits per pixel or there is not enough memory
  */
 static int modeffects_filter( INSTANCE *my, intptr_t *params )
 { //fpg,map,tabla10
@@ -139,11 +139,16 @@ static int modeffects_filter( INSTANCE *my, intptr_t *params )
     int r, g, b, a, r2, g2, b2, c;
     float r1, g1, b1;
     int color;
+    int divisor;
 
     if ( !map ) return 0;
     if ( map->format->depth < 16 ) return 0;
 
     map2 = bitmap_clone( map );
+    if ( !map2 ) return 0;
+
+    /* A divisor of 0 would divide by zero: the sums are used as they are */
+    divisor = tabla[9] ? tabla[9] : 1 ;
 
     r1 = 0;
     g1 = 0;
@@ -183,9 +188,9 @@ static int modeffects_filter( INSTANCE *my, intptr_t *params )
                 }
             }
 
-            r1 /= tabla[9];
-            g1 /= tabla[9];
-            b1 /= tabla[9];
+            r1 /= divisor;
+            g1 /= divisor;
+            b1 /= divisor;
 
             r = ((( int )r1 ) > 255 ) ? 255 : ( int )r1;
             g = ((( int )g1 ) > 255 ) ? 255 : ( int )g1;

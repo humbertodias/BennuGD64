@@ -75,11 +75,13 @@ static int block_if = 1 ;
 static double heuristic( int x, int y )
 {
     int dx, dy ;
-    uint8_t block = (( uint8_t* )map->data )[map->pitch*y+x] ;
+    uint8_t block ;
 
-    if ( x == destination_x && y == destination_y ) return 0 ;
-    if ( block >= block_if ) return 1073741824.0 ;
+    /* Check the bounds before reading the pixel */
     if ( x < 0 || y < 0 || x >= ( int )map->width || y >= ( int )map->height ) return 1073741824.0 ;
+    if ( x == destination_x && y == destination_y ) return 0 ;
+    block = (( uint8_t* )map->data )[map->pitch*y+x] ;
+    if ( block >= block_if ) return 1073741824.0 ;
 
     dx = abs( destination_x - x ) ;
     dy = abs( destination_y - y ) ;
@@ -193,6 +195,7 @@ static void node_push_succesor( node * parent, int ix, int iy, int cost )
     node * curr, * f_op, * f_cl ;
 
     curr = node_new( parent, parent->x + ix, parent->y + iy, cost ) ;
+    if ( !curr ) return ;
     if ( curr->h > 131072 )
     {
         free( curr ); return ;
@@ -273,6 +276,7 @@ static int path_find( GRAPH * bitmap, int sx, int sy, int dx, int dy, int option
     path_result_pointer = NULL;
 
     curr = node_new( NULL, startup_x, startup_y, 0 ) ;
+    if ( !curr ) return 0 ;
 
     /* Add to general list (used for free resources)*/
     curr->inext = pf_all; pf_all = curr;
@@ -297,6 +301,7 @@ static int path_find( GRAPH * bitmap, int sx, int sy, int dx, int dy, int option
             }
 
             path_result = malloc( sizeof( int ) * 2 * ( count + 4 ) ) ;
+            if ( !path_result ) return 0 ;
             if ( !( options & PF_REVERSE ) )
             {
                 path_result_pointer = path_result + count * 2 + 1;
@@ -372,7 +377,9 @@ static int path_set_wall( int n )
  *
  * Pixel values below the threshold are passable; the search favors lower
  * values. Points whose squared distance to the destination exceeds 131072
- * (about 362 pixels) are never used, so farther starts find no path.
+ * (about 362 pixels) are never used, so farther starts find no path. Points
+ * outside the map are never used either, so a destination outside it finds
+ * no path.
  * @param file File identifier of the map (0 for the system file)
  * @param graph Graphic identifier of the map
  * @param x_start Horizontal position of the start, in pixels

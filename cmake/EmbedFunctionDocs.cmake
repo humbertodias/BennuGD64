@@ -53,8 +53,12 @@ function (_parse_comment body)
   set (current "")
   set (paragraph FALSE)
   foreach (line IN LISTS lines)
-    string (REGEX REPLACE "^[ \t]*\\*?[ \t]?" "" line "${line}")
+    # Drop the leading "*". No regex that can match an empty string:
+    # CMake 3.28, used by the wasm build, refuses one in REGEX REPLACE.
     string (STRIP "${line}" line)
+    if (line MATCHES "^\\*(.*)$")
+      string (STRIP "${CMAKE_MATCH_1}" line)
+    endif ()
     if (line MATCHES "^@brief[ \t]*(.*)$")
       set (current brief)
       set (brief "${CMAKE_MATCH_1}")

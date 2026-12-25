@@ -61,11 +61,63 @@ the adapter. The executable alone does not register a VS Code debug type.
 | `stopOnEntry` | Pause on the first statement. Defaults to false. |
 | `args` | Array of strings passed after the DCB. |
 | `compiler`, `interpreter` | Optional executable paths. The defaults use matching sibling tools, build-tree binaries or PATH. |
+| `remote` | Run the game on another machine through ssh. See [Remote launch over SSH](#remote-launch-over-ssh). |
 
 Only launch trusted games and tools. For PRG input the adapter invokes
 `bgdc -g` with the source directory and cwd as include paths. It writes a
 temporary DCB and removes it at session end. Compiler diagnostics and game
 output arrive as DAP output events.
+
+## Remote launch over SSH
+
+Add `remote` to a launch to run the game on another machine, such as a Linux
+PC or a Raspberry Pi, while the editor and `bgdi-dap` stay on yours:
+
+```json
+{
+  "request": "launch",
+  "program": "main.prg",
+  "cwd": "${workspaceFolder}",
+  "remote": {
+    "ssh": "pi@raspberrypi.local",
+    "env": { "DISPLAY": ":0" }
+  }
+}
+```
+
+The adapter compiles the PRG here, packs the files of `cwd` and the DCB with
+`tar`, extracts them in a directory on the remote machine through `ssh` and
+then runs `bgdi-debug --debug` there through a second `ssh` connection. The
+debugger protocol and the game output travel over that connection. Because
+the DCB is built locally, its source paths are the editor's paths and
+breakpoints need no mapping.
+
+| Property | Meaning |
+| --- | --- |
+| `ssh` | Required destination: `host`, `user@host` or a `Host` from your ssh configuration. |
+| `options` | Array of extra ssh arguments, such as `["-p", "2222", "-i", "/home/me/.ssh/game_key"]`. No shell expands them, so write full paths. |
+| `directory` | Remote directory for the files, absolute or relative to the remote home (`~` is not expanded). It is created if needed and kept after the session. By default the adapter creates a temporary directory and removes it at the end. |
+| `files` | Array of paths relative to `cwd` to upload. Defaults to `["."]`, the whole directory. |
+| `interpreter` | Remote `bgdi-debug` command. Defaults to `bgdi-debug` on the remote PATH. |
+| `env` | Object of environment variables for the game, such as `DISPLAY` for the remote desktop. |
+| `command` | Local ssh executable. Defaults to `ssh`. |
+
+Requirements and limits:
+
+- The adapter runs ssh with `BatchMode=yes`, so it cannot ask for a password.
+  Use key authentication or an ssh agent, and connect once from a terminal to
+  accept the host key.
+- The local machine needs `ssh` and `tar`. The remote machine needs a POSIX
+  `sh`, `tar` and `mktemp`, and a `bgdi-debug` of the same version as the local
+  `bgdc`, because they share the DCB format.
+- A game started over ssh has no desktop session by default. On Linux, set
+  `DISPLAY` (X11) or `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` in `env` for the
+  user logged in at the remote screen.
+- Ending the session closes the connection, which ends the remote game.
+- `embedded` (the shared Game Preview) needs a local game and is refused.
+- Every launch uploads `files` again. Point `files` at what the game reads to
+  keep uploads small. The upload finishes before the adapter waits for the
+  first stop.
 
 ## Session behavior
 
@@ -125,7 +177,7 @@ switches, native calls, frame boundaries and string writes can invalidate
 history. With no earlier checkpoint the request fails and execution stays
 paused. Refresh frames and scopes after each successful rewind.
 
-The native adapter supports local launch. To attach a stdio DAP client
+The native adapter launches games locally or [over SSH](#remote-launch-over-ssh). To attach a stdio DAP client
 to an existing browser VM use the [loopback bridge](https://github.com/humbertodias/BennuGD64-extensions/blob/main/vscode/README.md#attach-to-a-browser-game).
 The browser retains ownership of the interpreter and Game Preview.
 

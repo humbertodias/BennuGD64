@@ -23,6 +23,13 @@ if (NOT CMAKE_CROSSCOMPILING)
       "${PROJECT_SOURCE_DIR}/tests/dap.py" "$<TARGET_FILE:bgdi-dap>" "$<TARGET_FILE:bgdc>"
       "$<TARGET_FILE:bgdi-debug>")
     set_tests_properties (dap.integration PROPERTIES TIMEOUT 60)
+    # The stand-in for ssh is a shell script.
+    if (NOT WIN32)
+      add_test (NAME dap.ssh COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/dap_ssh.py" "$<TARGET_FILE:bgdi-dap>" "$<TARGET_FILE:bgdc>"
+        "$<TARGET_FILE:bgdi-debug>")
+      set_tests_properties (dap.ssh PROPERTIES TIMEOUT 120)
+    endif ()
     add_test (NAME ide.modes COMMAND "${Python3_EXECUTABLE}"
       "${PROJECT_SOURCE_DIR}/tests/ide_modes.py" "$<TARGET_FILE:bgdc>" "$<TARGET_FILE:bgdi>"
       "$<TARGET_FILE:bgdi-debug>")

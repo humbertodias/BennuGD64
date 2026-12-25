@@ -10,12 +10,14 @@ using std::string;
 using Error = std::runtime_error;
 
 // SDL spawns argv directly, so spaces and shell characters in paths are literal.
+// A non-interactive process can read its standard input from a file.
 class Process {
     SDL_Process *child = nullptr;
     string buffer;
 
   public:
-    Process(const fs::path &cwd, const std::vector<string> &args, bool interactive) {
+    Process(const fs::path &cwd, const std::vector<string> &args, bool interactive,
+            const fs::path &input = {}) {
         std::vector<const char *> argv;
         for (const auto &arg : args)
             argv.push_back(arg.c_str());
@@ -24,12 +26,26 @@ class Process {
         SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, argv.data());
         SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING,
                               cwd.u8string().c_str());
+        SDL_IOStream *source = nullptr;
+        if (!input.empty()) {
+            source = SDL_IOFromFile(input.u8string().c_str(), "rb");
+            if (!source) {
+                SDL_DestroyProperties(props);
+                throw Error("Cannot read " + input.u8string() + ": " + SDL_GetError());
+            }
+            SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_STDIN_POINTER, source);
+        }
         SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER,
-                              interactive ? SDL_PROCESS_STDIO_APP : SDL_PROCESS_STDIO_NULL);
+                              source        ? SDL_PROCESS_STDIO_REDIRECT
+                              : interactive ? SDL_PROCESS_STDIO_APP
+                                            : SDL_PROCESS_STDIO_NULL);
         SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
         SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
         child = SDL_CreateProcessWithProperties(props);
         SDL_DestroyProperties(props);
+        // The child has its own copy of a redirected stream.
+        if (source)
+            SDL_CloseIO(source);
         if (!child)
             throw Error("Cannot launch " + args.front() + ": " + SDL_GetError());
     }

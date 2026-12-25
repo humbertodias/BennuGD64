@@ -38,8 +38,34 @@ struct Stop {
 
 #include "studio.h"
 
+// launch.remote: run bgdi-debug on another machine through ssh. The DCB is
+// built here, so its source paths match the editor's.
+struct Remote {
+    string destination, command = "ssh", directory;
+    std::vector<string> options;
+    bool created = false;
+    // The remote command is a single string that ssh passes to the login shell.
+    static string quote(const string &text) {
+        string result = "'";
+        for (char c : text)
+            result += c == '\'' ? string("'\\''") : string(1, c);
+        return result + "'";
+    }
+    std::vector<string> run(const string &script, const std::vector<string> &params) const {
+        std::vector<string> args{command, "-T", "-o", "BatchMode=yes"};
+        args.insert(args.end(), options.begin(), options.end());
+        args.push_back(destination);
+        string line = "sh -c " + quote(script) + " sh";
+        for (auto &param : params)
+            line += " " + quote(param);
+        args.push_back(line);
+        return args;
+    }
+};
+
 class Session {
     Studio studio;
+    Remote remote;
     enum class State { Initial, Ready, Configuring, Running, Stopped, Finished };
     State state  = State::Initial;
     int sequence = 1, nextId = 1, lineBase = 1, columnBase = 1;
@@ -84,10 +110,18 @@ class Session {
     }
     void cleanup() {
         vm.reset();
+        if (remote.created) {
+            remote.created = false;
+            try {
+                Process remover(cwd, remote.run("rm -rf -- \"$1\"", {remote.directory}), false);
+                int code;
+                remover.collect(code);
+            } catch (const std::exception &) {
+            }
+        }
         if (!temp.empty()) {
             std::error_code ec;
-            fs::remove(temp / "program.dcb", ec);
-            fs::remove(temp, ec);
+            fs::remove_all(temp, ec);
             temp.clear();
         }
     }
@@ -247,13 +281,16 @@ class Session {
         string ext = program.extension().string();
         for (auto &c : ext)
             c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        if (ext == ".prg") {
+        bool remoteRun = a.contains("remote");
+        if (ext == ".prg" || remoteRun) {
             auto dir =
                 fs::temp_directory_path() / ("bgdi-dap-" + std::to_string(std::random_device{}()));
             if (!fs::create_directory(dir))
                 throw Error("Cannot create session directory");
             temp = dir;
-            dcb  = temp / "program.dcb";
+        }
+        if (ext == ".prg") {
+            dcb = temp / "program.dcb";
             Process compiler(cwd,
                              {tool(a, "compiler", "bgdc"), "-g", "-i",
                               program.parent_path().u8string(), "-i", cwd.u8string(), "-o",
@@ -265,13 +302,20 @@ class Session {
                 throw Error("Compilation failed. See the debug console.");
         } else if (ext != ".dcb")
             throw Error("Expected a PRG source or a DCB compiled with -g");
-        std::vector<string> args{tool(a, "interpreter", "bgdi-debug"), "--debug", dcb.u8string()};
-        for (auto &arg : a.value("args", Json::array()))
-            args.push_back(arg.get<string>());
         studio.enabled = a.value("bennuStudio", 0) == 1;
-        if (studio.enabled && a.value("embedded", false))
-            args.insert(args.begin() + 1, "--embedded");
-        vm = std::make_unique<Process>(cwd, args, true);
+        if (remoteRun) {
+            if (a.value("embedded", false))
+                throw Error("The embedded Game Preview needs a local game");
+            vm = std::make_unique<Process>(cwd, deploy(a.at("remote"), dcb, a), true);
+        } else {
+            std::vector<string> args{tool(a, "interpreter", "bgdi-debug"), "--debug",
+                                     dcb.u8string()};
+            for (auto &arg : a.value("args", Json::array()))
+                args.push_back(arg.get<string>());
+            if (studio.enabled && a.value("embedded", false))
+                args.insert(args.begin() + 1, "--embedded");
+            vm = std::make_unique<Process>(cwd, args, true);
+        }
         if (studio.enabled) {
             state = State::Configuring;
             return;
@@ -280,6 +324,82 @@ class Session {
         if (stop.fault.empty())
             inspect("l");
         state = State::Configuring;
+    }
+    // Copy the project files and the DCB to the remote directory, then return
+    // the ssh command that runs bgdi-debug there. Uploading finishes before
+    // the first stop is awaited, so large assets do not count against it.
+    std::vector<string> deploy(const Json &r, const fs::path &dcb, const Json &a) {
+        remote             = {};
+        remote.destination = r.at("ssh").get<string>();
+        if (remote.destination.empty() || remote.destination.front() == '-')
+            throw Error("remote.ssh must be a host or user@host");
+        remote.command   = r.value("command", "ssh");
+        remote.directory = r.value("directory", "");
+        for (auto &option : r.value("options", Json::array()))
+            remote.options.push_back(option.get<string>());
+        // A bundled DCB name that cannot clash with the project's own files.
+        const string name = ".bgdi-dap.dcb";
+        auto stage        = temp / "stage";
+        fs::create_directory(stage);
+        fs::copy_file(dcb, stage / name, fs::copy_options::overwrite_existing);
+        auto archive = temp / "upload.tar";
+        std::vector<string> tar{"tar", "-cf", archive.u8string(), "-C", cwd.u8string()};
+        for (auto &file : r.value("files", Json::array({"."}))) {
+            auto path = file.get<string>();
+            if (path.empty() || fs::u8path(path).is_absolute())
+                throw Error("remote.files must be paths relative to cwd");
+            tar.push_back(path);
+        }
+        tar.insert(tar.end(), {"-C", stage.u8string(), name});
+#ifdef __APPLE__
+        // Keep macOS resource forks out of the archive.
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "COPYFILE_DISABLE", "1", true);
+#endif
+        int code;
+        {
+            Process archiver(cwd, tar, false);
+            output(archiver.collect(code));
+        }
+        if (code)
+            throw Error("Cannot archive the project files. See the debug console.");
+        output("Uploading to " + remote.destination + "\n");
+        // Without a directory, make a temporary one and remove it at the end.
+        // Report it before extracting, so that a failed upload is removed too.
+        const string upload = "if [ -n \"$1\" ]; then d=$1; mkdir -p -- \"$d\" || exit; else "
+                              "t=${TMPDIR:-/tmp}; d=$(mktemp -d \"${t%/}/bgdi-dap.XXXXXX\") || exit; fi; "
+                              "printf '@dir\\t%s\\n' \"$d\"; tar -xf - -C \"$d\"";
+        string reply;
+        {
+            Process sender(cwd, remote.run(upload, {remote.directory}), false, archive);
+            reply = sender.collect(code);
+        }
+        string directory;
+        for (size_t start = 0; start < reply.size();) {
+            auto end  = reply.find('\n', start);
+            auto line = reply.substr(start, end - start);
+            start     = end == string::npos ? reply.size() : end + 1;
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+            if (line.rfind("@dir\t", 0) == 0)
+                directory = line.substr(5);
+            else if (!line.empty())
+                output(line + "\n");
+        }
+        if (!directory.empty()) {
+            remote.created   = remote.directory.empty();
+            remote.directory = directory;
+        }
+        if (code || directory.empty())
+            throw Error("Upload to " + remote.destination + " failed (" + std::to_string(code) +
+                        "). See the debug console.");
+        std::vector<string> params{directory, "env"};
+        auto environment = r.value("env", Json::object());
+        for (auto &[key, value] : environment.items())
+            params.push_back(key + "=" + value.get<string>());
+        params.insert(params.end(), {r.value("interpreter", "bgdi-debug"), "--debug", name});
+        for (auto &arg : a.value("args", Json::array()))
+            params.push_back(arg.get<string>());
+        return remote.run("cd \"$1\" && shift && exec \"$@\"", params);
     }
     string resumeCommand(char mode) {
         string command(1, mode);

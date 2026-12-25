@@ -98,6 +98,15 @@ int main( int argc, char *argv[] )
     while ( ptr > argv[0] && ptr[-1] != '\\' && ptr[-1] != '/' ) ptr-- ;
     appexename = strdup( ptr );
 
+    for ( i = 1 ; i < argc ; i++ )
+    {
+        if ( !strcmp( argv[i], "-v" ) || !strcmp( argv[i], "--version" ) )
+        {
+            printf( BGDC_VERSION "\n" );
+            return 0;
+        }
+    }
+
     /* get executable full pathname  */
     appexefullpath = getfullpath( argv[0] );
     if ( !appexefullpath ) appexefullpath = strdup( argv[0] ? argv[0] : "" );

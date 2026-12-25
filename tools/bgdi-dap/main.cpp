@@ -1,3 +1,4 @@
+#include BENNUGD_GIT_HEADER
 #include "session.h"
 #include <charconv>
 #include <condition_variable>
@@ -41,9 +42,14 @@ static bool receive(Json &packet) {
 
 int main(int argc, char **argv) {
     if (argc > 1) {
-        std::cerr << "Usage: bgdi-dap\nDebug Adapter Protocol over standard input and output. "
+        string arg = argv[1];
+        if (argc == 2 && (arg == "-v" || arg == "--version")) {
+            std::cout << "bgdi-dap " BENNUGD_VERSION "\n";
+            return 0;
+        }
+        std::cerr << "Usage: bgdi-dap [-v|--version]\nDebug Adapter Protocol over standard input and output. "
                      "Send a launch request with a .prg or debug .dcb program.\n";
-        return string(argv[1]) == "--help" ? 0 : 2;
+        return arg == "--help" ? 0 : 2;
     }
 #ifdef _WIN32
     _setmode(_fileno(stdin), _O_BINARY);

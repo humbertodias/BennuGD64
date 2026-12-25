@@ -472,6 +472,11 @@ int main( int argc, char *argv[] )
         {
             // Consume interpreter switches only before the DCB. Do not pass
             // them to the game or interpret them as clusters of short options.
+            if ( !filename && ( !strcmp(argv[i], "-v") || !strcmp(argv[i], "--version") ) )
+            {
+                printf( BGDI_VERSION "\n" );
+                return 0;
+            }
             if ( !strcmp(argv[i], "--debug") || !strcmp(argv[i], "--embedded") )
             {
                 if ( filename ) continue;
@@ -567,6 +572,7 @@ int main( int argc, char *argv[] )
 #endif
                     "   -d       Activate DEBUG mode (several -d for increment debug level)\n"
                     "   -i dir   Adds the directory to the PATH\n"
+                    "   -v       Show the version and exit (also --version)\n"
                     "\n"
                     "This software is provided 'as-is', without any express or implied\n"
                     "warranty. In no event will the authors be held liable for any damages\n"

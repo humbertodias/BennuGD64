@@ -6,6 +6,7 @@
 // the module functions, so the editor sees what the compiler sees. bgdc stops at
 // the first error; completion then uses the symbols declared up to it.
 #include "../bgdi-dap/process.h"
+#include BENNUGD_GIT_HEADER
 #include "function_docs.h"
 #include <nlohmann/json.hpp>
 
@@ -1464,8 +1465,11 @@ int main(int argc, char **argv) {
             compiler = argv[++i];
         else if (arg == "--stdio")
             continue;
-        else {
-            std::cerr << "Usage: bgdc-lsp [--compiler path/to/bgdc]\n"
+        else if (arg == "-v" || arg == "--version") {
+            std::cout << "bgdc-lsp " BENNUGD_VERSION "\n";
+            return 0;
+        } else {
+            std::cerr << "Usage: bgdc-lsp [--compiler path/to/bgdc] [-v|--version]\n"
                          "Language Server Protocol over standard input and output.\n";
             return arg == "--help" ? 0 : 2;
         }

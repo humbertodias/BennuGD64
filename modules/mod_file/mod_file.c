@@ -98,7 +98,7 @@ static int modfile_load( INSTANCE * my, intptr_t * params )
  * If the path does not open, the file is also looked for in a folder named after its extension (such as fpg/ for a .fpg file) and in the search paths.
  * @param filename Path of the file
  * @param mode O_READ to read, O_READWRITE (or O_RDWR) to read and write an existing file, O_WRITE to create or empty it and write, O_ZREAD to read a file that may be gzip-compressed, O_ZWRITE to write it gzip-compressed
- * @return Handle of the open file; 0 if it could not be opened
+ * @return Handle of the open file; 0 if it could not be opened or the mode is not valid
  */
 static int modfile_fopen( INSTANCE * my, intptr_t * params )
 {
@@ -106,7 +106,10 @@ static int modfile_fopen( INSTANCE * my, intptr_t * params )
     int r ;
 
     if ( params[1] < 0 || params[1] > 4 )
-        params[0] = 0 ;
+    {
+        string_discard( params[0] ) ;
+        return 0 ;
+    }
 
     r = bgd_handle_put( file_open( string_get( params[0] ), ops[params[1]] ) ) ;
     string_discard( params[0] ) ;
@@ -116,10 +119,11 @@ static int modfile_fopen( INSTANCE * my, intptr_t * params )
 /**
  * @brief Closes a file opened with FOPEN.
  * @param handle File handle
- * @return 1
+ * @return 1; 0 if the handle is not valid
  */
 static int modfile_fclose( INSTANCE * my, intptr_t * params )
 {
+    if ( !bgd_handle_get( params[0] ) ) return 0 ;
     file_close(( file * ) bgd_handle_get( params[0] ) ) ; bgd_handle_free( params[0] ) ;
     return 1 ;
 }
@@ -128,11 +132,13 @@ static int modfile_fclose( INSTANCE * my, intptr_t * params )
  * @brief Reads into a variable data written by FWRITE or SAVE, from the current position of a file.
  * @param handle File handle
  * @param data Variable to fill, such as a struct or an array
- * @return Size of the data in memory, in bytes (each string counts 4)
+ * @return Size of the data in memory, in bytes (each string counts 4); 0 if the handle is not valid
  */
 static int modfile_fread( INSTANCE * my, intptr_t * params )
 {
-    return loadtypes(( file * ) bgd_handle_get( params[0] ), bgd_ptr( params[1] ), bgd_ptr( params[2] ), params[3], 0 );
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    if ( !fp ) return 0 ;
+    return loadtypes( fp, bgd_ptr( params[1] ), bgd_ptr( params[2] ), params[3], 0 );
 }
 
 /**
@@ -140,11 +146,13 @@ static int modfile_fread( INSTANCE * my, intptr_t * params )
  * Strings are written as their length followed by their characters; FREAD reads the data back.
  * @param handle File handle
  * @param data Variable to write, such as a struct or an array
- * @return Size of the data in memory, in bytes (each string counts 4)
+ * @return Size of the data in memory, in bytes (each string counts 4); 0 if the handle is not valid
  */
 static int modfile_fwrite( INSTANCE * my, intptr_t * params )
 {
-    return savetypes(( file * ) bgd_handle_get( params[0] ), bgd_ptr( params[1] ), bgd_ptr( params[2] ), params[3], 0 );
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    if ( !fp ) return 0 ;
+    return savetypes( fp, bgd_ptr( params[1] ), bgd_ptr( params[2] ), params[3], 0 );
 }
 
 /**
@@ -152,11 +160,13 @@ static int modfile_fwrite( INSTANCE * my, intptr_t * params )
  * @param buffer Address of the memory to fill
  * @param length Number of bytes to read
  * @param handle File handle
- * @return Number of bytes read
+ * @return Number of bytes read; 0 if the handle is not valid
  */
 static int modfile_freadC( INSTANCE * my, intptr_t * params )
 {
-    return file_read(( file * ) bgd_handle_get( params[2] ), bgd_ptr( params[0] ), params[1] );
+    file * fp = ( file * ) bgd_handle_get( params[2] ) ;
+    if ( !fp ) return 0 ;
+    return file_read( fp, bgd_ptr( params[0] ), params[1] );
 }
 
 /**
@@ -164,11 +174,13 @@ static int modfile_freadC( INSTANCE * my, intptr_t * params )
  * @param buffer Address of the memory to write
  * @param length Number of bytes to write
  * @param handle File handle
- * @return Number of bytes written; for a file opened with O_ZWRITE, 0 if not all of them were written
+ * @return Number of bytes written; for a file opened with O_ZWRITE, 0 if not all of them were written; 0 if the handle is not valid
  */
 static int modfile_fwriteC( INSTANCE * my, intptr_t * params )
 {
-    return file_write(( file * ) bgd_handle_get( params[2] ), bgd_ptr( params[0] ), params[1] );
+    file * fp = ( file * ) bgd_handle_get( params[2] ) ;
+    if ( !fp ) return 0 ;
+    return file_write( fp, bgd_ptr( params[0] ), params[1] );
 }
 
 /**
@@ -176,51 +188,61 @@ static int modfile_fwriteC( INSTANCE * my, intptr_t * params )
  * @param handle File handle
  * @param offset Position in bytes, counted from the point that origin sets
  * @param origin SEEK_SET from the start, SEEK_CUR from the current position, SEEK_END from the end
- * @return 0 on success, -1 on failure; for a file opened with O_ZREAD or O_ZWRITE, the new position or -1
+ * @return 0 on success, -1 on failure or if the handle is not valid; for a file opened with O_ZREAD or O_ZWRITE, the new position or -1
  */
 static int modfile_fseek( INSTANCE * my, intptr_t * params )
 {
-    return file_seek(( file * ) bgd_handle_get( params[0] ), params[1], params[2] ) ;
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    if ( !fp ) return -1 ;
+    return file_seek( fp, params[1], params[2] ) ;
 }
 
 /**
  * @brief Moves the position of a file back to its start.
+ * Does nothing if the handle is not valid.
  * @param handle File handle
  */
 static int modfile_frewind( INSTANCE * my, intptr_t * params )
 {
-    file_rewind(( file * ) bgd_handle_get( params[0] ) ) ;
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    if ( fp ) file_rewind( fp ) ;
     return 1;
 }
 
 /**
  * @brief The current read and write position of a file.
  * @param handle File handle
- * @return Position, in bytes from the start of the file
+ * @return Position, in bytes from the start of the file; -1 if the handle is not valid
  */
 static int modfile_ftell( INSTANCE * my, intptr_t * params )
 {
-    return file_pos(( file * ) bgd_handle_get( params[0] ) ) ;
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    if ( !fp ) return -1 ;
+    return file_pos( fp ) ;
 }
 
 /**
  * @brief Writes out the data of a file still held in memory.
  * @param handle File handle
- * @return 0 on success, -1 on failure; always 0 for a file opened with O_ZREAD or O_ZWRITE
+ * @return 0 on success, -1 on failure or if the handle is not valid; always 0 for a file opened with O_ZREAD or O_ZWRITE
  */
 static int modfile_fflush( INSTANCE * my, intptr_t * params )
 {
-    return file_flush(( file * ) bgd_handle_get( params[0] ) ) ;
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    if ( !fp ) return -1 ;
+    return file_flush( fp ) ;
 }
 
 /**
  * @brief The size of an open file.
  * @param handle File handle
- * @return Size in bytes; for a file opened with O_ZREAD, the uncompressed size
+ * @return Size in bytes; for a file opened with O_ZREAD, the uncompressed size; -1 if the handle is not valid
  */
 static int modfile_filelength( INSTANCE * my, intptr_t * params )
 {
-    return file_size(( file * ) bgd_handle_get( params[0] ) ) ;
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    if ( !fp ) return -1 ;
+    return file_size( fp ) ;
 }
 
 /**
@@ -228,13 +250,21 @@ static int modfile_filelength( INSTANCE * my, intptr_t * params )
  * Adds a carriage return and a line feed unless the text ends with a line feed.
  * @param handle File handle
  * @param text Text to write
- * @return Number of bytes of the text written, without the line end added
+ * @return Number of bytes of the text written, without the line end added; 0 if the handle is not valid
  */
 static int modfile_fputs( INSTANCE * my, intptr_t * params )
 {
     char * str = ( char * ) string_get( params[1] );
-    int r = file_puts(( file * ) bgd_handle_get( params[0] ), str ) ;
-    if ( str[strlen( str )-1] != '\n' ) file_puts(( file * ) bgd_handle_get( params[0] ), "\r\n" ) ;
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    int r = 0 ;
+
+    if ( !fp || !str )
+    {
+        string_discard( params[1] ) ;
+        return 0 ;
+    }
+    r = file_puts( fp, str ) ;
+    if ( !*str || str[strlen( str )-1] != '\n' ) file_puts( fp, "\r\n" ) ;
     /*    int r = file_puts ((file *)params[0], string_get(params[1])) ; */
     string_discard( params[1] ) ;
     return r ;
@@ -243,17 +273,18 @@ static int modfile_fputs( INSTANCE * my, intptr_t * params )
 /**
  * @brief Reads a line of text from the current position of a file.
  * @param handle File handle
- * @return The line, without its line end; an empty string at the end of the file
+ * @return The line, without its line end; an empty string at the end of the file or if the handle is not valid
  */
 static int modfile_fgets( INSTANCE * my, intptr_t * params )
 {
     char buffer[1025] ;
     int len, done = 0 ;
     int str = string_new( "" );
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
 
-    while ( !done )
+    while ( fp && !done )
     {
-        len = file_gets(( file * ) bgd_handle_get( params[0] ), buffer, sizeof( buffer ) - 1) ;
+        len = file_gets( fp, buffer, sizeof( buffer ) - 1) ;
         if ( len < 1 ) break;
 
         if ( buffer[len-1] == '\r' || buffer[len-1] == '\n' )
@@ -310,11 +341,13 @@ static int modfile_file( INSTANCE * my, intptr_t * params )
 /**
  * @brief Tells whether a read has reached the end of a file.
  * @param handle File handle
- * @return 1 once a read has hit the end of the file, 0 otherwise
+ * @return 1 once a read has hit the end of the file or if the handle is not valid, 0 otherwise
  */
 static int modfile_feof( INSTANCE * my, intptr_t * params )
 {
-    return file_eof(( file * ) bgd_handle_get( params[0] ) ) ;
+    file * fp = ( file * ) bgd_handle_get( params[0] ) ;
+    if ( !fp ) return 1 ;
+    return file_eof( fp ) ;
 }
 
 /**

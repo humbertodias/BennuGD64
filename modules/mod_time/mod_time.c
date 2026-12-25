@@ -100,7 +100,8 @@ static int modtime_time( INSTANCE * my, intptr_t * params )
  * @param format Format text with % conversions; the result can't be longer
  * than 127 characters
  * @param time Time in seconds since 1970-01-01 00:00:00 UTC, as TIME returns
- * @return The formatted text
+ * @return The formatted text, or an empty string if it would be longer than
+ * 127 characters, is empty, or the time can't be converted
  */
 static int modtime_ftime( INSTANCE * my, intptr_t * params )
 {
@@ -123,8 +124,10 @@ static int modtime_ftime( INSTANCE * my, intptr_t * params )
 #ifdef _WIN32
     /* Addapting win32 strftime formats to linux formats */
     /* HEAVY PATCH... :( */
+    /* One input character can write up to 5 characters (%C -> %%C%Y), so
+       stop while there is room for them and the terminator */
     pos = 0 ;
-    while ( *format && pos < 127 )
+    while ( *format && pos < sizeof( aux ) - 5 )
     {
         switch ( *format )
         {
@@ -179,7 +182,7 @@ static int modtime_ftime( INSTANCE * my, intptr_t * params )
             default: aux[pos] = *format ;
                 break ;
         }
-        format++ ;
+        if ( *format ) format++ ; /* a trailing % already reached the end */
         pos++ ;
     }
     aux[pos] = 0 ;
@@ -188,7 +191,14 @@ static int modtime_ftime( INSTANCE * my, intptr_t * params )
 
     tim = ( time_t ) params[1] ;
     t = localtime( &tim ) ;
-    strftime( buffer, sizeof( buffer ), format, t ) ;
+    /* strftime returns 0 (buffer contents undefined) when the result doesn't fit */
+    if ( !t || !strftime( buffer, sizeof( buffer ), format, t ) )
+    {
+        free( base ) ;
+        ret = string_new( "" ) ;
+        string_use( ret ) ;
+        return ret ;
+    }
 
 #ifdef _WIN32
     /* win32 postprocess */

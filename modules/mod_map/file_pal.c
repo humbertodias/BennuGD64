@@ -29,6 +29,7 @@
 /* --------------------------------------------------------------------------- */
 
 #include "mod_map.h"
+#include "bgd_handles.h"
 
 /* --------------------------------------------------------------------------- */
 
@@ -151,6 +152,9 @@ int gr_save_system_pal( const char * filename )
 
 /* --------------------------------------------------------------------------- */
 
+/* Loads a palette from a PAL, MAP, FPG, FNT or PNG file and copies it into the
+ * system palette. Returns a handle of the loaded palette (bgd_handle_put), for the
+ * PAL_* functions, or 0 on error. */
 int gr_load_pal( const char * filename )
 {
     if ( !filename ) return 0;
@@ -202,7 +206,7 @@ int gr_load_pal( const char * filename )
     }
 
     if ( fp ) file_close( fp ) ;
-    return ( int ) r;
+    return bgd_handle_put( r ) ;
 }
 
 /* --------------------------------------------------------------------------- */

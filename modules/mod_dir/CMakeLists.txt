@@ -1,1 +1,1 @@
-bennugd_module (mod_dir SOURCES mod_dir.c LINK bgdrtm)
+bennugd_module (mod_dir SOURCES mod_dir.c LINK bgdrtm grbase)

@@ -57,12 +57,14 @@ static int rand_std( INSTANCE * my, intptr_t * params )
 {
     int num1 = MIN( params[0], params[1] ) ;
     int num2 = MAX( params[0], params[1] ) ;
-    int var = num2 - num1 + 1;
+    /* 64 bits: the range of two ints can exceed INT_MAX */
+    int64_t var = ( int64_t ) num2 - num1 + 1;
 
+    /* rand() / ( RAND_MAX + 1.0 ) is below 1, so the offset stays below var */
     if ( var > RAND_MAX )
-        return num1 + rand() * ((( double ) var ) / RAND_MAX );
+        return ( int )( num1 + ( int64_t )( rand() * ((( double ) var ) / (( double ) RAND_MAX + 1.0 ) ) ) );
     else
-        return num1 + rand() % var;
+        return num1 + rand() % ( int )var;
 }
 
 /* ----------------------------------------------------------------- */

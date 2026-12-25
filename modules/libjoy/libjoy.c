@@ -227,8 +227,8 @@ static int libjoy_valid( int joy )
 void libjoy_remember_name( int slot )
 {
     const char * name = NULL;
-    _joystick_names[ slot ][ 0 ] = 0;
     if ( slot < 0 || slot >= MAX_JOYS ) return;
+    _joystick_names[ slot ][ 0 ] = 0;
     if ( _joysticks[ slot ] )
         name = SDL_GetJoystickName( _joysticks[ slot ] );
     if ( !name && _joystick_ids[ slot ] )
@@ -346,6 +346,8 @@ int libjoy_get_button( int button )
     if ( libjoy_valid( _selected_joystick ) )
     {
 #ifdef TARGET_CAANOO
+        if ( button < 0 || ( _selected_joystick == 0 && button >= 21 ) || ( _selected_joystick != 0 && button >= SDL_GetNumJoystickButtons( _joysticks[ _selected_joystick ] ) ) ) return 0 ;
+
         if ( _selected_joystick == 0 )
         {
             int vax;
@@ -377,6 +379,8 @@ int libjoy_get_button( int button )
                 default:                                return ( 0 );
             }
         }
+#else
+        if ( button < 0 || button >= SDL_GetNumJoystickButtons( _joysticks[ _selected_joystick ] ) ) return 0 ;
 #endif
         return SDL_GetJoystickButton( _joysticks[ _selected_joystick ], button ) ;
     }
@@ -396,7 +400,10 @@ int libjoy_get_position( int axis )
 #else
     if ( libjoy_valid( _selected_joystick ) )
     {
-        return SDL_GetJoystickAxis( _joysticks[ _selected_joystick ], axis ) ;
+        if ( axis >= 0 && axis < SDL_GetNumJoystickAxes( _joysticks[ _selected_joystick ] ) )
+        {
+            return SDL_GetJoystickAxis( _joysticks[ _selected_joystick ], axis ) ;
+        }
     }
     return 0 ;
 #endif
@@ -450,7 +457,7 @@ int libjoy_get_hat( int hat )
 #else
     if ( libjoy_valid( _selected_joystick ) )
     {
-        if ( hat >= 0 && hat <= SDL_GetNumJoystickHats( _joysticks[ _selected_joystick ] ) )
+        if ( hat >= 0 && hat < SDL_GetNumJoystickHats( _joysticks[ _selected_joystick ] ) )
         {
             return SDL_GetJoystickHat( _joysticks[ _selected_joystick ], hat ) ;
         }
@@ -474,7 +481,7 @@ int libjoy_get_ball( int ball, int * dx, int * dy )
 #else
     if ( libjoy_valid( _selected_joystick ) )
     {
-        if ( ball >= 0 && ball <= SDL_GetNumJoystickBalls( _joysticks[ _selected_joystick ] ) )
+        if ( ball >= 0 && ball < SDL_GetNumJoystickBalls( _joysticks[ _selected_joystick ] ) )
         {
             return SDL_GetJoystickBall( _joysticks[ _selected_joystick ], ball, dx, dy ) ? 0 : -1 ;
         }
@@ -556,9 +563,9 @@ int libjoy_get_button_specific( int joy, int button )
     if ( libjoy_valid( joy ) )
     {
 #ifdef TARGET_CAANOO
-        if ( button >= 0 && ( ( joy == 0 && button <= 21 ) || ( joy != 0 && SDL_GetNumJoystickButtons( _joysticks[ joy ] ) ) ) )
+        if ( button >= 0 && ( ( joy == 0 && button < 21 ) || ( joy != 0 && button < SDL_GetNumJoystickButtons( _joysticks[ joy ] ) ) ) )
 #else
-        if ( button >= 0 && button <= SDL_GetNumJoystickButtons( _joysticks[ joy ] ) )
+        if ( button >= 0 && button < SDL_GetNumJoystickButtons( _joysticks[ joy ] ) )
 #endif
         {
 #ifdef TARGET_CAANOO
@@ -613,7 +620,7 @@ int libjoy_get_position_specific( int joy, int axis )
 #else
     if ( libjoy_valid( joy ) )
     {
-        if ( axis >= 0 && axis <= SDL_GetNumJoystickAxes( _joysticks[ joy ] ) )
+        if ( axis >= 0 && axis < SDL_GetNumJoystickAxes( _joysticks[ joy ] ) )
         {
             return SDL_GetJoystickAxis( _joysticks[ joy ], axis ) ;
         }
@@ -674,7 +681,7 @@ int libjoy_get_hat_specific( int joy, int hat )
 #else
     if ( libjoy_valid( joy ) )
     {
-        if ( hat >= 0 && hat <= SDL_GetNumJoystickHats( _joysticks[ joy ] ) )
+        if ( hat >= 0 && hat < SDL_GetNumJoystickHats( _joysticks[ joy ] ) )
         {
             return SDL_GetJoystickHat( _joysticks[ joy ], hat ) ;
         }
@@ -699,7 +706,7 @@ int libjoy_get_ball_specific( int joy, int ball, int * dx, int * dy )
 #else
     if ( libjoy_valid( joy ) )
     {
-        if ( ball >= 0 && ball <= SDL_GetNumJoystickBalls( _joysticks[ joy ] ) )
+        if ( ball >= 0 && ball < SDL_GetNumJoystickBalls( _joysticks[ joy ] ) )
         {
             return SDL_GetJoystickBall( _joysticks[ joy ], ball, dx, dy ) ? 0 : -1 ;
         }

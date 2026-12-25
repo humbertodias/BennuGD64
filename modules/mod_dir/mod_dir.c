@@ -57,6 +57,7 @@
 #include "dlvaracc.h"
 #include "files.h"
 #include "xstrings.h"
+#include "bgd_handles.h"
 
 /* ----------------------------------------------------------------- */
 
@@ -202,20 +203,20 @@ static int __moddir_read(__DIR_ST * dh )
 
     /* Store file times */
 #ifdef _WIN32
-    strftime( buffer, 20, "%d/%m/%Y %H:%M:S", &dif->mtime );
+    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->crtime );
     GLODWORD( mod_dir, FILE_CREATED     ) = string_new( buffer ); string_use( GLODWORD( mod_dir, FILE_CREATED  ) );
 #else
     GLODWORD( mod_dir, FILE_CREATED     ) = string_new( "" ); string_use( GLODWORD( mod_dir, FILE_CREATED  ) );
 #endif
 
-    strftime( buffer, 20, "%d/%m/%Y %H:%M:S", &dif->crtime );
+    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->mtime );
     GLODWORD( mod_dir, FILE_MODIFIED    ) = string_new( buffer ); string_use( GLODWORD( mod_dir, FILE_MODIFIED ) );
 
-    strftime( buffer, 20, "%d/%m/%Y %H:%M:S", &dif->atime );
+    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->atime );
     GLODWORD( mod_dir, FILE_ACCESSED    ) = string_new( buffer ); string_use( GLODWORD( mod_dir, FILE_ACCESSED ) );
 
 #ifndef _WIN32
-    strftime( buffer, 20, "%d/%m/%Y %H:%M:S", &dif->ctime );
+    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->ctime );
     GLODWORD( mod_dir, FILE_STATECHG    ) = string_new( buffer ); string_use( GLODWORD( mod_dir, FILE_STATECHG ) );
 #else
     GLODWORD( mod_dir, FILE_STATECHG    ) = string_new( "" ); string_use( GLODWORD( mod_dir, FILE_STATECHG ) );
@@ -229,7 +230,7 @@ static int __moddir_read(__DIR_ST * dh )
 
 /**
  * @brief Finds the files that match a pattern, one per call.
- * Each call returns the next match and fills the FILEINFO global (path, name, directory, hidden, readonly, size and times); a call with another pattern starts a new search.
+ * Each call returns the next match and fills the FILEINFO global (path, name, directory, hidden, readonly, size and times); a call with another pattern starts a new search, and so does the call after the empty string that ends one.
  * Outside Windows, letter case does not matter in the pattern.
  * @param pattern Path with the wildcards * and ?, such as "*.dat"
  * @return Name of the next matching file, without its directory; an empty string when there are no more
@@ -257,7 +258,16 @@ static int moddir_glob( INSTANCE * my, intptr_t * params )
         return ( result );
     }
 
-    return ( __moddir_read( dh ) ) ;
+    result = __moddir_read( dh );
+
+    /* No more matches: the next call starts the search again */
+    if ( !*string_get( result ) )
+    {
+        dir_close( dh );
+        dh = NULL;
+    }
+
+    return ( result ) ;
 }
 
 /**
@@ -268,19 +278,26 @@ static int moddir_glob( INSTANCE * my, intptr_t * params )
  */
 static int moddir_open( INSTANCE * my, intptr_t * params )
 {
-    int result = ( int ) dir_open( string_get( params[ 0 ] ) );
+    __DIR_ST * dh = dir_open( string_get( params[ 0 ] ) );
+    int result = 0;
     string_discard( params[ 0 ] );
+    if ( dh )
+    {
+        result = bgd_handle_put( dh );
+        if ( !result ) dir_close( dh );
+    }
     return result;
 }
 
 /**
  * @brief Ends a listing started with DIROPEN.
- * @param handle Listing handle; 0 is ignored
+ * @param handle Listing handle; 0 and invalid handles are ignored
  * @return 1
  */
 static int moddir_close( INSTANCE * my, intptr_t * params )
 {
-    if ( params[ 0 ] ) dir_close ( ( __DIR_ST * ) params[ 0 ] ) ;
+    __DIR_ST * dh = ( __DIR_ST * ) bgd_handle_get( params[ 0 ] ) ;
+    if ( dh ) { dir_close( dh ) ; bgd_handle_free( params[ 0 ] ) ; }
     return 1;
 }
 
@@ -288,11 +305,21 @@ static int moddir_close( INSTANCE * my, intptr_t * params )
  * @brief The next file of a listing started with DIROPEN.
  * Fills the FILEINFO global (path, name, directory, hidden, readonly, size and times).
  * @param handle Listing handle
- * @return Name of the file, without its directory; an empty string when there are no more
+ * @return Name of the file, without its directory; an empty string when there are no more or the handle is invalid
  */
 static int moddir_read( INSTANCE * my, intptr_t * params )
 {
-    return ( __moddir_read((__DIR_ST *) params[ 0 ] ) ) ;
+    __DIR_ST * dh = ( __DIR_ST * ) bgd_handle_get( params[ 0 ] ) ;
+    int result;
+
+    if ( !dh )
+    {
+        result = string_new( "" );
+        string_use( result );
+        return ( result );
+    }
+
+    return ( __moddir_read( dh ) ) ;
 }
 
 /* ----------------------------------------------------------------- */

@@ -76,7 +76,10 @@ extern "C" {
 /* If this is set to 'unsigned int' on a DEC Alpha, this gives about a
  * %20 speed up (longs are 8 bytes, int's are 4). */
 #ifndef DES_LONG
-#define DES_LONG unsigned long
+/* Bennu: the code needs a 32-bit type (ROTATE and the S-box indexing assume
+ * it); 'unsigned long' is 64 bits on LP64 and gave wrong, non-reversible
+ * results there. */
+#define DES_LONG unsigned int
 #endif
 
 typedef unsigned char des_cblock[8];

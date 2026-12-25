@@ -564,13 +564,13 @@ static void draw_mode7( void * what, REGION * clip )
     if ( horizon_y == -1 ) return ;
 
     y = horizon_y ;
-    ptr32 = ( uint32_t * ) ( ptr16 = ( uint16_t * ) ( ptr = ( uint8_t * )dest->data + dest->pitch * y + mode7->region->x ) ) ;
+    ptr32 = ( uint32_t * ) ( ptr16 = ( uint16_t * ) ( ptr = ( uint8_t * )dest->data + dest->pitch * ( mode7->region->y + y ) + mode7->region->x * dest->format->depthb ) ) ;
 
     if ( outdoor )
     {
         outdoor_hmask = outdoor_vmask = 0xFFFFFFFF ;
-        while ( ~( outdoor_hmask << 1 ) < ( int )outdoor->width - 1 ) outdoor_hmask <<= 1 ;
-        while ( ~( outdoor_vmask << 1 ) < ( int )outdoor->height - 1 ) outdoor_vmask <<= 1 ;
+        while ( ~( outdoor_hmask << 1 ) < ( int )outdoor->width ) outdoor_hmask <<= 1 ;
+        while ( ~( outdoor_vmask << 1 ) < ( int )outdoor->height ) outdoor_vmask <<= 1 ;
         outdoor_hmask = ~outdoor_hmask ;
         outdoor_vmask = ~outdoor_vmask ;
     }
@@ -869,6 +869,7 @@ static int __m7_start( int n, int fileid, int inid, int outid, int region, int h
     MODE7_INFO * dat ;
 
     if ( n < 0 || n > 9 ) return 0;
+    if ( !region_get( region ) ) return 0;
 
     dat = &(( MODE7_INFO * ) & GLODWORD( mod_m7, M7STRUCTS ) )[n];
 
@@ -897,10 +898,10 @@ static int __m7_start( int n, int fileid, int inid, int outid, int region, int h
  * @param number Number of the view, 0 to 9
  * @param file Library of the maps; 0 for the system library
  * @param graph Code of the map drawn in its own area; 0 for none
- * @param outside Code of the map repeated around it; 0 for none
+ * @param outside Code of the map repeated around it, using its top-left corner up to the largest power of two that fits its width and height; 0 for none
  * @param region Region of the screen the view is drawn in, 0 to 31
  * @param horizon Stored in m7[number].horizon; drawing does not use it
- * @return 1, or 0 if the number is out of range
+ * @return 1, or 0 if the number or the region is out of range
  */
 static int modm7_start( INSTANCE * my, intptr_t * params )
 {
@@ -913,12 +914,12 @@ static int modm7_start( INSTANCE * my, intptr_t * params )
  * @param number Number of the view, 0 to 9
  * @param file Library of the maps; 0 for the system library
  * @param graph Code of the map drawn in its own area; 0 for none
- * @param outside Code of the map repeated around it; 0 for none
+ * @param outside Code of the map repeated around it, using its top-left corner up to the largest power of two that fits its width and height; 0 for none
  * @param region Region the view is drawn in, 0 to 31
  * @param horizon Stored in m7[number].horizon; drawing does not use it
  * @param dest_file Library of the map drawn on; 0 for the system library
  * @param dest_graph Code of the map drawn on; 0 for the screen
- * @return 1, or 0 if the number is out of range
+ * @return 1, or 0 if the number or the region is out of range
  */
 static int modm7_start2( INSTANCE * my, intptr_t * params )
 {

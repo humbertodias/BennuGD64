@@ -87,7 +87,9 @@ static MIX_Mixer * mixer = NULL;
 static MIX_Track * music_track = NULL;
 static MIX_Track * channels[MAX_SOUND_CHANNELS];
 static float channel_gain[MAX_SOUND_CHANNELS];
+static float channel_sound_gain[MAX_SOUND_CHANNELS];  /* own gain of the sound last played on each channel */
 static float music_gain = 1.0f;
+static float music_song_gain = 1.0f;                   /* own gain of the song last played on the music track */
 static int num_channels = 0;
 static int reserved_channels = 0;
 
@@ -338,6 +340,7 @@ static int sound_init()
     {
         channels[i] = MIX_CreateTrack( mixer );
         channel_gain[i] = 1.0f;
+        channel_sound_gain[i] = 1.0f;
         if ( !channels[i] )
         {
             fprintf( stderr, "[SOUND] No se pudo crear channel track %d: %s\n", i, SDL_GetError() );
@@ -597,7 +600,8 @@ static int play_song( int id, int loops )
             fprintf( stderr, "%s", SDL_GetError() );
             return -1;
         }
-        MIX_SetTrackGain( music_track, music_gain * sa->gain );
+        music_song_gain = sa->gain;
+        MIX_SetTrackGain( music_track, music_gain * music_song_gain );
 
         props = play_props_with_loops( loops );
         ok = MIX_PlayTrack( music_track, props );
@@ -640,7 +644,8 @@ static int fade_music_in( int id, int loops, int ms )
         bool ok;
 
         if ( !MIX_SetTrackAudio( music_track, sa->audio ) ) return -1;
-        MIX_SetTrackGain( music_track, music_gain * sa->gain );
+        music_song_gain = sa->gain;
+        MIX_SetTrackGain( music_track, music_gain * music_song_gain );
 
         props = play_props_with_loops( loops );
         if ( props && ms > 0 )
@@ -817,7 +822,7 @@ static int set_song_volume( int volume )
     if ( !audio_initialized && sound_init() ) return ( -1 );
 
     music_gain = volume_to_gain( volume );
-    if ( music_track ) MIX_SetTrackGain( music_track, music_gain );
+    if ( music_track ) MIX_SetTrackGain( music_track, music_gain * music_song_gain );
     return 0;
 }
 
@@ -918,7 +923,8 @@ static int play_wav( int id, int loops, int channel )
     if ( channel < 0 || channel >= num_channels || !channels[channel] ) return ( -1 );
 
     if ( !MIX_SetTrackAudio( channels[channel], sa->audio ) ) return ( -1 );
-    MIX_SetTrackGain( channels[channel], channel_gain[channel] * sa->gain );
+    channel_sound_gain[channel] = sa->gain;
+    MIX_SetTrackGain( channels[channel], channel_gain[channel] * channel_sound_gain[channel] );
 
     props = play_props_with_loops( loops );
     ok = MIX_PlayTrack( channels[channel], props );
@@ -1144,6 +1150,7 @@ static int  set_wav_volume( int sample, int volume )
  *
  *  RETURN VALUE:
  *
+ *  previous volume of the channel (of channel 0 for -1, all channels)
  * -1 if there is any error
  *
  */
@@ -1159,19 +1166,20 @@ static int  set_channel_volume( int canal, int volume )
 
     if ( canal == -1 )
     {
-        prev = 0;
+        /* Previous volume of channel 0 (all channels share it unless set one by one) */
+        prev = num_channels > 0 ? ( int ) ( channel_gain[0] * 128.0f + 0.5f ) : volume;
         for ( i = 0; i < num_channels; i++ )
         {
             channel_gain[i] = volume_to_gain( volume );
-            if ( channels[i] ) MIX_SetTrackGain( channels[i], channel_gain[i] );
+            if ( channels[i] ) MIX_SetTrackGain( channels[i], channel_gain[i] * channel_sound_gain[i] );
         }
-        return volume;
+        return prev;
     }
 
     if ( canal < 0 || canal >= num_channels ) return ( -1 );
     prev = ( int ) ( channel_gain[canal] * 128.0f + 0.5f );
     channel_gain[canal] = volume_to_gain( volume );
-    if ( channels[canal] ) MIX_SetTrackGain( channels[canal], channel_gain[canal] );
+    if ( channels[canal] ) MIX_SetTrackGain( channels[canal], channel_gain[canal] * channel_sound_gain[canal] );
     return prev;
 }
 
@@ -1301,7 +1309,8 @@ static int set_distance( int canal, int dist )
         if ( dist > 255 ) dist = 255;
         pos.x = 0.0f;
         pos.y = 0.0f;
-        pos.z = ( float ) dist / 255.0f;
+        /* In front of the listener (MIX_Point3D: negative z is forward), like SET_POSITION with angle 0 */
+        pos.z = -( float ) dist / 255.0f;
         MIX_SetTrack3DPosition( channels[canal], &pos );
         return ( 0 ) ;
     }
@@ -1498,7 +1507,7 @@ static int modsound_is_playing_song( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 /**
- * @brief Sets the volume of the music track, at once and for later songs. Initializes audio first if needed.
+ * @brief Sets the volume of the music track, at once and for later songs; the playing song keeps its own volume (SET_WAV_VOLUME) on top. Initializes audio first if needed.
  * @param volume Volume, 0 (silent) to 128 (full); values outside are clamped
  * @return 0, or -1 if audio cannot be initialized
  */
@@ -1539,6 +1548,8 @@ static int modsound_fade_music_off( INSTANCE * my, intptr_t * params )
 {
 #ifndef TARGET_DINGUX_A320
     return ( fade_music_off( params[0] ) );
+#else
+    return 0;
 #endif
 }
 
@@ -1714,10 +1725,10 @@ static int modsound_is_playing_wav( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 /**
- * @brief Sets the volume of a sound channel, at once and for later sounds on it. Initializes audio first if needed.
+ * @brief Sets the volume of a sound channel, at once and for later sounds on it; the playing sound keeps its own volume (SET_WAV_VOLUME) on top. Initializes audio first if needed.
  * @param channel Channel number, or ALL_SOUND (-1) for every channel
  * @param volume Volume, 0 (silent) to 128 (full); values outside are clamped
- * @return Previous volume of the channel; for ALL_SOUND, the new volume. -1 if the channel is invalid or audio cannot be initialized
+ * @return Previous volume of the channel; for ALL_SOUND, the previous volume of channel 0. -1 if the channel is invalid or audio cannot be initialized
  */
 static int modsound_set_channel_volume( INSTANCE * my, intptr_t * params )
 {
@@ -1795,7 +1806,7 @@ static int modsound_set_position( INSTANCE * my, intptr_t * params )
 
 /* --------------------------------------------------------------------------- */
 /**
- * @brief Places a playing sound channel at a distance from the listener, with SDL_mixer's 3D positioning. The sound is put straight behind the listener, unlike SET_POSITION with angle 0.
+ * @brief Places a playing sound channel at a distance from the listener, with SDL_mixer's 3D positioning. The sound is put straight in front of the listener, as SET_POSITION with angle 0 does.
  * @param channel Channel number
  * @param distance Distance, 0 (at the listener) to 255 (farthest); values outside are clamped
  * @return 0, or -1 if the channel is invalid or not playing, or audio cannot be initialized

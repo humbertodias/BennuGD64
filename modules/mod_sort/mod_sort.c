@@ -44,12 +44,16 @@ static int keyoffset = 0;
 
 static int compare_int( const int32_t * a, const int32_t * b )
 {
-    return *( int32_t * )(( uint8_t * )a + keyoffset ) - *( int32_t * )(( uint8_t * )b + keyoffset );
+    int32_t va = *( int32_t * )(( uint8_t * )a + keyoffset ) ;
+    int32_t vb = *( int32_t * )(( uint8_t * )b + keyoffset ) ;
+    return ( va > vb ) - ( va < vb ) ;
 }
 
 static int compare_dword( const uint32_t * a, const uint32_t * b )
 {
-    return *( uint32_t * )(( uint8_t * )a + keyoffset ) - *( uint32_t * )(( uint8_t * )b + keyoffset );
+    uint32_t va = *( uint32_t * )(( uint8_t * )a + keyoffset ) ;
+    uint32_t vb = *( uint32_t * )(( uint8_t * )b + keyoffset ) ;
+    return ( va > vb ) - ( va < vb ) ;
 }
 
 static int compare_word( const uint16_t * a, const uint16_t * b )
@@ -74,7 +78,9 @@ static int compare_sbyte( const int8_t * a, const int8_t * b )
 
 static int compare_float( const float * a, const float * b )
 {
-    return *( float * )(( uint8_t * )a + keyoffset ) - *( float * )(( uint8_t * )b + keyoffset );
+    float va = *( float * )(( uint8_t * )a + keyoffset ) ;
+    float vb = *( float * )(( uint8_t * )b + keyoffset ) ;
+    return ( va > vb ) - ( va < vb ) ;
 }
 
 static int compare_string( const int * a, const int * b )
@@ -549,7 +555,7 @@ static int modsort_ksort_n( INSTANCE * my, intptr_t * params )
  *
  */
 
-static double GetData( uint8_t *Data, int pos, int *params )
+static double GetData( uint8_t *Data, int pos, intptr_t *params )
 {
     if ( params[4] == sizeof( uint8_t ) ) return Data[pos*params[1] + params[3]];
     if ( params[4] == sizeof( uint16_t ) ) return *( uint16_t * )( &Data[pos*params[1] + params[3]] );
@@ -558,11 +564,10 @@ static double GetData( uint8_t *Data, int pos, int *params )
     return 1 ;
 }
 
-static void QuickSort( uint8_t *Data, int inf, int sup, int *params )
+static void QuickSort( uint8_t *Data, int inf, int sup, intptr_t *params, uint8_t *x )
 {
     register int left, rigth;
     double middle;
-    uint8_t* x = ( uint8_t* )malloc( params[1] );
     left = inf;
     rigth = sup;
     middle = GetData( Data, ( left + rigth ) >> 1, params );
@@ -582,8 +587,8 @@ static void QuickSort( uint8_t *Data, int inf, int sup, int *params )
     }
     while ( left <= rigth );
 
-    if ( inf < rigth ) QuickSort( Data, inf, rigth, params );
-    if ( left < sup ) QuickSort( Data, left, sup, params );
+    if ( inf < rigth ) QuickSort( Data, inf, rigth, params, x );
+    if ( left < sup ) QuickSort( Data, left, sup, params, x );
 }
 
 /**
@@ -600,7 +605,13 @@ static int modsort_quicksort( INSTANCE *my, intptr_t *params )
 {
 
     uint8_t *Data = ( uint8_t * )params[0];
-    QuickSort( Data, 0, params[2] - 1, params );
+    uint8_t *x ;
+
+    if ( params[2] < 2 || params[1] <= 0 ) return 1 ;
+    x = ( uint8_t * )malloc( params[1] );
+    if ( !x ) return 1 ;
+    QuickSort( Data, 0, params[2] - 1, params, x );
+    free( x );
     return 1 ;
 }
 

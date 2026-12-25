@@ -38,6 +38,7 @@
 #include "dlvaracc.h"
 
 #include "libgrbase.h"
+#include "bgd_handles.h"
 #include "libblit.h"
 #include "librender.h"
 
@@ -83,6 +84,14 @@ static int modflic_start( INSTANCE * my, intptr_t * params ) ;
 static int modflic_reset( INSTANCE * my, intptr_t * params ) ;
 static int modflic_end( INSTANCE * my, intptr_t * params ) ;
 static int modflic_frame( INSTANCE * my, intptr_t * params ) ;
+
+/* ----------------------------------------------------------------- */
+
+/* The animation of a handle from FLI_START, or NULL if the handle is not valid */
+static FLIC * flic_get( intptr_t id )
+{
+    return ( FLIC * ) bgd_handle_get( ( int ) id ) ;
+}
 
 /* ----------------------------------------------------------------- */
 
@@ -186,6 +195,7 @@ static FLIC * flic_open( const char * filename )
     if ( !flic ) return 0 ;
 
     flic->objid = 0;
+    flic->bitmap = NULL;
 
     flic->fp = file_open( filename, "rb" ) ;
     if ( !flic->fp )
@@ -583,7 +593,7 @@ static void flic_reset( FLIC * flic )
 /* Reproducción de FLI */
 
 /**
- * @brief Opens a FLI or FLC animation and starts playing it as the single current animation, ending the previous one. It plays once at the file's speed, unrotated and at full size.
+ * @brief Opens a FLI or FLC animation and starts playing it as the single current animation, ending the previous one; if the file cannot be opened, the previous one keeps playing. It plays once at the file's speed, unrotated and at full size.
  * @param filename Path of the file
  * @param x Horizontal position of the left edge, in screen pixels
  * @param y Vertical position of the top edge, in screen pixels
@@ -591,17 +601,19 @@ static void flic_reset( FLIC * flic )
  */
 static int modflic_start( INSTANCE * my, intptr_t * params )
 {
+    FLIC * flic ;
     const char * str = string_get( params[0] ) ;
     if ( !str ) return 0 ;
 
-    if ( current_fli ) flic_destroy( current_fli ) ;
-
-    current_fli = flic_open( str ) ;
+    flic = flic_open( str ) ;
 
     string_discard( params[0] ) ;
 
-    if ( current_fli )
+    if ( flic )
     {
+        if ( current_fli ) flic_destroy( current_fli ) ;
+        current_fli = flic ;
+
         current_fli->x = params[1] ;
         current_fli->y = params[2] ;
         current_fli->z = 0;
@@ -677,7 +689,7 @@ static int modflic_startx1( INSTANCE * my, intptr_t * params )
         flic->size = 100;
         flic->flags = 0;
 
-        return ( int ) flic ;
+        return bgd_handle_put( flic ) ;
     }
 
     return 0 ;
@@ -713,7 +725,7 @@ static int modflic_startx2( INSTANCE * my, intptr_t * params )
         flic->size = params[5];
         flic->flags = params[6];
 
-        return ( int ) flic ;
+        return bgd_handle_put( flic ) ;
     }
 
     return 0 ;
@@ -722,33 +734,40 @@ static int modflic_startx2( INSTANCE * my, intptr_t * params )
 /**
  * @brief Restarts an animation from its first frame.
  * @param flic Handle from FLI_START
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_resetx( INSTANCE * my, intptr_t * params )
 {
-    flic_reset(( FLIC * ) params[0] ) ;
+    FLIC * flic = flic_get( params[0] ) ;
+    if ( !flic ) return 0 ;
+    flic_reset( flic ) ;
     return 1 ;
 }
 
 /**
  * @brief Ends an animation, removes it from the screen and frees it. The handle is no longer valid.
  * @param flic Handle from FLI_START
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_endx( INSTANCE * my, intptr_t * params )
 {
-    flic_destroy((( FLIC * ) params[0] ) ) ;
+    FLIC * flic = flic_get( params[0] ) ;
+    if ( !flic ) return 0 ;
+    flic_destroy( flic ) ;
+    bgd_handle_free( params[0] ) ;
     return 1 ;
 }
 
 /**
  * @brief The frame an animation shows.
  * @param flic Handle from FLI_START
- * @return Number of the frame, counted from 1; 0 when it has finished or has not shown a frame yet
+ * @return Number of the frame, counted from 1; 0 when it has finished, has not shown a frame yet or the handle is not valid
  */
 static int modflic_framex( INSTANCE * my, intptr_t * params )
 {
-    return (( FLIC * ) params[0] )->finished ? 0 : (( FLIC * ) params[0] )->current_frame ;
+    FLIC * flic = flic_get( params[0] ) ;
+    if ( !flic ) return 0 ;
+    return flic->finished ? 0 : flic->current_frame ;
 }
 
 /**
@@ -760,11 +779,13 @@ static int modflic_framex( INSTANCE * my, intptr_t * params )
  * @param angle Rotation around the center, in thousandths of a degree
  * @param size Scale, in percent; 100 is the original size
  * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR, B_TRANSLUCENT or B_NOCOLORKEY
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_params( INSTANCE * my, intptr_t * params )
 {
-    FLIC * flic = ( FLIC * ) params[0] ;
+    FLIC * flic = flic_get( params[0] ) ;
+
+    if ( !flic ) return 0 ;
 
     flic->x = params[1] ;
     flic->y = params[2] ;
@@ -781,11 +802,13 @@ static int modflic_params( INSTANCE * my, intptr_t * params )
  * @param flic Handle from FLI_START
  * @param x Horizontal position of the left edge, in screen pixels
  * @param y Vertical position of the top edge, in screen pixels
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_move( INSTANCE * my, intptr_t * params )
 {
-    FLIC * flic = ( FLIC * ) params[0] ;
+    FLIC * flic = flic_get( params[0] ) ;
+
+    if ( !flic ) return 0 ;
 
     flic->x = params[1] ;
     flic->y = params[2] ;
@@ -797,11 +820,14 @@ static int modflic_move( INSTANCE * my, intptr_t * params )
  * @brief Sets the depth of an animation.
  * @param flic Handle from FLI_START
  * @param z Depth; lower values are drawn on top
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_z( INSTANCE * my, intptr_t * params )
 {
-    (( FLIC * ) params[0] )->z = params[1] ;
+    FLIC * flic = flic_get( params[0] ) ;
+
+    if ( !flic ) return 0 ;
+    flic->z = params[1] ;
 
     return 1 ;
 }
@@ -810,11 +836,14 @@ static int modflic_z( INSTANCE * my, intptr_t * params )
  * @brief Sets the rotation of an animation, around its center.
  * @param flic Handle from FLI_START
  * @param angle Rotation, in thousandths of a degree
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_angle( INSTANCE * my, intptr_t * params )
 {
-    (( FLIC * ) params[0] )->angle = params[1] ;
+    FLIC * flic = flic_get( params[0] ) ;
+
+    if ( !flic ) return 0 ;
+    flic->angle = params[1] ;
 
     return 1 ;
 }
@@ -823,11 +852,14 @@ static int modflic_angle( INSTANCE * my, intptr_t * params )
  * @brief Sets the scale of an animation.
  * @param flic Handle from FLI_START
  * @param size Scale, in percent; 100 is the original size
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_size( INSTANCE * my, intptr_t * params )
 {
-    (( FLIC * ) params[0] )->size = params[1] ;
+    FLIC * flic = flic_get( params[0] ) ;
+
+    if ( !flic ) return 0 ;
+    flic->size = params[1] ;
 
     return 1 ;
 }
@@ -836,11 +868,14 @@ static int modflic_size( INSTANCE * my, intptr_t * params )
  * @brief Sets the drawing flags of an animation.
  * @param flic Handle from FLI_START
  * @param flags Drawing flags, such as B_HMIRROR, B_VMIRROR, B_TRANSLUCENT or B_NOCOLORKEY
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_flags( INSTANCE * my, intptr_t * params )
 {
-    (( FLIC * ) params[0] )->flags = params[1] ;
+    FLIC * flic = flic_get( params[0] ) ;
+
+    if ( !flic ) return 0 ;
+    flic->flags = params[1] ;
 
     return 1 ;
 }
@@ -857,11 +892,13 @@ static int modflic_flags( INSTANCE * my, intptr_t * params )
  * @param frames Variable that receives the number of frames in the file
  * @param width Variable that receives the width, in pixels
  * @param height Variable that receives the height, in pixels
- * @return 1
+ * @return 1, or 0 if the handle is not valid
  */
 static int modflic_getinfo( INSTANCE * my, intptr_t * params )
 {
-    FLIC * flic = ( FLIC * ) params[0] ;
+    FLIC * flic = flic_get( params[0] ) ;
+
+    if ( !flic ) return 0 ;
 
     if ((( int * ) params[1] ) ) { *(( int * ) params[1] ) = flic->x ; BGD_TRACE(editor_native_move()); }
     if ((( int * ) params[2] ) ) { *(( int * ) params[2] ) = flic->y ; BGD_TRACE(editor_native_move()); }

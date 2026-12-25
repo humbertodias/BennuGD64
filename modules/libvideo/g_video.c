@@ -628,11 +628,19 @@ static int gr_setup_sdl_window( int width, int height, Uint32 window_flags )
 
 /* --------------------------------------------------------------------------- */
 
+/* Sets the window icon from a map and keeps it for later video mode changes.
+ * The top-left 32x32 pixels are used (the whole map if it is smaller), with
+ * color 0 transparent. NULL leaves the kept icon unchanged and sets it again
+ * on the window. Returns 1. */
 int gr_set_icon( GRAPH * map )
 {
-    if (( icon = map ))
+    if ( map ) icon = map ;
+
+    if ( icon )
     {
         SDL_Surface *ico = NULL;
+        int w = icon->width < 32 ? icon->width : 32 ;
+        int h = icon->height < 32 ? icon->height : 32 ;
         if ( icon->format->depth == 8 )
         {
             SDL_Color palette[256];
@@ -648,13 +656,15 @@ int gr_set_icon( GRAPH * map )
                 }
             }
 
-            ico = bennu_create_rgb_surface_from( icon->data, 32, 32, 8, 32, 0x00, 0x00, 0x00, 0x00 ) ;
-            gr_set_surface_palette( ico, palette, 0, 256 );
+            ico = bennu_create_rgb_surface_from( icon->data, w, h, 8, icon->pitch, 0x00, 0x00, 0x00, 0x00 ) ;
+            if ( ico ) gr_set_surface_palette( ico, palette, 0, 256 );
         }
         else
         {
-            ico = bennu_create_rgb_surface_from( icon->data, 32, 32, icon->format->depth, icon->pitch, icon->format->Rmask, icon->format->Gmask, icon->format->Bmask, icon->format->Amask ) ;
+            ico = bennu_create_rgb_surface_from( icon->data, w, h, icon->format->depth, icon->pitch, icon->format->Rmask, icon->format->Gmask, icon->format->Bmask, icon->format->Amask ) ;
         }
+
+        if ( !ico ) return 1 ;
 
         SDL_SetColorKey( ico, SDL_TRUE, bennu_map_rgb( ico, 0, 0, 0 ) ) ;
         if ( window ) SDL_SetWindowIcon( window, ico );

@@ -3,6 +3,9 @@ include ("${PROJECT_SOURCE_DIR}/cmake/NlohmannJson.cmake")
 add_executable (bgdi-dap main.cpp)
 # The legacy DES include directory contains a file named version that shadows <version>.
 set_property (TARGET bgdi-dap PROPERTY INCLUDE_DIRECTORIES "")
+# bennugd_git.h (the version for --version) by path: generated/VERSION would also shadow <version>.
+target_compile_definitions (bgdi-dap PRIVATE BENNUGD_GIT_HEADER="${BENNUGD_GIT_HEADER}")
+add_dependencies (bgdi-dap bennugd_git_header)
 set_target_properties (bgdi-dap PROPERTIES
   CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")

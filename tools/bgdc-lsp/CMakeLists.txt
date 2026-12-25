@@ -6,7 +6,9 @@ add_executable (bgdc-lsp main.cpp)
 set_property (TARGET bgdc-lsp PROPERTY INCLUDE_DIRECTORIES "")
 # function_docs.h: the documentation of module functions (cmake/FunctionDocs.cmake).
 target_include_directories (bgdc-lsp PRIVATE "${BENNUGD_FUNCTION_DOCS_DIR}")
-add_dependencies (bgdc-lsp function_docs)
+# bennugd_git.h by path: generated/VERSION would also shadow <version>.
+target_compile_definitions (bgdc-lsp PRIVATE BENNUGD_GIT_HEADER="${BENNUGD_GIT_HEADER}")
+add_dependencies (bgdc-lsp function_docs bennugd_git_header)
 set_target_properties (bgdc-lsp PROPERTIES
   CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")

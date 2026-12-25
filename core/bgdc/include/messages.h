@@ -56,6 +56,7 @@
     "   -C options      Specify compiler options\n" \
     "                   Where options are:\n" \
     "                   a    Enable automatic declare functions\n" \
+    "   -v|--version    Show the version and exit\n" \
     "\n"
 #define MSG_LICENSE                             \
                     "This software is provided 'as-is', without any express or implied\n" \

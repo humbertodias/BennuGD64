@@ -174,7 +174,10 @@ class Connection : public Channel {
         addrinfo hints{}, *list = nullptr;
         hints.ai_family   = AF_UNSPEC;
         hints.ai_socktype = SOCK_STREAM;
-        hints.ai_flags    = AI_NUMERICSERV;
+#ifdef AI_NUMERICSERV
+        // The service is always a number. Older MinGW headers lack the flag.
+        hints.ai_flags = AI_NUMERICSERV;
+#endif
         string service    = std::to_string(port);
         if (int status = getaddrinfo(host.c_str(), service.c_str(), &hints, &list))
             throw Error("Cannot resolve " + host + ": " + gai_strerror(status));

@@ -1,4 +1,5 @@
 #include "vm.h"
+#include "bgd_lowmem.h"
 // Live undo is private to this VM. Addresses are never serialized or accepted
 // from the editor. Only journal writes to known, fixed-width numeric slots.
 #define UNDO_DEPTH 64
@@ -100,7 +101,7 @@ static void undo_before(INSTANCE *r, int instruction) {
       undo_clear();
       return;
     }
-    undo_write((unsigned char *)r->stack_ptr[-(int)index], type == MN_BYTE ? 1
+    undo_write((unsigned char *)bgd_vm_ptr(r->stack_ptr[-(int)index]), type == MN_BYTE ? 1
                                                            : type == MN_WORD
                                                                ? 2
                                                                : 4);

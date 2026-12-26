@@ -38,12 +38,38 @@
 #include "instance.h"
 #include "offsets.h"
 #include "xstrings.h"
+#include "bgd_lowmem.h"
 
 #include <assert.h>
 #include <stdint.h>
 
 #include "typedef_st.h"
 #include "interpreter_p.h"
+
+/* Script pointers may be arena offsets (see bgd_lowmem.h): turn the pointer
+ * parameters of a system function into host addresses before calling it.
+ * 'P' is a pointer; 'V' is a variable address followed by the address of its
+ * type descriptors ('+') and their count ('+'). */
+static inline void vm_sysproc_params( const SYSPROC * p, intptr_t * params )
+{
+#if UINTPTR_MAX > 0xffffffffu
+    const char * t;
+    int n;
+
+    if ( !bgd_low_arena_base || !p->paramtypes ) return;
+
+    for ( t = p->paramtypes, n = 0; *t && n < p->params; t++, n++ )
+    {
+        if ( *t == 'P' )
+            params[n] = ( intptr_t ) bgd_vm_ptr( params[n] );
+        else if ( *t == 'V' )
+        {
+            params[n] = ( intptr_t ) bgd_vm_ptr( params[n] );
+            if ( n + 1 < p->params ) params[n + 1] = ( intptr_t ) bgd_vm_ptr( params[n + 1] );
+        }
+    }
+#endif
+}
 #include "debugger/mode.h"
 #ifdef BGD_IDE_DEBUGGER
 #include "debugger/hook.h"
@@ -502,6 +528,7 @@ int instance_go( INSTANCE * r )
                 }
 
                 r->stack_ptr -= p->params ;
+                vm_sysproc_params( p, r->stack_ptr );
                 {
                     int result = BGD_SYSCALL(r, p, ptr[1]);
                     /* Float results are bit-patterns in the low 32 bits; zero-extend
@@ -525,6 +552,7 @@ int instance_go( INSTANCE * r )
                     exit( 0 );
                 }
                 r->stack_ptr -= p->params ;
+                vm_sysproc_params( p, r->stack_ptr );
                 BGD_SYSCALL(r, p, ptr[1]);
                 ptr += 2 ;
                 break ;
@@ -539,7 +567,7 @@ int instance_go( INSTANCE * r )
             case MN_PRIVATE | MN_BYTE | MN_UNSIGNED:
             case MN_PRIVATE | MN_STRING:
             case MN_PRIVATE | MN_FLOAT:
-                *r->stack_ptr++ = ( intptr_t ) & PRIDWORD( r, ptr[1] );
+                *r->stack_ptr++ = bgd_vm_addr( & PRIDWORD( r, ptr[1] ) );
                 ptr += 2 ;
                 break ;
 
@@ -551,7 +579,7 @@ int instance_go( INSTANCE * r )
             case MN_PUBLIC | MN_BYTE | MN_UNSIGNED:
             case MN_PUBLIC | MN_STRING:
             case MN_PUBLIC | MN_FLOAT:
-                *r->stack_ptr++ = ( intptr_t ) & PUBDWORD( r, ptr[1] ) ;
+                *r->stack_ptr++ = bgd_vm_addr( & PUBDWORD( r, ptr[1] ) ) ;
                 ptr += 2 ;
                 break ;
 
@@ -563,7 +591,7 @@ int instance_go( INSTANCE * r )
             case MN_LOCAL | MN_BYTE | MN_UNSIGNED:
             case MN_LOCAL | MN_STRING:
             case MN_LOCAL | MN_FLOAT:
-                *r->stack_ptr++ = ( intptr_t ) & LOCDWORD( r, ptr[1] ) ;
+                *r->stack_ptr++ = bgd_vm_addr( & LOCDWORD( r, ptr[1] ) ) ;
                 ptr += 2 ;
                 break ;
 
@@ -575,7 +603,7 @@ int instance_go( INSTANCE * r )
             case MN_GLOBAL | MN_BYTE | MN_UNSIGNED:
             case MN_GLOBAL | MN_STRING:
             case MN_GLOBAL | MN_FLOAT:
-                *r->stack_ptr++ = ( intptr_t ) & GLODWORD( ptr[1] ) ;
+                *r->stack_ptr++ = bgd_vm_addr( & GLODWORD( ptr[1] ) ) ;
                 ptr += 2 ;
                 break ;
 
@@ -595,7 +623,7 @@ int instance_go( INSTANCE * r )
                     exit( 0 );
                 }
                 else
-                    r->stack_ptr[-1] = ( intptr_t ) & LOCDWORD( i, ptr[1] ) ;
+                    r->stack_ptr[-1] = bgd_vm_addr( & LOCDWORD( i, ptr[1] ) ) ;
                 ptr += 2 ;
                 break ;
 
@@ -615,7 +643,7 @@ int instance_go( INSTANCE * r )
                     exit( 0 );
                 }
                 else
-                    r->stack_ptr[-1] = ( intptr_t ) & PUBDWORD( i, ptr[1] ) ;
+                    r->stack_ptr[-1] = bgd_vm_addr( & PUBDWORD( i, ptr[1] ) ) ;
                 ptr += 2 ;
                 break ;
 
@@ -720,13 +748,13 @@ int instance_go( INSTANCE * r )
                 break ;
 
             case MN_PTR:
-                r->stack_ptr[-1] = stack_from_i32( *( int32_t * )r->stack_ptr[-1] ) ;
+                r->stack_ptr[-1] = stack_from_i32( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) ;
                 ptr++ ;
                 break ;
 
             case MN_PTR | MN_UNSIGNED:
             case MN_PTR | MN_FLOAT:
-                r->stack_ptr[-1] = stack_from_u32( *( uint32_t * )r->stack_ptr[-1] ) ;
+                r->stack_ptr[-1] = stack_from_u32( *( uint32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) ;
                 ptr++ ;
                 break ;
 
@@ -791,7 +819,7 @@ int instance_go( INSTANCE * r )
                 break ;
 
             case MN_STRING | MN_PTR:
-                r->stack_ptr[-1] = *( int32_t * )r->stack_ptr[-1] ;
+                r->stack_ptr[-1] = *( int32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ;
                 string_use( r->stack_ptr[-1] );
                 ptr++ ;
                 break ;
@@ -897,12 +925,12 @@ int instance_go( INSTANCE * r )
                 break ;
 
             case MN_WORD | MN_PTR:
-                r->stack_ptr[-1] = *( int16_t * )r->stack_ptr[-1] ;
+                r->stack_ptr[-1] = *( int16_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_PTR | MN_UNSIGNED:
-                r->stack_ptr[-1] = *( uint16_t * )r->stack_ptr[-1] ;
+                r->stack_ptr[-1] = *( uint16_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ;
                 ptr++ ;
                 break ;
 
@@ -1001,12 +1029,12 @@ int instance_go( INSTANCE * r )
                 break ;
 
             case MN_BYTE | MN_PTR:
-                r->stack_ptr[-1] = *(( int8_t * )r->stack_ptr[-1] ) ;
+                r->stack_ptr[-1] = *(( int8_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_PTR | MN_UNSIGNED:
-                r->stack_ptr[-1] = *(( uint8_t * )r->stack_ptr[-1] ) ;
+                r->stack_ptr[-1] = *(( uint8_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) ;
                 ptr++ ;
                 break ;
 
@@ -1472,9 +1500,9 @@ int instance_go( INSTANCE * r )
             /* String operations */
 
             case MN_VARADD | MN_STRING:
-                n = *( int32_t * )( r->stack_ptr[-2] ) ;
-                *( int32_t * )( r->stack_ptr[-2] ) = string_add( n, r->stack_ptr[-1] ) ;
-                string_use( *( int32_t * )( r->stack_ptr[-2] ) );
+                n = *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ;
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) = string_add( n, r->stack_ptr[-1] ) ;
+                string_use( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) );
                 string_discard( n );
                 string_discard( r->stack_ptr[-1] );
                 r->stack_ptr-- ;
@@ -1482,15 +1510,15 @@ int instance_go( INSTANCE * r )
                 break ;
 
             case MN_LETNP | MN_STRING:
-                string_discard( *( int32_t * )( r->stack_ptr[-2] ) );
-                ( *( int32_t * )( r->stack_ptr[-2] ) ) = r->stack_ptr[-1];
+                string_discard( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) );
+                ( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = r->stack_ptr[-1];
                 r->stack_ptr -= 2 ;
                 ptr++ ;
                 break ;
 
             case MN_LET | MN_STRING:
-                string_discard( *( int32_t * )( r->stack_ptr[-2] ) );
-                ( *( int32_t * )( r->stack_ptr[-2] ) ) = r->stack_ptr[-1];
+                string_discard( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) );
+                ( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = r->stack_ptr[-1];
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1595,7 +1623,7 @@ int instance_go( INSTANCE * r )
             /* Fixed-length strings operations*/
 
             case MN_A2STR:
-                str = *( char ** )( &r->stack_ptr[-ptr[1] - 1] ) ;
+                str = ( char * )bgd_vm_ptr( r->stack_ptr[-ptr[1] - 1] ) ;
                 n = string_new( str );
                 string_use( n );
                 r->stack_ptr[-ptr[1] - 1] = n ;
@@ -1604,8 +1632,8 @@ int instance_go( INSTANCE * r )
 
             case MN_STR2A:
                 n = r->stack_ptr[-1];
-                strncpy( *( char ** )( &r->stack_ptr[-2] ), string_get( n ), ptr[1] ) ;
-                (( char * )( r->stack_ptr[-2] ) )[ptr[1]] = 0;
+                strncpy( ( char * )bgd_vm_ptr( r->stack_ptr[-2] ), string_get( n ), ptr[1] ) ;
+                (( char * )bgd_vm_ptr( r->stack_ptr[-2] ) )[ptr[1]] = 0;
                 r->stack_ptr[-2] = r->stack_ptr[-1];
                 r->stack_ptr--;
                 ptr += 2 ;
@@ -1613,8 +1641,8 @@ int instance_go( INSTANCE * r )
 
             case MN_STRACAT:
                 n = r->stack_ptr[-1];
-                strncat( *( char ** )( &r->stack_ptr[-2] ), string_get( n ), (ptr[1]-1) - strlen( *( char ** )( &r->stack_ptr[-2] ) ) ) ;
-                (( char * )( r->stack_ptr[-2] ) )[ptr[1]-1] = 0;
+                strncat( ( char * )bgd_vm_ptr( r->stack_ptr[-2] ), string_get( n ), (ptr[1]-1) - strlen( ( char * )bgd_vm_ptr( r->stack_ptr[-2] ) ) ) ;
+                (( char * )bgd_vm_ptr( r->stack_ptr[-2] ) )[ptr[1]-1] = 0;
                 r->stack_ptr[-2] = r->stack_ptr[-1];
                 r->stack_ptr--;
                 ptr += 2 ;
@@ -1624,70 +1652,70 @@ int instance_go( INSTANCE * r )
 
             case MN_LETNP:
             case MN_LETNP | MN_UNSIGNED:
-                ( *( int32_t * )( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                ( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr -= 2 ;
                 ptr++ ;
                 break ;
 
             case MN_LET:
             case MN_LET | MN_UNSIGNED:
-                ( *( int32_t * )( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                ( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_INC:
             case MN_INC | MN_UNSIGNED:
-                ( *( int32_t * )( r->stack_ptr[-1] ) ) += ptr[1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-1]));
+                ( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) += ptr[1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-1])));
                 ptr += 2 ;
                 break ;
 
             case MN_DEC:
             case MN_DEC | MN_UNSIGNED:
-                ( *( int32_t * )( r->stack_ptr[-1] ) ) -= ptr[1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-1]));
+                ( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) -= ptr[1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-1])));
                 ptr += 2 ;
                 break ;
 
             case MN_POSTDEC:
             case MN_POSTDEC | MN_UNSIGNED:
-                ( *( int32_t * )( r->stack_ptr[-1] ) ) -= ptr[1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-1]));
-                r->stack_ptr[-1] = *( int32_t * )( r->stack_ptr[-1] ) + ptr[1] ;
+                ( *( int32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) -= ptr[1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-1])));
+                r->stack_ptr[-1] = *( int32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) + ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_POSTINC:
             case MN_POSTINC | MN_UNSIGNED:
-                *(( int32_t * )( r->stack_ptr[-1] ) ) += ptr[1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-1]));
-                r->stack_ptr[-1] = *( int32_t * )( r->stack_ptr[-1] ) - ptr[1] ;
+                *(( int32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) += ptr[1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-1])));
+                r->stack_ptr[-1] = *( int32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) - ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_VARADD:
             case MN_VARADD | MN_UNSIGNED:
-                *( int32_t * )( r->stack_ptr[-2] ) += r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) += r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VARSUB:
             case MN_VARSUB | MN_UNSIGNED:
-                *( int32_t * )( r->stack_ptr[-2] ) -= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) -= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VARMUL:
             case MN_VARMUL | MN_UNSIGNED:
-                *( int32_t * )( r->stack_ptr[-2] ) *= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) *= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1700,8 +1728,8 @@ int instance_go( INSTANCE * r )
                     BGD_TRACE(editor_fault(r, "Division by zero"));
                     exit( 0 );
                 }
-                *( int32_t * )( r->stack_ptr[-2] ) /= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) /= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1714,60 +1742,60 @@ int instance_go( INSTANCE * r )
                     BGD_TRACE(editor_fault(r, "Division by zero"));
                     exit( 0 );
                 }
-                *( int32_t * )( r->stack_ptr[-2] ) %= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) %= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VAROR:
             case MN_VAROR | MN_UNSIGNED:
-                *( int32_t * )( r->stack_ptr[-2] ) |= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) |= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VARXOR:
             case MN_VARXOR | MN_UNSIGNED:
-                *( int32_t * )( r->stack_ptr[-2] ) ^= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ^= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VARAND:
             case MN_VARAND | MN_UNSIGNED:
-                *( int32_t * )( r->stack_ptr[-2] ) &= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) &= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VARROR:
-                *( int32_t * )( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VARROR | MN_UNSIGNED:
-                *( uint32_t * )( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( uint32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VARROL:
-                *( int32_t * )( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( int32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_VARROL | MN_UNSIGNED:
-                *( uint32_t * )( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
-                BGD_TRACE(visual_store(r, (uintptr_t)r->stack_ptr[-2]));
+                *( uint32_t * )bgd_vm_ptr( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
+                BGD_TRACE(visual_store(r, (uintptr_t)bgd_vm_ptr(r->stack_ptr[-2])));
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1776,61 +1804,61 @@ int instance_go( INSTANCE * r )
 
             case MN_WORD | MN_LETNP:
             case MN_WORD | MN_LETNP | MN_UNSIGNED:
-                ( *( int16_t * )( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
+                ( *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
                 r->stack_ptr -= 2 ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_LET:
             case MN_WORD | MN_LET | MN_UNSIGNED:
-                ( *( int16_t * )( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
+                ( *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_INC:
             case MN_WORD | MN_INC | MN_UNSIGNED:
-                ( *( int16_t * )( r->stack_ptr[-1] ) ) += ptr[1] ;
+                ( *( int16_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) += ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_WORD | MN_DEC:
             case MN_WORD | MN_DEC | MN_UNSIGNED:
-                ( *( int16_t * )( r->stack_ptr[-1] ) ) -= ptr[1] ;
+                ( *( int16_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) -= ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_WORD | MN_POSTDEC:
             case MN_WORD | MN_POSTDEC | MN_UNSIGNED:
-                ( *( int16_t * )( r->stack_ptr[-1] ) ) -= ptr[1] ;
-                r->stack_ptr[-1] = *( int16_t * )( r->stack_ptr[-1] ) + ptr[1] ;
+                ( *( int16_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) -= ptr[1] ;
+                r->stack_ptr[-1] = *( int16_t * )bgd_vm_ptr( r->stack_ptr[-1] ) + ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_WORD | MN_POSTINC:
             case MN_WORD | MN_POSTINC | MN_UNSIGNED:
-                *(( int16_t * )( r->stack_ptr[-1] ) ) += ptr[1] ;
-                r->stack_ptr[-1] = *( int16_t * )( r->stack_ptr[-1] ) - ptr[1] ;
+                *(( int16_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) += ptr[1] ;
+                r->stack_ptr[-1] = *( int16_t * )bgd_vm_ptr( r->stack_ptr[-1] ) - ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_WORD | MN_VARADD:
             case MN_WORD | MN_VARADD | MN_UNSIGNED:
-                *( int16_t * )( r->stack_ptr[-2] ) += r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) += r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VARSUB:
             case MN_WORD | MN_VARSUB | MN_UNSIGNED:
-                *( int16_t * )( r->stack_ptr[-2] ) -= r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) -= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VARMUL:
             case MN_WORD | MN_VARMUL | MN_UNSIGNED:
-                *( int16_t * )( r->stack_ptr[-2] ) *= r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) *= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1843,7 +1871,7 @@ int instance_go( INSTANCE * r )
                     BGD_TRACE(editor_fault(r, "Division by zero"));
                     exit( 0 );
                 }
-                *( int16_t * )( r->stack_ptr[-2] ) /= ( int16_t )r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) /= ( int16_t )r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1856,52 +1884,52 @@ int instance_go( INSTANCE * r )
                     BGD_TRACE(editor_fault(r, "Division by zero"));
                     exit( 0 );
                 }
-                *( int16_t * )( r->stack_ptr[-2] ) %= ( int16_t )r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) %= ( int16_t )r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VAROR:
             case MN_WORD | MN_VAROR | MN_UNSIGNED:
-                *( int16_t * )( r->stack_ptr[-2] ) |= r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) |= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VARXOR:
             case MN_WORD | MN_VARXOR | MN_UNSIGNED:
-                *( int16_t * )( r->stack_ptr[-2] ) ^= r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ^= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VARAND:
             case MN_WORD | MN_VARAND | MN_UNSIGNED:
-                *( int16_t * )( r->stack_ptr[-2] ) &= r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) &= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VARROR:
-                *( int16_t * )( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VARROR | MN_UNSIGNED:
-                *( uint16_t * )( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
+                *( uint16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VARROL:
-                *( int16_t * )( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
+                *( int16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_WORD | MN_VARROL | MN_UNSIGNED:
-                *( uint16_t * )( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
+                *( uint16_t * )bgd_vm_ptr( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1910,61 +1938,61 @@ int instance_go( INSTANCE * r )
 
             case MN_BYTE | MN_LETNP:
             case MN_BYTE | MN_LETNP | MN_UNSIGNED:
-                ( *( uint8_t * )( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
+                ( *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
                 r->stack_ptr -= 2 ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_LET:
             case MN_BYTE | MN_LET | MN_UNSIGNED:
-                ( *( uint8_t * )( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
+                ( *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_INC:
             case MN_BYTE | MN_INC | MN_UNSIGNED:
-                ( *( uint8_t * )( r->stack_ptr[-1] ) ) += ptr[1] ;
+                ( *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) += ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_BYTE | MN_DEC:
             case MN_BYTE | MN_DEC | MN_UNSIGNED:
-                ( *( uint8_t * )( r->stack_ptr[-1] ) ) -= ptr[1] ;
+                ( *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) -= ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_BYTE | MN_POSTDEC:
             case MN_BYTE | MN_POSTDEC | MN_UNSIGNED:
-                ( *( uint8_t * )( r->stack_ptr[-1] ) ) -= ptr[1] ;
-                r->stack_ptr[-1] = *( uint8_t * )( r->stack_ptr[-1] ) + ptr[1] ;
+                ( *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) -= ptr[1] ;
+                r->stack_ptr[-1] = *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-1] ) + ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_BYTE | MN_POSTINC:
             case MN_BYTE | MN_POSTINC | MN_UNSIGNED:
-                *(( uint8_t * )( r->stack_ptr[-1] ) ) += ptr[1] ;
-                r->stack_ptr[-1] = *( uint8_t * )( r->stack_ptr[-1] ) - ptr[1] ;
+                *(( uint8_t * )bgd_vm_ptr( r->stack_ptr[-1] ) ) += ptr[1] ;
+                r->stack_ptr[-1] = *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-1] ) - ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_BYTE | MN_VARADD:
             case MN_BYTE | MN_VARADD | MN_UNSIGNED:
-                *( uint8_t * )( r->stack_ptr[-2] ) += r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) += r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VARSUB:
             case MN_BYTE | MN_VARSUB | MN_UNSIGNED:
-                *( uint8_t * )( r->stack_ptr[-2] ) -= r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) -= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VARMUL:
             case MN_BYTE | MN_VARMUL | MN_UNSIGNED:
-                *( uint8_t * )( r->stack_ptr[-2] ) *= r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) *= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1977,7 +2005,7 @@ int instance_go( INSTANCE * r )
                     BGD_TRACE(editor_fault(r, "Division by zero"));
                     exit( 0 );
                 }
-                *( uint8_t * )( r->stack_ptr[-2] ) /= ( uint8_t )r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) /= ( uint8_t )r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -1990,52 +2018,52 @@ int instance_go( INSTANCE * r )
                     BGD_TRACE(editor_fault(r, "Division by zero"));
                     exit( 0 );
                 }
-                *( uint8_t * )( r->stack_ptr[-2] ) %= ( uint8_t )r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) %= ( uint8_t )r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VAROR:
             case MN_BYTE | MN_VAROR | MN_UNSIGNED:
-                *( uint8_t * )( r->stack_ptr[-2] ) |= r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) |= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VARXOR:
             case MN_BYTE | MN_VARXOR | MN_UNSIGNED:
-                *( uint8_t * )( r->stack_ptr[-2] ) ^= r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) ^= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VARAND:
             case MN_BYTE | MN_VARAND | MN_UNSIGNED:
-                *( uint8_t * )( r->stack_ptr[-2] ) &= r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) &= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VARROR:
-                *( int8_t * )( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
+                *( int8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VARROR | MN_UNSIGNED:
-                *( uint8_t * )( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) >>= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VARROL:
-                *( int8_t * )( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
+                *( int8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_BYTE | MN_VARROL | MN_UNSIGNED:
-                *( uint8_t * )( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
+                *( uint8_t * )bgd_vm_ptr( r->stack_ptr[-2] ) <<= r->stack_ptr[-1] ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
@@ -2046,59 +2074,59 @@ int instance_go( INSTANCE * r )
              * on LP64 big-endian (PS3), so y += 0.25 became y += 0. */
 
             case MN_FLOAT | MN_LETNP:
-                ( *( float * )( r->stack_ptr[-2] ) ) = stack_get_f( r->stack_ptr[-1] ) ;
+                ( *( float * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = stack_get_f( r->stack_ptr[-1] ) ;
                 r->stack_ptr -= 2 ;
                 ptr++ ;
                 break ;
 
             case MN_FLOAT | MN_LET :
-                ( *( float * )( r->stack_ptr[-2] ) ) = stack_get_f( r->stack_ptr[-1] ) ;
+                ( *( float * )bgd_vm_ptr( r->stack_ptr[-2] ) ) = stack_get_f( r->stack_ptr[-1] ) ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_FLOAT | MN_INC:
-                ( *( float * )( r->stack_ptr[-1] ) ) += ptr[1] ;
+                ( *( float * )bgd_vm_ptr( r->stack_ptr[-1] ) ) += ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_FLOAT | MN_DEC:
-                ( *( float * )( r->stack_ptr[-1] ) ) -= ptr[1] ;
+                ( *( float * )bgd_vm_ptr( r->stack_ptr[-1] ) ) -= ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_FLOAT | MN_POSTDEC:
-                ( *( float * )( r->stack_ptr[-1] ) ) -= ptr[1] ;
-                r->stack_ptr[-1] = *( uint32_t * )( r->stack_ptr[-1] ) + ptr[1] ;
+                ( *( float * )bgd_vm_ptr( r->stack_ptr[-1] ) ) -= ptr[1] ;
+                r->stack_ptr[-1] = *( uint32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) + ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_FLOAT | MN_POSTINC:
-                *(( float * )( r->stack_ptr[-1] ) ) += ptr[1] ;
-                r->stack_ptr[-1] = *( uint32_t * )( r->stack_ptr[-1] ) - ptr[1] ;
+                *(( float * )bgd_vm_ptr( r->stack_ptr[-1] ) ) += ptr[1] ;
+                r->stack_ptr[-1] = *( uint32_t * )bgd_vm_ptr( r->stack_ptr[-1] ) - ptr[1] ;
                 ptr += 2 ;
                 break ;
 
             case MN_FLOAT | MN_VARADD:
-                *( float * )( r->stack_ptr[-2] ) += stack_get_f( r->stack_ptr[-1] ) ;
+                *( float * )bgd_vm_ptr( r->stack_ptr[-2] ) += stack_get_f( r->stack_ptr[-1] ) ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_FLOAT | MN_VARSUB:
-                *( float * )( r->stack_ptr[-2] ) -= stack_get_f( r->stack_ptr[-1] ) ;
+                *( float * )bgd_vm_ptr( r->stack_ptr[-2] ) -= stack_get_f( r->stack_ptr[-1] ) ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_FLOAT | MN_VARMUL:
-                *( float * )( r->stack_ptr[-2] ) *= stack_get_f( r->stack_ptr[-1] ) ;
+                *( float * )bgd_vm_ptr( r->stack_ptr[-2] ) *= stack_get_f( r->stack_ptr[-1] ) ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;
 
             case MN_FLOAT | MN_VARDIV:
-                *( float * )( r->stack_ptr[-2] ) /= stack_get_f( r->stack_ptr[-1] ) ;
+                *( float * )bgd_vm_ptr( r->stack_ptr[-2] ) /= stack_get_f( r->stack_ptr[-1] ) ;
                 r->stack_ptr-- ;
                 ptr++ ;
                 break ;

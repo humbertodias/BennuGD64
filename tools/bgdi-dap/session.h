@@ -1,6 +1,6 @@
 #pragma once
+#include "connection.h"
 #include "expression.h"
-#include "process.h"
 #include <cctype>
 #include <chrono>
 #include <iostream>
@@ -70,7 +70,7 @@ class Session {
     State state  = State::Initial;
     int sequence = 1, nextId = 1, lineBase = 1, columnBase = 1;
     fs::path cwd, temp;
-    std::unique_ptr<Process> vm;
+    std::unique_ptr<Channel> vm;
     Stop stop, incoming;
     // Keep the exact path from the DCB for arming breakpoints. IDE paths can be absolute.
     std::map<string, string> sourcePaths;
@@ -82,7 +82,7 @@ class Session {
     std::map<int, int> frameIds;
     std::map<int, Json> variables, scopeLists;
     std::map<int, int> handles;
-    bool entry = false, pausePending = false, updating = false;
+    bool entry = false, pausePending = false, updating = false, attached = false;
     char action = 'c';
 
     void send(Json packet) {
@@ -263,6 +263,42 @@ class Session {
         }
         throw Error("Timed out waiting for bgdi --debug");
     }
+    // Read the first stop and the executable lines, as after a launch.
+    void handshake() {
+        if (studio.enabled) {
+            state = State::Configuring;
+            return;
+        }
+        stop = inspect();
+        // A game that runs detached pauses for a new connection. That stop
+        // only delivers the snapshot: resume unless stopOnEntry asks.
+        stop.manual = false;
+        if (stop.fault.empty())
+            inspect("l");
+        state = State::Configuring;
+    }
+    // Connect to a game started with bgdi-debug --debug --listen. Its DCB
+    // source paths resolve against cwd, the folder it was compiled from.
+    void attach(const Json &a) {
+        if (state != State::Ready)
+            throw Error("Initialize before attaching to one program per session");
+        if (a.value("bennuStudio", 0) == 1)
+            throw Error("The div-ide profile needs a launch request");
+        cwd = a.contains("cwd") ? fs::canonical(fs::u8path(a.at("cwd").get<string>()))
+                                : fs::current_path();
+        if (!fs::is_directory(cwd))
+            throw Error("cwd must be a directory: " + cwd.u8string());
+        entry          = a.value("stopOnEntry", false);
+        studio.enabled = false;
+        string host = a.value("host", "127.0.0.1");
+        int port    = a.at("port").get<int>();
+        if (host.empty() || port < 1 || port > 65535)
+            throw Error("attach needs a host and a port from 1 to 65535");
+        output("Attaching to " + host + ":" + std::to_string(port) + "\n");
+        vm       = std::make_unique<Connection>(host, port);
+        attached = true;
+        handshake();
+    }
     void launch(const Json &a) {
         if (state != State::Ready)
             throw Error("Initialize before launching one program per session");
@@ -316,14 +352,7 @@ class Session {
                 args.insert(args.begin() + 1, "--embedded");
             vm = std::make_unique<Process>(cwd, args, true);
         }
-        if (studio.enabled) {
-            state = State::Configuring;
-            return;
-        }
-        stop = inspect();
-        if (stop.fault.empty())
-            inspect("l");
-        state = State::Configuring;
+        handshake();
     }
     // Copy the project files and the DCB to the remote directory, then return
     // the ssh command that runs bgdi-debug there. Uploading finishes before
@@ -847,6 +876,7 @@ class Session {
                 body       = {{"bennuStudio", 1},
                               {"supportsConfigurationDoneRequest", true},
                               {"supportsTerminateRequest", true},
+                              {"supportTerminateDebuggee", true},
                               {"supportsConditionalBreakpoints", true},
                               {"supportsHitConditionalBreakpoints", true},
                               {"supportsLogPoints", true},
@@ -861,11 +891,27 @@ class Session {
                                              {"default", true}}})}};
             } else if (cmd == "disconnect" || cmd == "terminate") {
                 answer(r);
-                if (vm)
+                // An attached game runs on after a disconnect unless asked to end.
+                bool end = cmd == "terminate" || !attached || a.value("terminateDebuggee", false);
+                if (vm && end && attached) {
+                    try {
+                        vm->send("q");
+                    } catch (const std::exception &) {
+                    }
+                }
+                if (vm && end)
                     finish(0);
+                else if (vm) {
+                    vm.reset();
+                    state = State::Finished;
+                    event("terminated");
+                }
                 return cmd == "disconnect";
-            } else if (cmd == "launch") {
-                launch(a);
+            } else if (cmd == "launch" || cmd == "attach") {
+                if (cmd == "launch")
+                    launch(a);
+                else
+                    attach(a);
                 answer(r);
                 event("initialized");
                 return false;
@@ -978,7 +1024,7 @@ class Session {
                 throw Error("Unsupported request: " + cmd);
             answer(r, body);
         } catch (const std::exception &e) {
-            if (cmd == "launch" && state == State::Ready) {
+            if ((cmd == "launch" || cmd == "attach") && state == State::Ready) {
                 cleanup();
                 locations.clear();
                 sourcePaths.clear();

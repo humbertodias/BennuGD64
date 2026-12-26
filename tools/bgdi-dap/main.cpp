@@ -48,7 +48,8 @@ int main(int argc, char **argv) {
             return 0;
         }
         std::cerr << "Usage: bgdi-dap [-v|--version]\nDebug Adapter Protocol over standard input and output. "
-                     "Send a launch request with a .prg or debug .dcb program.\n";
+                     "Send a launch request with a .prg or debug .dcb program, or an attach\n"
+                     "request with the port of a game started with bgdi-debug --debug --listen.\n";
         return arg == "--help" ? 0 : 2;
     }
 #ifdef _WIN32

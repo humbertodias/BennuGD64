@@ -2,8 +2,9 @@
 
 `bgdi-dap` is a standalone [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/overview)
 server for desktop games. It reads framed JSON requests from stdin and writes
-DAP responses and events to stdout. Start one adapter per launch. No Qt, IDE
-plugin or network listener is required by the adapter.
+DAP responses and events to stdout. Start one adapter per session. It launches
+the game itself, locally or over SSH, or attaches over TCP to a game that is
+already waiting for a debugger. No Qt or IDE plugin is required.
 
 ## Build and test
 
@@ -119,9 +120,83 @@ Requirements and limits:
   keep uploads small. The upload finishes before the adapter waits for the
   first stop.
 
+## Attach over TCP
+
+Start the game with `bgdi-debug --debug --listen` and send `attach` instead of
+`launch`. Use this when something else starts the game, such as a script, a
+launcher or a terminal on another machine:
+
+```sh
+bgdc -g main.prg
+bgdi-debug --debug --listen 4711 main.dcb
+```
+
+The interpreter prints `waiting for a debugger on 127.0.0.1:4711` and waits
+before it opens the window, so breakpoints on the first statements are hit.
+With `--listen-nowait` instead, the game starts at once and a debugger can
+attach to it later; it pauses at the next statement to deliver a stop, then
+resumes unless `stopOnEntry` is set. Then attach:
+
+```json
+{
+  "request": "attach",
+  "port": 4711,
+  "cwd": "${workspaceFolder}",
+  "stopOnEntry": true
+}
+```
+
+| Property | Meaning |
+| --- | --- |
+| `port` | Required TCP port given to `--listen`. |
+| `host` | Address of the game. Defaults to `127.0.0.1`. |
+| `cwd` | Folder the DCB was compiled from. Relative source paths in the DCB resolve against it. Defaults to the adapter's working directory. |
+| `stopOnEntry` | Pause on the first statement. Defaults to false. |
+
+The session then behaves like a launch: breakpoints, stepping, watches,
+data breakpoints and reverse execution all work, and game output appears as
+output events.
+
+- `disconnect` detaches: the game drops all breakpoints, runs on and listens
+  again on the same port, so you can attach again later. `disconnect` with
+  `terminateDebuggee: true`, or `terminate`, ends the game instead. The exit
+  code is reported as 0, because it does not travel over the connection.
+- While no debugger is attached, game output goes to the terminal that
+  started the game. While one is attached it goes to the debug console.
+- The game serves one debugger at a time and closes the port while one is
+  attached.
+- If nothing listens yet, the adapter retries for 5 seconds, so a script can
+  start the game and attach at once.
+- The DCB is compiled where the game runs, so its source paths are the ones
+  `bgdc` saw. Compile with relative paths from the project folder and set
+  `cwd` to the editor's copy of that folder. Absolute paths only match when
+  both machines use the same folder.
+- `--listen` is available on Linux and macOS. On Windows the interpreter
+  refuses it; the adapter can still attach from Windows to a game on another
+  machine.
+- By default the game only accepts connections from the same machine. To
+  debug a game on another device, listen on its network address, for example
+  `--listen 0.0.0.0:4711`, and set `host` to that device. Only do this on a
+  network you trust: the connection has no authentication, and anyone who
+  connects controls the game. For an untrusted network, keep `127.0.0.1` and
+  forward the port through ssh: `ssh -L 4711:127.0.0.1:4711 pi@raspberrypi.local`.
+- The div-ide profile (`bennuStudio`) needs `launch`.
+
+For nvim-dap, add a configuration for the stdio adapter defined above:
+
+```lua
+table.insert(dap.configurations.bennugd, {
+  type = "bennugd",
+  request = "attach",
+  name = "Attach to bgdi-debug --listen",
+  port = 4711,
+  cwd = "${workspaceFolder}",
+})
+```
+
 ## Session behavior
 
-After `initialize` and `launch`, wait for `initialized`, send
+After `initialize` and `launch` (or `attach`), wait for `initialized`, send
 `setBreakpoints` for each source and finish with `configurationDone`.
 Each list replaces all breakpoints for that source. Empty lists clear them.
 Only executable lines in the loaded bytecode are verified. Changes made
@@ -177,7 +252,7 @@ switches, native calls, frame boundaries and string writes can invalidate
 history. With no earlier checkpoint the request fails and execution stays
 paused. Refresh frames and scopes after each successful rewind.
 
-The native adapter launches games locally or [over SSH](#remote-launch-over-ssh). To attach a stdio DAP client
+The native adapter launches games locally or [over SSH](#remote-launch-over-ssh), or [attaches over TCP](#attach-over-tcp). To attach a stdio DAP client
 to an existing browser VM use the [loopback bridge](https://github.com/humbertodias/BennuGD64-extensions/blob/main/vscode/README.md#attach-to-a-browser-game).
 The browser retains ownership of the interpreter and Game Preview.
 

@@ -98,6 +98,9 @@
 #include "debugger/mode.h"
 #ifdef BGD_IDE_DEBUGGER
 int bgdi_debugging;
+#ifdef BGD_DEBUG_LISTEN
+#include "debugger/listen.h"
+#endif
 #endif
 #ifdef BGD_EMBEDDED_PLAYER
 int bgdi_embedded;
@@ -124,6 +127,8 @@ static char * dcb_exts[] = { ".dcb", ".dat", ".bin", NULL };
 
 static int standalone  = 0;  /* 1 only if this is an standalone interpreter   */
 static int embedded    = 0;  /* 1 only if this is a stub with an embedded DCB */
+static const char * listen_address = NULL; /* --listen: debugger over TCP */
+static int listen_wait = 1; /* --listen-nowait starts the game detached */
 
 /* ---------------------------------------------------------------------- */
 
@@ -477,6 +482,28 @@ int main( int argc, char *argv[] )
                 printf( BGDI_VERSION "\n" );
                 return 0;
             }
+            if ( !filename && ( !strcmp(argv[i], "--listen") || !strcmp(argv[i], "--listen-nowait") ) )
+            {
+#ifdef BGD_DEBUG_LISTEN
+                if ( i == argc - 1 )
+                {
+                    fprintf(stderr, "--listen needs an address: [host:]port\n");
+                    return 1;
+                }
+                listen_address = argv[i+1];
+                listen_wait = !strcmp(argv[i], "--listen");
+                memmove(&argv[i], &argv[i+2], sizeof(char *) * (argc - i - 1));
+                argc -= 2;
+                i--;
+                continue;
+#elif defined(BGD_IDE_DEBUGGER)
+                fprintf(stderr, "--listen is not available on this platform\n");
+                return 1;
+#else
+                fprintf(stderr, "--listen needs bgdi-debug (desktop builds)\n");
+                return 1;
+#endif
+            }
             if ( !strcmp(argv[i], "--debug") || !strcmp(argv[i], "--embedded") )
             {
                 if ( filename ) continue;
@@ -563,6 +590,10 @@ int main( int argc, char *argv[] )
                     "\n"
 #ifdef BGD_IDE_DEBUGGER
                     "   --debug     Enable the IDE debugger protocol (compile with bgdc -g)\n"
+#endif
+#ifdef BGD_DEBUG_LISTEN
+                    "   --listen [host:]port  With --debug, wait for bgdi-dap to attach over TCP\n"
+                    "   --listen-nowait [host:]port  The same, but start the game at once\n"
 #endif
 #ifdef BGD_EMBEDDED_PLAYER
                     "   --embedded  Use shared video and input via FPG_PLAYER_FILE\n"
@@ -722,6 +753,18 @@ fflush(stdout);
        could read a pause together with the previous command and hide it there. */
     if ( bgdi_debugging ) setvbuf( stdin, NULL, _IONBF, 0 );
 #endif
+    if ( listen_address )
+    {
+#ifdef BGD_DEBUG_LISTEN
+        if ( !bgdi_debugging )
+        {
+            fprintf(stderr, "--listen requires --debug\n");
+            return 1;
+        }
+        /* Wait before the modules open a window, so a failed attach leaves nothing behind. */
+        if ( !editor_listen( listen_address, listen_wait ) ) return 1;
+#endif
+    }
     if ( dcb.data.NSourceFiles == 0 ) debug = 0;
 
     /* Initialization (modules needed after dcb_load) */

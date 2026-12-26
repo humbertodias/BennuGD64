@@ -769,3 +769,48 @@ INSTANCE * instance_get_by_type( uint32_t type, INSTANCE ** context )
 }
 
 /* ---------------------------------------------------------------------- */
+
+/*
+ *  FUNCTION : instance_get_by_type_id
+ *
+ *  The same scan as instance_get_by_type, for a context kept in a 4-byte
+ *  script local (the scan context of GET_ID and COLLISION). A host pointer
+ *  does not fit there on LP64: writing one spilled into the next local
+ *  (SIGNAL_ACTION became 0xFFFFFFFF after a scan stopped at the last
+ *  instance, so the process ignored every signal). The context holds the
+ *  id of the next instance instead: 0 before the scan, INSTANCE_SCAN_END
+ *  after the last one.
+ */
+
+#define INSTANCE_SCAN_END 0xFFFFFFFFu
+
+INSTANCE * instance_get_by_type_id( uint32_t type, uint32_t * context )
+{
+    INSTANCE * i;
+
+    if ( !context || !hashed_by_type || !type ) return NULL;
+
+    if ( !*context ) /* start scan */
+        i = hashed_by_type[HASH( type )];
+    else if ( *context == INSTANCE_SCAN_END ) /* end scan */
+    {
+        *context = 0;
+        return NULL;
+    }
+    else if ( !( i = instance_get( ( int ) *context ) ) ) /* the next one is gone: end scan */
+    {
+        *context = 0;
+        return NULL;
+    }
+
+    if ( i ) /* Valid instance, continue scan */
+    {
+        *context = i->next_by_type ? LOCDWORD( i->next_by_type, PROCESS_ID ) : INSTANCE_SCAN_END;
+        return i;
+    }
+
+    *context = 0; /* nothing of this type: end scan */
+    return NULL;
+}
+
+/* ---------------------------------------------------------------------- */

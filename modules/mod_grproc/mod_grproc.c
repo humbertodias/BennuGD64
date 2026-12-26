@@ -859,7 +859,8 @@ static int check_collision( INSTANCE * proc1, GRAPH * bmp1, REGION * bbox3, INST
 
 static int __collision( INSTANCE * my, int id, int colltype )
 {
-    INSTANCE * ptr, ** ctx ;
+    INSTANCE * ptr ;
+    uint32_t * ctx ;
     int status, p ;
     int ( *colfunc )( INSTANCE *, GRAPH *, REGION *, INSTANCE * );
     REGION bbox1 ;
@@ -925,14 +926,14 @@ static int __collision( INSTANCE * my, int id, int colltype )
 
     LOCDWORD( mod_grproc, my, GRPROC_ID_SCAN ) = 0 ;
     /* Check if already in scan by type and we reach limit */
-    ctx = ( INSTANCE ** ) LOCADDR( mod_grproc, my, GRPROC_CONTEXT );
+    ctx = &LOCDWORD( mod_grproc, my, GRPROC_CONTEXT );
     if ( LOCDWORD( mod_grproc, my, GRPROC_TYPE_SCAN ) != id ) /* Check if type change from last call */
     {
-        *ctx = NULL;
+        *ctx = 0;
         LOCDWORD( mod_grproc, my, GRPROC_TYPE_SCAN ) = id;
     }
 
-    while ( ( ptr = instance_get_by_type( id, ctx ) ) )
+    while ( ( ptr = instance_get_by_type_id( id, ctx ) ) )
     {
         if ( ptr != my &&
              ctype == LOCDWORD( mod_grproc, ptr, CTYPE ) &&

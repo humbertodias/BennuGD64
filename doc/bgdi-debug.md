@@ -119,6 +119,7 @@ ctest --preset static --output-on-failure
 | `smoke.bgdi.help`, `smoke.bgdi-debug.help` | Both interpreters start and print their banner; `bgdi-debug` lists `--debug` |
 | `ide.modes` | The four modes of `bgdi-debug`, invalid inputs, and that `bgdi` rejects `--debug` and `--embedded` |
 | `dap.integration` | `bgdi-dap` driving `bgdi-debug` over DAP |
+| `dap.attach` | `bgdi-dap` attaching over TCP to `bgdi-debug --debug --listen` (not on Windows) |
 
 `tests/ide_modes.py` also accepts an installation folder that holds `bgdc`,
 `bgdi` and `bgdi-debug`.

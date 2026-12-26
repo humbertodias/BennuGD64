@@ -11,6 +11,10 @@ set_target_properties (bgdi-dap PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 find_package (Threads REQUIRED)
 target_link_libraries (bgdi-dap Threads::Threads nlohmann_json::nlohmann_json ${BENNUGD_SDL3_TARGET})
+if (WIN32)
+  # attach connects to bgdi-debug --listen over TCP.
+  target_link_libraries (bgdi-dap ws2_32)
+endif ()
 if (MINGW)
   target_link_options (bgdi-dap PRIVATE -static-libgcc -static-libstdc++)
 endif ()
@@ -32,6 +36,11 @@ if (NOT CMAKE_CROSSCOMPILING)
         "${PROJECT_SOURCE_DIR}/tests/dap_ssh.py" "$<TARGET_FILE:bgdi-dap>" "$<TARGET_FILE:bgdc>"
         "$<TARGET_FILE:bgdi-debug>")
       set_tests_properties (dap.ssh PROPERTIES TIMEOUT 120)
+      # bgdi-debug --listen is not available on Windows.
+      add_test (NAME dap.attach COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/dap_attach.py" "$<TARGET_FILE:bgdi-dap>" "$<TARGET_FILE:bgdc>"
+        "$<TARGET_FILE:bgdi-debug>")
+      set_tests_properties (dap.attach PROPERTIES TIMEOUT 120)
     endif ()
     add_test (NAME ide.modes COMMAND "${Python3_EXECUTABLE}"
       "${PROJECT_SOURCE_DIR}/tests/ide_modes.py" "$<TARGET_FILE:bgdc>" "$<TARGET_FILE:bgdi>"

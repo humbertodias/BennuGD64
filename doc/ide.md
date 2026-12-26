@@ -10,6 +10,7 @@ debugger only. Compile the game with source information for debugging.
 bgdc -g -o game.dcb main.prg
 bgdi game.dcb
 bgdi-debug --debug game.dcb
+bgdi-debug --debug --listen 4711 game.dcb
 bgdi-debug --embedded game.dcb
 bgdi-debug --embedded --debug game.dcb
 ```
@@ -26,8 +27,14 @@ belong to the game. The existing `-d` diagnostic option and the
 - With `--debug`, the VM emits tab-separated records prefixed by `@dbg`
   on stdout. The first statement pauses. Read through the `E` record before
   writing a command followed by a newline to stdin. Send `c` to continue.
-  Keep reading stdout while the game runs. Closing stdin at a stop ends the
-  session. Only debug trusted programs.
+  Keep reading stdout while the game runs. Closing stdin ends the session,
+  at a stop or while the game runs. Only debug trusted programs.
+- With `--debug --listen [host:]port` (Linux and macOS), the interpreter
+  listens on TCP before it starts the game and waits for one connection.
+  The host defaults to `127.0.0.1`. Then stdin, stdout and stderr move onto
+  the connection with the same records and commands, and closing it ends the
+  game. Port 0 picks a free port; the interpreter reports the port on stderr.
+  `bgdi-dap` connects through an [attach request](dap.md#attach-over-tcp).
 - With `--embedded`, set `FPG_PLAYER_FILE` to a private writable file
   initialized to zero and sized to [PlayerBuffer](../core/debugger/playerbuffer.h).
   The host owns this file. The interpreter publishes RGB32 frames by setting

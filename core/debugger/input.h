@@ -44,9 +44,13 @@ static int editor_pause_requested(void) {
 #include <poll.h>
 static int editor_pause_requested(void) {
   struct pollfd fd = {0, POLLIN, 0};
-  if (poll(&fd, 1, 0) > 0 && (fd.revents & POLLIN)) {
+  if (poll(&fd, 1, 0) > 0 && (fd.revents & (POLLIN | POLLHUP))) {
     char line[8];
-    return fgets(line, sizeof line, stdin) && line[0] == 'p';
+    // The debugger is gone (closed pipe or --listen connection): end the
+    // game as a stop would, instead of running on without a client.
+    if (!fgets(line, sizeof line, stdin))
+      exit(0);
+    return line[0] == 'p';
   }
   return 0;
 }

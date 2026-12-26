@@ -496,7 +496,14 @@ static SDL_Surface * gr_create_shadow_surface( int width, int height, int depth 
         amask = 0xFF000000 ;
     }
 
-    return bennu_create_rgb_surface( width, height, depth, rmask, gmask, bmask, amask );
+    {
+        SDL_Surface * s = bennu_create_rgb_surface( width, height, depth, rmask, gmask, bmask, amask );
+        /* The screen is opaque: graphics often carry alpha 0 (e.g. old 32-bit
+           FPGs), and SDL3 blends surfaces with an alpha channel by default,
+           which would leave the window showing the previous frame. */
+        if ( s ) SDL_SetSurfaceBlendMode( s, SDL_BLENDMODE_NONE );
+        return s;
+    }
 }
 
 /* --------------------------------------------------------------------------- */

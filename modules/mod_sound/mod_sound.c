@@ -172,141 +172,6 @@ static SDL_IOStream *SDL_IOFromBGDFP( file *fp )
     return SDL_OpenIO( &iface, fp );
 }
 
-/* ------------------------------------- */
-/* Reparo de WAV mal formado             */
-/* ------------------------------------- */
-
-/*
- * Some tools (e.g. old ffmpeg builds) write a RIFF chunk with an odd length
- * without the pad byte RIFF requires, so every following chunk is one byte
- * off and SDL_mixer rejects the file ("chunk goes past EOF"). Games often
- * ship such WAVs under other extensions (.ADX, .SND...). This rebuilds the
- * file in memory: chunks are located tolerating a missing pad byte, a
- * truncated data chunk is clamped to the bytes present, and anything that
- * still cannot be parsed after the data chunk is dropped.
- */
-
-static int wav_chunk_ok( const Uint8 * buf, size_t len, size_t pos )
-{
-    int i;
-    if ( pos + 8 > len ) return 0;
-    for ( i = 0; i < 4; i++ )
-        if ( buf[pos + i] < 0x20 || buf[pos + i] > 0x7E ) return 0;
-    return 1;
-}
-
-static Uint32 wav_rd32( const Uint8 * p )
-{
-    return ( Uint32 ) p[0] | ( ( Uint32 ) p[1] << 8 ) | ( ( Uint32 ) p[2] << 16 ) | ( ( Uint32 ) p[3] << 24 );
-}
-
-static void wav_wr32( Uint8 * p, Uint32 v )
-{
-    p[0] = ( Uint8 ) v; p[1] = ( Uint8 ) ( v >> 8 ); p[2] = ( Uint8 ) ( v >> 16 ); p[3] = ( Uint8 ) ( v >> 24 );
-}
-
-/* Returns a new SDL_malloc'd buffer (length in *outlen), or NULL if the input is not a repairable WAV. */
-static Uint8 * wav_repair( const Uint8 * in, size_t len, size_t * outlen )
-{
-    Uint8 * out;
-    size_t pos = 12, o = 12;
-    int odd_prev = 0, found_fmt = 0, found_data = 0;
-
-    if ( len < 12 || memcmp( in, "RIFF", 4 ) || memcmp( in + 8, "WAVE", 4 ) ) return NULL;
-
-    /* each chunk grows by at most its pad byte */
-    out = ( Uint8 * ) SDL_malloc( len + len / 8 + 16 );
-    if ( !out ) return NULL;
-    memcpy( out, in, 12 );
-
-    while ( pos < len )
-    {
-        Uint32 size;
-        size_t avail;
-
-        if ( !wav_chunk_ok( in, len, pos ) )
-        {
-            /* missing pad byte after an odd-sized chunk? */
-            if ( odd_prev && wav_chunk_ok( in, len, pos - 1 ) ) pos--;
-            else break;
-        }
-
-        size = wav_rd32( in + pos + 4 );
-        avail = len - ( pos + 8 );
-        if ( size > avail )
-        {
-            if ( !memcmp( in + pos, "data", 4 ) && !found_data ) size = ( Uint32 ) avail;  /* truncated file */
-            else break;                                                                    /* garbage */
-        }
-
-        if ( !memcmp( in + pos, "fmt ", 4 ) ) found_fmt = 1;
-        if ( !memcmp( in + pos, "data", 4 ) ) found_data = 1;
-
-        memcpy( out + o, in + pos, 4 );
-        wav_wr32( out + o + 4, size );
-        memcpy( out + o + 8, in + pos + 8, size );
-        o += 8 + size;
-        if ( size & 1 ) out[o++] = 0;
-
-        pos += 8 + ( size_t ) size + ( size & 1 );
-        odd_prev = size & 1;
-    }
-
-    if ( !found_fmt || !found_data )
-    {
-        SDL_free( out );
-        return NULL;
-    }
-
-    wav_wr32( out + 4, ( Uint32 ) ( o - 8 ) );
-    *outlen = o;
-    return out;
-}
-
-/* Retry a failed load after repairing the file as a WAV. NULL if it is not a repairable WAV. */
-static MIX_Audio * load_repaired_wav( const char * filename, bool predecode )
-{
-    file * fp;
-    Uint8 * raw, * fixed;
-    size_t fixed_len = 0;
-    int size;
-    MIX_Audio * audio;
-
-    if ( !( fp = file_open( filename, "rb0" ) ) ) return NULL;
-    size = file_size( fp );
-    if ( size < 12 || !( raw = ( Uint8 * ) SDL_malloc( ( size_t ) size ) ) )
-    {
-        file_close( fp );
-        return NULL;
-    }
-    if ( file_read( fp, raw, size ) != size )
-    {
-        SDL_free( raw );
-        file_close( fp );
-        return NULL;
-    }
-    file_close( fp );
-
-    fixed = wav_repair( raw, ( size_t ) size, &fixed_len );
-    SDL_free( raw );
-    if ( !fixed ) return NULL;
-
-    if ( predecode )
-    {
-        audio = MIX_LoadAudio_IO( mixer, SDL_IOFromConstMem( fixed, fixed_len ), true, true );
-        SDL_free( fixed );
-    }
-    else
-    {
-        /* streamed from memory: the buffer is freed with the MIX_Audio */
-        audio = MIX_LoadAudioNoCopy( mixer, fixed, fixed_len, true );
-        if ( !audio ) SDL_free( fixed );
-    }
-    return audio;
-}
-
-/* --------------------------------------------------------------------------- */
-
 static float volume_to_gain( int volume )
 {
     if ( volume < 0 ) volume = 0;
@@ -697,13 +562,8 @@ static int load_song( const char * filename )
     /* closeio=true: IOStream close callback closes the Bennu file */
     if ( !( music = MIX_LoadAudio_IO( mixer, io, false, true ) ) )
     {
-        char err[256];
-        SDL_strlcpy( err, SDL_GetError(), sizeof( err ) );
-        if ( !( music = load_repaired_wav( filename, false ) ) )
-        {
-            fprintf( stderr, "Couldn't load %s: %s\n", filename, err );
-            return( 0 );
-        }
+        fprintf( stderr, "Couldn't load %s: %s\n", filename, SDL_GetError() );
+        return( 0 );
     }
 
     sa = sound_audio_new( music );
@@ -1024,13 +884,8 @@ static int load_wav( const char * filename )
 
     if ( !( music = MIX_LoadAudio_IO( mixer, io, true, true ) ) )
     {
-        char err[256];
-        SDL_strlcpy( err, SDL_GetError(), sizeof( err ) );
-        if ( !( music = load_repaired_wav( filename, true ) ) )
-        {
-            fprintf( stderr, "Couldn't load %s: %s\n", filename, err );
-            return( 0 );
-        }
+        fprintf( stderr, "Couldn't load %s: %s\n", filename, SDL_GetError() );
+        return( 0 );
     }
 
     sa = sound_audio_new( music );

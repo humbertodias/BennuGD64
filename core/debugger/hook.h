@@ -52,6 +52,15 @@ static void rearm_points(INSTANCE *active) {
   saved_points[0] = 0;
 }
 
+// Forget what the detached debugger asked for: run on without stopping.
+static void editor_release(char *command, unsigned *count) {
+  strcpy(command, "c\t");
+  visual_arm(command);
+  *count = 0;
+  while (point_count)
+    editor_remove_point(point_count - 1);
+}
+
 static int *editor_stop(INSTANCE *r, int *ip, const char *fault) {
   static char command[65536], input[VM_READINGS * 16 + 65536];
   static unsigned targets[128], count;
@@ -91,7 +100,11 @@ static int *editor_stop(INSTANCE *r, int *ip, const char *fault) {
     for (unsigned j = 0; j < count; j++)
       if (targets[j] == current)
         step = 1;
-    if (editor_poll_pause()) {
+    int requested = editor_poll_pause();
+    if (requested == 2) {
+      editor_release(command, &count);
+      step = arrived;
+    } else if (requested) {
       puts("@dbg\tM");
       step = 1;
     }
@@ -192,7 +205,19 @@ static int *editor_stop(INSTANCE *r, int *ip, const char *fault) {
       while (!editor_input(input, sizeof input))
         emscripten_sleep(20);
 #else
-      if (!fgets(input, sizeof input, stdin))
+      if (!fgets(input, sizeof input, stdin)) {
+#ifdef BGD_DEBUG_LISTEN
+        if (!editor_detach())
+          exit(0);
+        // Resume without breakpoints. The resume path below stores it.
+        strcpy(input, "c\t");
+        while (point_count)
+          editor_remove_point(point_count - 1);
+#else
+        exit(0);
+#endif
+      }
+      if (*input == 'q')
         exit(0);
 #endif
       if (*input == 'l') {

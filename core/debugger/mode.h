@@ -7,6 +7,13 @@ void editor_color_output(void);
 int editor_frame_skip(int);
 const char *editor_resource(const char *name);
 #define BGD_TRACE(call) do { if (bgdi_debugging) { call; } } while (0)
+#if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
+// --listen (core/debugger/listen.h): attach and detach over TCP.
+#define BGD_DEBUG_LISTEN
+int editor_detach(void);
+int editor_detached(void);
+int editor_accept(void);
+#endif
 #else
 #define BGD_TRACE(call) ((void)0)
 #endif

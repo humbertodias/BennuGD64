@@ -82,7 +82,7 @@ class Session {
     std::map<int, int> frameIds;
     std::map<int, Json> variables, scopeLists;
     std::map<int, int> handles;
-    bool entry = false, pausePending = false, updating = false;
+    bool entry = false, pausePending = false, updating = false, attached = false;
     char action = 'c';
 
     void send(Json packet) {
@@ -270,6 +270,9 @@ class Session {
             return;
         }
         stop = inspect();
+        // A game that runs detached pauses for a new connection. That stop
+        // only delivers the snapshot: resume unless stopOnEntry asks.
+        stop.manual = false;
         if (stop.fault.empty())
             inspect("l");
         state = State::Configuring;
@@ -292,7 +295,8 @@ class Session {
         if (host.empty() || port < 1 || port > 65535)
             throw Error("attach needs a host and a port from 1 to 65535");
         output("Attaching to " + host + ":" + std::to_string(port) + "\n");
-        vm = std::make_unique<Connection>(host, port);
+        vm       = std::make_unique<Connection>(host, port);
+        attached = true;
         handshake();
     }
     void launch(const Json &a) {
@@ -872,6 +876,7 @@ class Session {
                 body       = {{"bennuStudio", 1},
                               {"supportsConfigurationDoneRequest", true},
                               {"supportsTerminateRequest", true},
+                              {"supportTerminateDebuggee", true},
                               {"supportsConditionalBreakpoints", true},
                               {"supportsHitConditionalBreakpoints", true},
                               {"supportsLogPoints", true},
@@ -886,8 +891,21 @@ class Session {
                                              {"default", true}}})}};
             } else if (cmd == "disconnect" || cmd == "terminate") {
                 answer(r);
-                if (vm)
+                // An attached game runs on after a disconnect unless asked to end.
+                bool end = cmd == "terminate" || !attached || a.value("terminateDebuggee", false);
+                if (vm && end && attached) {
+                    try {
+                        vm->send("q");
+                    } catch (const std::exception &) {
+                    }
+                }
+                if (vm && end)
                     finish(0);
+                else if (vm) {
+                    vm.reset();
+                    state = State::Finished;
+                    event("terminated");
+                }
                 return cmd == "disconnect";
             } else if (cmd == "launch" || cmd == "attach") {
                 if (cmd == "launch")

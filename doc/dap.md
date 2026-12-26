@@ -132,7 +132,10 @@ bgdi-debug --debug --listen 4711 main.dcb
 ```
 
 The interpreter prints `waiting for a debugger on 127.0.0.1:4711` and waits
-before it opens the window. Then attach:
+before it opens the window, so breakpoints on the first statements are hit.
+With `--listen-nowait` instead, the game starts at once and a debugger can
+attach to it later; it pauses at the next statement to deliver a stop, then
+resumes unless `stopOnEntry` is set. Then attach:
 
 ```json
 {
@@ -154,14 +157,16 @@ The session then behaves like a launch: breakpoints, stepping, watches,
 data breakpoints and reverse execution all work, and game output appears as
 output events.
 
-- The game waits for one debugger and closes the port after it connects. To
-  debug again, start the game again.
+- `disconnect` detaches: the game drops all breakpoints, runs on and listens
+  again on the same port, so you can attach again later. `disconnect` with
+  `terminateDebuggee: true`, or `terminate`, ends the game instead. The exit
+  code is reported as 0, because it does not travel over the connection.
+- While no debugger is attached, game output goes to the terminal that
+  started the game. While one is attached it goes to the debug console.
+- The game serves one debugger at a time and closes the port while one is
+  attached.
 - If nothing listens yet, the adapter retries for 5 seconds, so a script can
   start the game and attach at once.
-- Ending the session (`disconnect` or `terminate`) closes the connection,
-  which ends the game. Detaching while the game keeps running is not supported.
-  The exit code is reported as 0, because it does not travel over the
-  connection.
 - The DCB is compiled where the game runs, so its source paths are the ones
   `bgdc` saw. Compile with relative paths from the project folder and set
   `cwd` to the editor's copy of that folder. Absolute paths only match when

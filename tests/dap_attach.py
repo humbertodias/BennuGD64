@@ -17,21 +17,31 @@ ENV = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
 
 
 class Game:
-    """bgdi-debug waiting on a free port. It reports the port on stderr."""
+    """bgdi-debug listening on a free port. It reports the port on stderr.
 
-    def __init__(self, dcb, *args):
-        self.proc = subprocess.Popen([BGDI_DEBUG, "--debug", "--listen", "127.0.0.1:0", dcb.name, *args],
-                                     cwd=dcb.parent, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.PIPE, env=ENV, text=True)
-        self.timer = threading.Timer(40, self.proc.kill)
+    Its own stdout, which receives game output while no debugger is attached,
+    goes to a file."""
+
+    def __init__(self, dcb, *args, option="--listen"):
+        self.stdout = dcb.with_name(dcb.stem + ".out")
+        with open(self.stdout, "w") as out:
+            self.proc = subprocess.Popen([BGDI_DEBUG, "--debug", option, "127.0.0.1:0", dcb.name, *args],
+                                         cwd=dcb.parent, stdin=subprocess.DEVNULL, stdout=out,
+                                         stderr=subprocess.PIPE, env=ENV, text=True)
+        self.timer = threading.Timer(60, self.proc.kill)
         self.timer.start()
+        self.port = self.listening()
+
+    def listening(self):
+        """Wait until the game listens (again) and return its port."""
         for line in self.proc.stderr:
             found = re.search(r"waiting for a debugger on 127\.0\.0\.1:(\d+)", line)
             if found:
-                self.port = int(found.group(1))
-                break
-        else:
-            raise AssertionError("bgdi-debug did not listen")
+                return int(found.group(1))
+        raise AssertionError("bgdi-debug did not listen")
+
+    def running(self):
+        return self.proc.poll() is None
 
     def wait(self):
         try:
@@ -50,8 +60,8 @@ class Client:
         self.events = []
         self.output = ""
 
-    def close(self):
-        self.request("disconnect")
+    def close(self, **args):
+        self.request("disconnect", **args)
         assert self.proc.wait(timeout=10) == 0
         self.timer.cancel()
 
@@ -143,41 +153,81 @@ end
     c.close()
     assert game.wait() == 0
 
-    # Without stopOnEntry the game runs; disconnecting ends it while it runs.
-    _, loop_dcb = compile_game(project, "loop.prg", """process main()
+    _, loop_dcb = compile_game(project, "loop.prg", """import "mod_say";
+process main()
 private int ticks;
 begin
     loop
         ticks++;
+        if (ticks % 5 == 0) say("tick " + ticks); end
         frame;
     end
 end
 """)
+    loop_src = project / "loop.prg"
+
+    # Disconnecting detaches: the game runs on, listens again and accepts a new debugger.
     game = Game(loop_dcb)
     c = Client()
     c.attach(game, project)
     c.request("configurationDone")
     c.request("threads")
     c.close()
-    assert game.wait() == 0
-
-    # Disconnecting at a stop ends the game too.
-    game = Game(loop_dcb)
+    assert game.listening() == game.port
+    assert game.running()
+    c = Client()
+    c.attach(game, project)
+    point = c.request("setBreakpoints", source={"path": str(loop_src)}, breakpoints=[{"line": 6}])
+    assert point["breakpoints"][0]["verified"], point
+    c.request("configurationDone")
+    hit = c.event("stopped")
+    assert hit["reason"] == "breakpoint", hit
+    frame = c.request("stackTrace", threadId=hit["threadId"])["stackFrames"][0]
+    ticks = int(c.request("evaluate", expression="ticks", frameId=frame["id"])["result"])
+    assert ticks > 5, ticks
+    # Detach at a stop: the breakpoints go away and the game runs on.
+    c.close()
+    assert game.listening() == game.port
+    output = game.stdout.read_text()
+    assert "tick" in output and "@dbg" not in output, output[-500:]
+    # The next debugger can end it.
     c = Client()
     c.attach(game, project, stopOnEntry=True)
     c.request("configurationDone")
     assert c.event("stopped")["reason"] == "entry"
+    c.close(terminateDebuggee=True)
+    assert game.wait() == 0
+
+    # terminate ends a running game.
+    game = Game(loop_dcb)
+    c = Client()
+    c.attach(game, project)
+    c.request("configurationDone")
+    c.request("terminate")
+    assert c.event("exited")["exitCode"] == 0
     c.close()
     assert game.wait() == 0
 
-    # The game accepts one debugger: the port closes after the first attach.
+    # --listen-nowait starts at once; a debugger attaches to the running game.
+    game = Game(loop_dcb, option="--listen-nowait")
+    c = Client()
+    c.attach(game, project)
+    c.request("setBreakpoints", source={"path": str(loop_src)}, breakpoints=[{"line": 6}])
+    c.request("configurationDone")
+    assert c.event("stopped")["reason"] == "breakpoint"
+    c.close(terminateDebuggee=True)
+    assert game.wait() == 0
+    output = game.stdout.read_text()
+    assert "tick" in output and "@dbg" not in output, output[-500:]
+
+    # The game accepts one debugger at a time: the port closes while one is attached.
     game = Game(loop_dcb)
     c = Client()
     c.attach(game, project, stopOnEntry=True)
     with socket.socket() as other:
         assert other.connect_ex(("127.0.0.1", game.port)) != 0
-    c.close()
-    game.wait()
+    c.close(terminateDebuggee=True)
+    assert game.wait() == 0
 
     # Errors: no game on the port, bad arguments and the div-ide profile.
     with socket.socket() as probe:

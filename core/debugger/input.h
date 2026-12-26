@@ -42,13 +42,26 @@ static int editor_pause_requested(void) {
 }
 #else
 #include <poll.h>
+// 1 to pause, 2 when the debugger has just detached (--listen), else 0.
 static int editor_pause_requested(void) {
+#ifdef BGD_DEBUG_LISTEN
+  // A debugger that connects to a detached game gets a stop at once.
+  if (editor_detached())
+    return editor_accept();
+#endif
   struct pollfd fd = {0, POLLIN, 0};
   if (poll(&fd, 1, 0) > 0 && (fd.revents & (POLLIN | POLLHUP))) {
     char line[8];
-    // The debugger is gone (closed pipe or --listen connection): end the
-    // game as a stop would, instead of running on without a client.
-    if (!fgets(line, sizeof line, stdin))
+    // The debugger is gone. A --listen game runs on, any other ends as a
+    // stop would, instead of running on without a client.
+    if (!fgets(line, sizeof line, stdin)) {
+#ifdef BGD_DEBUG_LISTEN
+      if (editor_detach())
+        return 2;
+#endif
+      exit(0);
+    }
+    if (line[0] == 'q')
       exit(0);
     return line[0] == 'p';
   }

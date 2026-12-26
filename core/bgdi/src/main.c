@@ -98,8 +98,7 @@
 #include "debugger/mode.h"
 #ifdef BGD_IDE_DEBUGGER
 int bgdi_debugging;
-#if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
-#define BGDI_DEBUG_LISTEN
+#ifdef BGD_DEBUG_LISTEN
 #include "debugger/listen.h"
 #endif
 #endif
@@ -129,6 +128,7 @@ static char * dcb_exts[] = { ".dcb", ".dat", ".bin", NULL };
 static int standalone  = 0;  /* 1 only if this is an standalone interpreter   */
 static int embedded    = 0;  /* 1 only if this is a stub with an embedded DCB */
 static const char * listen_address = NULL; /* --listen: debugger over TCP */
+static int listen_wait = 1; /* --listen-nowait starts the game detached */
 
 /* ---------------------------------------------------------------------- */
 
@@ -482,15 +482,16 @@ int main( int argc, char *argv[] )
                 printf( BGDI_VERSION "\n" );
                 return 0;
             }
-            if ( !filename && !strcmp(argv[i], "--listen") )
+            if ( !filename && ( !strcmp(argv[i], "--listen") || !strcmp(argv[i], "--listen-nowait") ) )
             {
-#ifdef BGDI_DEBUG_LISTEN
+#ifdef BGD_DEBUG_LISTEN
                 if ( i == argc - 1 )
                 {
                     fprintf(stderr, "--listen needs an address: [host:]port\n");
                     return 1;
                 }
                 listen_address = argv[i+1];
+                listen_wait = !strcmp(argv[i], "--listen");
                 memmove(&argv[i], &argv[i+2], sizeof(char *) * (argc - i - 1));
                 argc -= 2;
                 i--;
@@ -590,8 +591,9 @@ int main( int argc, char *argv[] )
 #ifdef BGD_IDE_DEBUGGER
                     "   --debug     Enable the IDE debugger protocol (compile with bgdc -g)\n"
 #endif
-#ifdef BGDI_DEBUG_LISTEN
+#ifdef BGD_DEBUG_LISTEN
                     "   --listen [host:]port  With --debug, wait for bgdi-dap to attach over TCP\n"
+                    "   --listen-nowait [host:]port  The same, but start the game at once\n"
 #endif
 #ifdef BGD_EMBEDDED_PLAYER
                     "   --embedded  Use shared video and input via FPG_PLAYER_FILE\n"
@@ -753,14 +755,14 @@ fflush(stdout);
 #endif
     if ( listen_address )
     {
-#ifdef BGDI_DEBUG_LISTEN
+#ifdef BGD_DEBUG_LISTEN
         if ( !bgdi_debugging )
         {
             fprintf(stderr, "--listen requires --debug\n");
             return 1;
         }
         /* Wait before the modules open a window, so a failed attach leaves nothing behind. */
-        if ( !editor_listen( listen_address ) ) return 1;
+        if ( !editor_listen( listen_address, listen_wait ) ) return 1;
 #endif
     }
     if ( dcb.data.NSourceFiles == 0 ) debug = 0;

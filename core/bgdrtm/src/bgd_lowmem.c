@@ -266,6 +266,53 @@ void * bgd_low_malloc( size_t size )
     return bgd_low_alloc( size, 0 );
 }
 
+/* Usable bytes of a block from bgd_low_alloc; 0 when it is not one of ours. */
+static size_t bgd_low_usable( void * ptr )
+{
+    bgd_low_hdr * hdr;
+
+#ifdef BGD_LOW_ARENA
+    if ( arena_owns( ptr ) )
+    {
+        bgd_arena_hdr * ahdr = ( ( bgd_arena_hdr * ) ptr ) - 1;
+        return ahdr->magic == BGD_ARENA_MAGIC ? ( size_t ) ahdr->size : 0;
+    }
+#endif
+
+    hdr = ( ( bgd_low_hdr * ) ptr ) - 1;
+    if ( hdr->magic == BGD_LOW_MAGIC_HEAP
+#if defined(__linux__) && defined(__x86_64__) || (defined(TARGET_PS4) || defined(TARGET_PS5)) && defined(__x86_64__)
+         || hdr->magic == BGD_LOW_MAGIC_MMAP
+#endif
+       )
+        return hdr->total - sizeof( bgd_low_hdr );
+
+    return 0;
+}
+
+void * bgd_low_realloc( void * ptr, size_t size )
+{
+    size_t old;
+    void * p;
+
+    if ( !ptr ) return bgd_low_malloc( size );
+    if ( !size )
+    {
+        bgd_low_free( ptr );
+        return NULL;
+    }
+
+    old = bgd_low_usable( ptr );
+    if ( !old ) return NULL;           /* not ours: leave it alone */
+    if ( size <= old ) return ptr;     /* the block already has room */
+
+    p = bgd_low_malloc( size );
+    if ( !p ) return NULL;             /* old block stays valid, as with realloc */
+    memcpy( p, ptr, old );
+    bgd_low_free( ptr );
+    return p;
+}
+
 void bgd_low_free( void * ptr )
 {
     bgd_low_hdr * hdr;

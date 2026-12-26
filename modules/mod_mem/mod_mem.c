@@ -86,6 +86,7 @@
 
 #include "bgddl.h"
 #include "bgd_handles.h"
+#include "bgd_lowmem.h"
 #include "bgd_platform.h"
 
 /*
@@ -302,48 +303,57 @@ static int modmem_memseti( INSTANCE * my, intptr_t * params )
     return 1 ;
 }
 
+/*
+ * Blocks come from the low-memory allocator, the same one that holds script
+ * variables, and are returned as script addresses (bgd_vm_addr): the
+ * interpreter can then index and dereference them like any other pointer.
+ * 'P' parameters reach these functions already turned into host addresses
+ * (see vm_sysproc_params); bgd_vm_ptr leaves a host address unchanged.
+ */
+
 /**
  * @brief Allocates memory for a number of elements, filled with zeros.
  * @param count Number of elements
  * @param size Size of each element, in bytes
- * @return Handle of the block (a small number, not a memory address) for the other memory functions; 0 if it could not be allocated
+ * @return Pointer to the block; 0 if it could not be allocated
  */
 static int modmem_calloc( INSTANCE * my, intptr_t * params )
 {
-    return bgd_handle_put( calloc( params[0], params[1] ) ) ;
+    if ( params[0] <= 0 || params[1] <= 0 || params[0] > INT32_MAX / params[1] ) return 0 ;
+    return ( int ) bgd_vm_addr( bgd_low_calloc( ( size_t ) params[0] * ( size_t ) params[1] ) ) ;
 }
 
 /**
  * @brief Allocates memory; its content is undefined.
  * @param size Size in bytes
- * @return Handle of the block (a small number, not a memory address) for the other memory functions; 0 if it could not be allocated
+ * @return Pointer to the block; 0 if it could not be allocated
  */
 static int modmem_alloc( INSTANCE * my, intptr_t * params )
 {
-    return bgd_handle_put( malloc( params[0] ) ) ;
+    if ( params[0] <= 0 ) return 0 ;
+    return ( int ) bgd_vm_addr( bgd_low_malloc( ( size_t ) params[0] ) ) ;
 }
 
 /**
  * @brief Changes the size of a block from ALLOC, CALLOC or REALLOC, keeping its content up to the smaller size.
- * @param block Handle of the block
+ * @param block Pointer to the block, or 0 to allocate a new one
  * @param size New size in bytes
- * @return Handle of the resized block, which replaces the old one; 0 if it could not be resized, leaving the old block as it was
+ * @return Pointer to the resized block, which replaces the old one; 0 if it could not be resized, leaving the old block as it was
  */
 static int modmem_realloc( INSTANCE * my, intptr_t * params )
 {
-    void * p = realloc( bgd_handle_get( params[0] ), params[1] ) ;
-    if ( p ) { bgd_handle_free( params[0] ); return bgd_handle_put( p ); }
-    return 0 ;
+    if ( params[1] < 0 ) return 0 ;
+    return ( int ) bgd_vm_addr( bgd_low_realloc( bgd_vm_ptr( params[0] ), ( size_t ) params[1] ) ) ;
 }
 
 /**
  * @brief Frees a block from ALLOC, CALLOC or REALLOC.
- * @param block Handle of the block
+ * @param block Pointer to the block
  * @return 1
  */
 static int modmem_free( INSTANCE * my, intptr_t * params )
 {
-    free( bgd_handle_get( params[0] ) ) ; bgd_handle_free( params[0] ) ;
+    bgd_low_free( bgd_vm_ptr( params[0] ) ) ;
     return 1 ;
 }
 

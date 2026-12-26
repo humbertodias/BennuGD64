@@ -513,7 +513,8 @@ static int modproc_let_me_alone( INSTANCE * my, intptr_t * params )
  */
 static int modproc_get_id( INSTANCE * my, intptr_t * params )
 {
-    INSTANCE * ptr = first_instance, ** ctx ;
+    INSTANCE * ptr = first_instance ;
+    uint32_t * ctx ;
 
     if ( !params[0] )
     {
@@ -538,7 +539,7 @@ static int modproc_get_id( INSTANCE * my, intptr_t * params )
 
     LOCDWORD( mod_proc, my, ID_SCAN ) = 0 ;
     /* Check if already in scan by type and we reach limit */
-    ctx = ( INSTANCE ** ) LOCADDR( mod_proc, my, CONTEXT );
+    ctx = &LOCDWORD( mod_proc, my, CONTEXT );
 /*
     if ( !*ctx && LOCDWORD( mod_proc, my, TYPE_SCAN ) )
     {
@@ -549,11 +550,11 @@ static int modproc_get_id( INSTANCE * my, intptr_t * params )
     /* Check if type change from last call */
     if ( LOCDWORD( mod_proc, my, TYPE_SCAN ) != params[0] )
     {
-        *ctx = NULL;
+        *ctx = 0;
         LOCDWORD( mod_proc, my, TYPE_SCAN ) = params[0];
     }
 
-    while ( ( ptr = instance_get_by_type( params[0], ctx ) ) )
+    while ( ( ptr = instance_get_by_type_id( params[0], ctx ) ) )
     {
         if ( /*ptr != my &&*/ ( LOCDWORD( mod_proc, ptr, STATUS ) & ~STATUS_WAITING_MASK ) >= STATUS_RUNNING )
         {

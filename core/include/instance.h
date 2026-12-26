@@ -49,6 +49,7 @@ extern INSTANCE     * last_instance ;
 extern int          instance_getid() ;
 extern INSTANCE     * instance_get( int id ) ;
 extern INSTANCE     * instance_get_by_type( uint32_t type, INSTANCE ** context ) ;
+extern INSTANCE     * instance_get_by_type_id( uint32_t type, uint32_t * context ) ;
 extern INSTANCE     * instance_getfather( INSTANCE * i ) ;
 extern INSTANCE     * instance_getson( INSTANCE * i ) ;
 extern INSTANCE     * instance_getbigbro( INSTANCE * i ) ;

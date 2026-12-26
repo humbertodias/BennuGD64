@@ -23,6 +23,7 @@ extern "C" {
 
 void * bgd_low_calloc( size_t size );
 void * bgd_low_malloc( size_t size );
+void * bgd_low_realloc( void * ptr, size_t size );
 void   bgd_low_free( void * ptr );
 
 #if UINTPTR_MAX > 0xffffffffu

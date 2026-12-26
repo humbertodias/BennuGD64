@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 ADAPTER, BGDC, BGDI_DEBUG = (Path(arg).resolve() for arg in sys.argv[1:4])
 ENV = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
@@ -39,6 +40,14 @@ class Game:
             if found:
                 return int(found.group(1))
         raise AssertionError("bgdi-debug did not listen")
+
+    def printed(self, text, timeout=10):
+        """Wait until the game's own stdout contains text."""
+        deadline = time.monotonic() + timeout
+        while text not in self.stdout.read_text():
+            if time.monotonic() > deadline or not self.running():
+                raise AssertionError("bgdi-debug did not print %r" % text)
+            time.sleep(0.05)
 
     def running(self):
         return self.proc.poll() is None
@@ -210,6 +219,9 @@ end
 
     # --listen-nowait starts at once; a debugger attaches to the running game.
     game = Game(loop_dcb, option="--listen-nowait")
+    # The first tick comes after 5 frames. Attaching earlier stops the game
+    # before it has printed anything, and the check below would fail.
+    game.printed("tick")
     c = Client()
     c.attach(game, project)
     c.request("setBreakpoints", source={"path": str(loop_src)}, breakpoints=[{"line": 6}])

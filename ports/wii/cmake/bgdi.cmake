@@ -1,7 +1,7 @@
 # bgdi on Wii. Included by core/bgdi/src/CMakeLists.txt after it defines bgdi;
 # paths without a directory are in core/bgdi/src.
 
-target_sources (bgdi PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/main_wii_posix.c")
+target_sources (bgdi PRIVATE "${CMAKE_SOURCE_DIR}/ports/wii/src/main_wii_posix.c")
 
 # The libretro core links the platform libraries itself (ports/libretro/src).
 if (BENNUGD_LIBRETRO)

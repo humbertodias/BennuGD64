@@ -2,7 +2,7 @@
 #   BENNUGD_TARGET_PLATFORM    platform name (linux, ps2, wasm…), as in ports/<name>
 #   BENNUGD_PLATFORM_<NAME>    TRUE for that platform only, e.g. BENNUGD_PLATFORM_PS2
 #   BENNUGD_CONSOLE            TRUE on console homebrew (Switch, Dreamcast, PlayStation, Xbox, Zeebo, Wii)
-#   BENNUGD_PLATFORM_SUFFIX    suffix of the platform's sources, e.g. g_video_dc.c
+#   BENNUGD_PLATFORM_SUFFIX    suffix of the platform's sources, e.g. ports/dreamcast/src/g_video_dc.c
 #
 # Resolve SDK aliases before the native OS fallback. Some console toolchains report Linux or Windows.
 if (EMSCRIPTEN)
@@ -66,19 +66,39 @@ elseif (BENNUGD_PLATFORM_WINDOWS)
   set (BENNUGD_PLATFORM_SUFFIX "win32")
 endif ()
 
-# Adds <stem>_<platform suffix>.c, and in libretro builds <stem>_libretro.c, for each stem
-# whose file exists in the current source directory:
-#   bennugd_platform_sources (video g_video)   # g_video_ps2.c on PS2
-function (bennugd_platform_sources target)
-  set (_suffixes "${BENNUGD_PLATFORM_SUFFIX}")
+# Platform sources live in ports/<platform>/src, libretro's in ports/libretro/src.
+# Returns the folders that apply to this build, the platform's first.
+function (bennugd_port_source_dirs output)
+  set (_dirs "${CMAKE_SOURCE_DIR}/ports/${BENNUGD_TARGET_PLATFORM}/src")
   if (BENNUGD_LIBRETRO)
-    list (APPEND _suffixes libretro)
+    list (APPEND _dirs "${CMAKE_SOURCE_DIR}/ports/libretro/src")
   endif ()
+  set ("${output}" "${_dirs}" PARENT_SCOPE)
+endfunction ()
+
+# Adds <stem>_<platform suffix>.c from ports/<platform>/src, and in libretro builds
+# <stem>_libretro.c from ports/libretro/src, for each stem whose file exists:
+#   bennugd_platform_sources (video g_video)   # ports/ps2/src/g_video_ps2.c on PS2
+# The files include the headers of the directory that calls this, as before they moved.
+function (bennugd_platform_sources target)
+  set (_ports "${BENNUGD_TARGET_PLATFORM}:${BENNUGD_PLATFORM_SUFFIX}")
+  if (BENNUGD_LIBRETRO)
+    list (APPEND _ports "libretro:libretro")
+  endif ()
+  set (_added FALSE)
   foreach (_stem IN LISTS ARGN)
-    foreach (_suffix IN LISTS _suffixes)
-      if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_stem}_${_suffix}.c")
-        target_sources ("${target}" PRIVATE "${_stem}_${_suffix}.c")
+    foreach (_port IN LISTS _ports)
+      string (REPLACE ":" ";" _port "${_port}")
+      list (GET _port 0 _dir)
+      list (GET _port 1 _suffix)
+      set (_file "${CMAKE_SOURCE_DIR}/ports/${_dir}/src/${_stem}_${_suffix}.c")
+      if (EXISTS "${_file}")
+        target_sources ("${target}" PRIVATE "${_file}")
+        set (_added TRUE)
       endif ()
     endforeach ()
   endforeach ()
+  if (_added)
+    target_include_directories ("${target}" PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  endif ()
 endfunction ()

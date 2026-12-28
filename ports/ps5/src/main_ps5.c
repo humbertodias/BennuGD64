@@ -19,7 +19,7 @@
 #include "ps5_log.h"
 #include "ps5_platform.h"
 #include "ps5_sce.h"
-#include "../../../modules/libvideo/g_video_ps5.h"
+#include "g_video_ps5.h"
 
 static int ps5_suffix_ok( const char * name, const char * ext )
 {

@@ -14,6 +14,9 @@ execute_process (COMMAND "${BGDI}" "${DCB}" WORKING_DIRECTORY "${_dir}"
 execute_process (COMMAND "${NATIVE}" WORKING_DIRECTORY "${_dir}"
   RESULT_VARIABLE _native_result OUTPUT_VARIABLE _native_out ERROR_VARIABLE _native_err)
 
+if (_bgdi_out STREQUAL "")
+  message (FATAL_ERROR "bgdi printed nothing (exit ${_bgdi_result}):\n${_bgdi_err}")
+endif ()
 if (_native_err MATCHES "native processes do not match")
   message (FATAL_ERROR "The native code did not match the DCB:\n${_native_err}")
 endif ()

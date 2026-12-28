@@ -9,16 +9,23 @@ set (BENNUGD_MODULE_DIRS
   mod_sys mod_time mod_timers mod_path mod_wm mod_debug mod_flic mod_m7 mod_wpad
 )
 
-# Public headers of the runtime, used by bgdrtm, bgdi and every module.
+# Public headers of the runtime, used by bgdrtm, bgdi and every module, and the
+# platform's own (ports/<platform>/src), which shared code includes under #ifdef.
+bennugd_port_source_dirs (_bennugd_port_dirs)
 add_library (bennugd_headers INTERFACE)
 target_include_directories (bennugd_headers INTERFACE
   "${CMAKE_SOURCE_DIR}/core/include"
   "${CMAKE_SOURCE_DIR}/core/bgdrtm/include"
 )
+foreach (_bennugd_port_dir IN LISTS _bennugd_port_dirs)
+  if (IS_DIRECTORY "${_bennugd_port_dir}")
+    target_include_directories (bennugd_headers INTERFACE "${_bennugd_port_dir}")
+  endif ()
+endforeach ()
 
 # bennugd_module (<target>
 #   SOURCES <file>...            compiled on every platform
-#   PLATFORM_SOURCES <stem>...   adds <stem>_<platform>.c where it exists (bennugd_platform_sources)
+#   PLATFORM_SOURCES <stem>...   adds ports/<platform>/src/<stem>_<platform>.c where it exists
 #   LINK <library>...
 #   IDE_SOURCES <file>...)       compiled again for bgdi-debug (bennugd_ide_sources)
 #

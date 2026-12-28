@@ -33,7 +33,7 @@ if (BENNUGD_TARGET_PLATFORM MATCHES "^(switch|dreamcast|wii|ps2|vita|ps3|ps4|ps5
   target_sources (bgdrtm PRIVATE nx_glob.c)
 endif ()
 if (BENNUGD_PLATFORM_XBOX360)
-  target_sources (bgdrtm PRIVATE xbox360_glob.c)
+  target_sources (bgdrtm PRIVATE "${CMAKE_SOURCE_DIR}/ports/xbox360/src/xbox360_glob.c")
 endif ()
 if (BENNUGD_PLATFORM_ZEEBO)
   target_sources (bgdrtm PRIVATE

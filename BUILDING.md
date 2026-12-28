@@ -4,11 +4,12 @@
 
 | Path | Role |
 |------|------|
-| `core/`, `modules/`, `3rdparty/` | Engine sources |
+| `core/`, `modules/`, `3rdparty/` | Engine sources shared by every platform |
 | `ports/<port>/` | Toolchain image and CI variants (`ci.json`) |
 | `ports/<port>/cmake/` | Platform options, cross toolchain files, and package recipes |
 | `ports/<port>/scripts/` | Setup needed by specific SDKs |
-| `ports/<port>/assets/`, `packaging/`, `src/` | Port-specific assets, packaging projects, and compatibility sources |
+| `ports/<port>/src/` | Platform sources: `<stem>_<suffix>.c` (`main_switch.c`, `g_video_ps2.c`) and their headers. The build picks them for the stems a target names (`bennugd_platform_sources` in `cmake/TargetPlatform.cmake`); shared code includes the headers under `#ifdef` |
+| `ports/<port>/assets/`, `packaging/` | Port-specific assets and packaging projects |
 | `ports/shared/` | Common recipes, Apple SDK helpers, and sample games |
 | `CMakePresets.json` | Native and cross-build presets for the supported CMake versions |
 | `scripts/build.cmake` | Docker launcher (`cmake -P scripts/build.cmake <preset>`): builds the image, then runs the build or a shell in it |

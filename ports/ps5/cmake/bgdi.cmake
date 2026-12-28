@@ -1,7 +1,7 @@
 # bgdi on PS5. Included by core/bgdi/src/CMakeLists.txt after it defines bgdi;
 # paths without a directory are in core/bgdi/src.
 
-target_sources (bgdi PRIVATE "${CMAKE_SOURCE_DIR}/core/common/ps5_log.c" "${CMAKE_SOURCE_DIR}/core/common/ps5_platform.c")
+target_sources (bgdi PRIVATE "${CMAKE_SOURCE_DIR}/ports/ps5/src/ps5_log.c" "${CMAKE_SOURCE_DIR}/ports/ps5/src/ps5_platform.c")
 
 # The libretro core links the platform libraries itself (ports/libretro/src).
 if (BENNUGD_LIBRETRO)

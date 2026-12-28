@@ -33,8 +33,8 @@ set_property (TARGET bgdi_ps5_native_crt PROPERTY INCLUDE_DIRECTORIES "")
 target_compile_features (bgdi_ps5_native_crt PRIVATE cxx_std_20)
 add_executable (bgdi_ps5_native_pie EXCLUDE_FROM_ALL
   ${_ps5_native_sources}
-  ps5_native_runtime.c
-  ps5_native_heap.c
+  "${CMAKE_SOURCE_DIR}/ports/ps5/src/ps5_native_runtime.c"
+  "${CMAKE_SOURCE_DIR}/ports/ps5/src/ps5_native_heap.c"
   $<TARGET_OBJECTS:bgdi_ps5_native_crt>
 )
 add_dependencies (bgdi_ps5_native_pie bennugd_git_header bgdi_ps5_native_libc)

@@ -80,13 +80,17 @@ INPUT                  = mainpage.md \
                          ../core/bgdi \
                          ../core/bgdc \
                          ../core/common \
-                         ../modules
+                         ../modules \
+                         ../ports
 INPUT_ENCODING         = UTF-8
 FILE_PATTERNS          = *.c *.h
 RECURSIVE              = YES
 EXCLUDE                = ../3rdparty \
                          ../core/bgdrtm/src/interpreter.c
 EXCLUDE_PATTERNS       = */3rdparty/* \
+                         */ports/*/cmake/* \
+                         */ports/*/src/include/* \
+                         */ports/*/src/sdl/* \
                          */build/* \
                          */build-*/* \
                          */.deps/* \

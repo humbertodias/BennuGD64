@@ -20,7 +20,7 @@
 #include "files_ps4.h"
 #include "ps4_log.h"
 #include "ps4_platform.h"
-#include "../../../modules/libvideo/g_video_ps4.h"
+#include "g_video_ps4.h"
 
 static int ps4_suffix_ok( const char * name, const char * ext )
 {

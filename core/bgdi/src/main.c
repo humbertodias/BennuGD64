@@ -117,6 +117,11 @@ int bgdi_embedded;
 #ifdef TARGET_WIN32
 #include "main_win32.h"
 #endif
+
+#ifdef BGD_NATIVE
+/* Written by bgdc --native with the program (doc/native.md). */
+extern void bgd_native_install( void );
+#endif
 #ifdef TARGET_LIBRETRO
 #define SDL_MAIN_HANDLED
 #endif
@@ -740,6 +745,11 @@ fflush(stdout);
     {
         dcb_load_from( fp, dcbname, dcb_signature.dcb_offset );
     }
+
+#ifdef BGD_NATIVE
+    /* Native build: the processes translated to C replace their bytecode. */
+    bgd_native_install();
+#endif
 
     /* If the dcb is not in debug mode */
 

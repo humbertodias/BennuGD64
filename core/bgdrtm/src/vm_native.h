@@ -1,0 +1,225 @@
+/*
+ * Support for the C that `bgdc --native` writes (doc/native.md).
+ *
+ * Each process becomes one function that runs its bytecode instruction by
+ * instruction, with the instruction pointer replaced by C labels: L<offset>
+ * is the instruction at that word offset of the process code. Straight-line
+ * instructions are the VMOP_* macros of vm_ops.h, the same ones that the
+ * interpreter expands. The rest are the VMN_* macros below, each a copy of its
+ * case in interpreter.c with "ptr" fixed at compile time.
+ *
+ * The bytecode stays loaded: instances keep r->code and r->codeptr as offsets
+ * into it, so FRAME, CALL, CLONE, ONEXIT and the debugger-free runtime work as
+ * with the interpreter. A function entered at an offset it has no label for
+ * runs the interpreter instead.
+ */
+
+#ifndef __VM_NATIVE_H
+#define __VM_NATIVE_H
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+#include "bgdrtm.h"
+#include "dcb.h"
+#include "sysprocs_p.h"
+#include "pslang.h"
+#include "instance.h"
+#include "offsets.h"
+#include "xstrings.h"
+#include "bgd_lowmem.h"
+#include "typedef_st.h"
+#include "debugger/mode.h"
+
+#include "vm_ops.h"
+
+/* One translated process, matched with the loaded one by index, code size and
+ * a hash of the code (bgd_native_register in native.c). */
+typedef struct
+{
+    const char * name ;
+    int          index ;
+    int          code_size ;    /* words */
+    uint32_t     code_hash ;    /* FNV-1a over the code words */
+    int       ( * func )( INSTANCE * ) ;
+}
+BGD_NATIVE_PROC ;
+
+extern void     bgd_native_register( const BGD_NATIVE_PROC * table, int count ) ;
+extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
+
+/* Locals of every translated function: the interpreter's, plus the code base. */
+#define VMN_LOCALS                                                              \
+    int * const code = r->code ;                                                \
+    int * ptr = r->codeptr ;                                                    \
+    int n, status, return_value = LOCDWORD( r, PROCESS_ID ) ;                   \
+    SYSPROC * p = NULL ;                                                        \
+    INSTANCE * i = NULL ;                                                       \
+    static char buffer[16] ;                                                    \
+    char * str = NULL ;                                                         \
+    int child_is_alive = 0 ;                                                    \
+    ( void ) n ; ( void ) status ; ( void ) p ; ( void ) i ; ( void ) str ;     \
+    ( void ) buffer ; ( void ) child_is_alive
+
+/* What instance_go does before the first instruction. */
+#define VMN_ENTER()                                                             \
+    do {                                                                        \
+        if ( instance_pre_execute_hook_count )                                  \
+            for ( n = 0; n < instance_pre_execute_hook_count; n++ )             \
+                instance_pre_execute_hook_list[n]( r );                         \
+        trace_sentence = -1;                                                    \
+    } while ( 0 )
+
+/* Not an instruction start of this process: let the interpreter run it. */
+#define VMN_FALLBACK( off )                                                     \
+    do { r->codeptr = code + ( off ); return instance_go_interpret( r ); } while ( 0 )
+
+/* The checks at the top of the interpreter loop, before instruction off. */
+#define VMN_STEP( off )                                                         \
+    do {                                                                        \
+        if ( r->stack_ptr < r->stack )                                          \
+        {                                                                       \
+            fprintf( stderr, "ERROR: Runtime error in %s(%d) - Critical Stack Problem StackBase=%p StackPTR=%p\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), (void *)r->stack, (void *)r->stack_ptr ) ; \
+            exit( 0 );                                                          \
+        }                                                                       \
+        if ( must_exit ) { ptr = code + ( off ); goto vmn_leave; }              \
+        status = LOCDWORD( r, STATUS );                                         \
+        if (( status & ~STATUS_WAITING_MASK ) == STATUS_KILLED || ( status & STATUS_WAITING_MASK ) ) \
+        {                                                                       \
+            ptr = r->codeptr = code + ( off );                                  \
+            return_value = LOCDWORD( r, PROCESS_ID );                           \
+            goto vmn_leave;                                                     \
+        }                                                                       \
+    } while ( 0 )
+
+/* Jumps */
+#define VMN_JUMP( L )       goto L
+#define VMN_JTRUE( L )      do { r->stack_ptr-- ; if ( *r->stack_ptr ) goto L ; } while ( 0 )
+#define VMN_JFALSE( L )     do { r->stack_ptr-- ; if ( !*r->stack_ptr ) goto L ; } while ( 0 )
+#define VMN_JTTRUE( L )     do { if ( r->stack_ptr[-1] ) goto L ; } while ( 0 )
+#define VMN_JTFALSE( L )    do { if ( !r->stack_ptr[-1] ) goto L ; } while ( 0 )
+#define VMN_JNOCASE( L )    do { if ( r->cased < 1 ) goto L ; } while ( 0 )
+
+/* CALL label: in-process subroutine, back through END/RETURN */
+#define VMN_NCALL( off, L )                                                     \
+    do { *r->stack_ptr++ = ( off ) + 2 ; r->call_level++ ; goto L ; } while ( 0 )
+
+/* END and RETURN inside a CALL label: jump back to the pushed offset */
+#define VMN_SUBRETURN()                                                         \
+    do { ptr = code + *--r->stack_ptr ; r->call_level-- ; goto vmn_dispatch ; } while ( 0 )
+
+#define VMN_CLONE( off, L )                                                     \
+    do {                                                                        \
+        i = instance_duplicate( r ) ;                                           \
+        if ( !i )                                                               \
+        {                                                                       \
+            fprintf( stderr, "ERROR: Runtime error in %s(%d) - Cannot clone process (out of memory or process IDs)\n", r->proc->name, LOCDWORD( r, PROCESS_ID ) ) ; \
+            exit( 0 );                                                          \
+        }                                                                       \
+        i->codeptr = code + ( off ) + 2 ;                                       \
+        goto L ;                                                                \
+    } while ( 0 )
+
+/* CALL (with a return value) and PROC: run the child now; if it waits in a
+ * FRAME, this instance waits too and resumes at the next instruction. */
+#define VMN_CALL( off, is_call, A )                                             \
+    do {                                                                        \
+        PROCDEF * proc = procdef_get( A ) ;                                     \
+        if ( !proc )                                                            \
+        {                                                                       \
+            fprintf( stderr, "ERROR: Runtime error in %s(%d) - Unknown process\n", r->proc->name, LOCDWORD( r, PROCESS_ID ) ) ; \
+            exit( 0 );                                                          \
+        }                                                                       \
+        i = instance_new( proc, r ) ;                                           \
+        if ( !i )                                                               \
+        {                                                                       \
+            fprintf( stderr, "ERROR: Runtime error in %s(%d) - Cannot create process %s (out of memory or process IDs)\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), proc->name ) ; \
+            exit( 0 );                                                          \
+        }                                                                       \
+        for ( n = 0; n < proc->params; n++ )                                    \
+            PRIDWORD( i, 4 * n ) = r->stack_ptr[-proc->params+n] ;              \
+        r->stack_ptr -= proc->params ;                                          \
+        LOCDWORD( r, STATUS ) |= STATUS_WAITING_MASK;                           \
+        i->called_by = r;                                                       \
+        if ( is_call )                                                          \
+        {                                                                       \
+            r->stack[0] |= STACK_RETURN_VALUE;                                  \
+            r->stack_ptr++;                                                     \
+            *r->stack_ptr = instance_go( i );                                   \
+        }                                                                       \
+        else                                                                    \
+        {                                                                       \
+            r->stack[0] &= ~STACK_RETURN_VALUE;                                 \
+            instance_go( i );                                                   \
+        }                                                                       \
+        child_is_alive = instance_exists( i );                                  \
+        if ( child_is_alive &&                                                  \
+                (                                                               \
+                    (( status = LOCDWORD( r, STATUS ) ) &  STATUS_WAITING_MASK ) || \
+                    ( status & ~STATUS_WAITING_MASK ) == STATUS_FROZEN ||       \
+                    ( status & ~STATUS_WAITING_MASK ) == STATUS_SLEEPING        \
+                )                                                               \
+           )                                                                    \
+        {                                                                       \
+            i->called_by = r;                                                   \
+            r->codeptr = code + ( off ) + 2 ;                                   \
+            if ( is_call ) r->stack[0] |= STACK_RETURN_VALUE;                   \
+            else           r->stack[0] &= ~STACK_RETURN_VALUE;                  \
+            return 0;                                                           \
+        }                                                                       \
+        LOCDWORD( r, STATUS ) &= ~STATUS_WAITING_MASK;                          \
+        if ( child_is_alive ) i->called_by = NULL;                              \
+    } while ( 0 )
+
+#define VMN_TYPE( A )                                                           \
+    do {                                                                        \
+        PROCDEF * proct = procdef_get( A ) ;                                    \
+        if ( !proct )                                                           \
+        {                                                                       \
+            fprintf( stderr, "ERROR: Runtime error in %s(%d) - Invalid type\n", r->proc->name, LOCDWORD( r, PROCESS_ID ) ) ; \
+            exit( 0 );                                                          \
+        }                                                                       \
+        *r->stack_ptr++ = proct->type ;                                         \
+    } while ( 0 )
+
+#define VMN_FRAME( off )                                                        \
+    do {                                                                        \
+        LOCINT32( r, FRAME_PERCENT ) += r->stack_ptr[-1];                       \
+        r->stack_ptr-- ;                                                        \
+        r->codeptr = code + ( off ) + 1 ;                                       \
+        return_value = LOCDWORD( r, PROCESS_ID );                               \
+        if ( !( r->proc->flags & PROC_FUNCTION ) &&                             \
+                r->called_by && instance_exists( r->called_by ) && ( LOCDWORD( r->called_by, STATUS ) & STATUS_WAITING_MASK ) ) \
+        {                                                                       \
+            if ( r->called_by->stack && ( r->called_by->stack[0] & STACK_RETURN_VALUE ) ) \
+                r->called_by->stack_ptr[-1] = return_value;                     \
+            LOCDWORD( r->called_by, STATUS ) &= ~STATUS_WAITING_MASK;           \
+            r->called_by = NULL;                                                \
+        }                                                                       \
+        ptr = code + ( off ) ;                                                  \
+        goto vmn_leave ;                                                        \
+    } while ( 0 )
+
+#define VMN_END( off )                                                          \
+    do {                                                                        \
+        if ( r->call_level > 0 ) VMN_SUBRETURN();                               \
+        if ( LOCDWORD( r, STATUS ) != STATUS_DEAD ) LOCDWORD( r, STATUS ) = STATUS_KILLED ; \
+        ptr = code + ( off ) ;                                                  \
+        goto vmn_leave ;                                                        \
+    } while ( 0 )
+
+#define VMN_RETURN( off )                                                       \
+    do {                                                                        \
+        if ( r->call_level > 0 ) VMN_SUBRETURN();                               \
+        if ( LOCDWORD( r, STATUS ) != STATUS_DEAD ) LOCDWORD( r, STATUS ) = STATUS_KILLED ; \
+        r->stack_ptr-- ;                                                        \
+        return_value = *r->stack_ptr ;                                          \
+        ptr = code + ( off ) ;                                                  \
+        goto vmn_leave ;                                                        \
+    } while ( 0 )
+
+#define VMN_SENTENCE( A )   do { trace_sentence = ( A ); trace_instance = r; } while ( 0 )
+
+#endif

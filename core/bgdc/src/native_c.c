@@ -1,0 +1,215 @@
+/*
+ * bgdc --native <file.c>: writes the compiled processes as C (doc/native.md).
+ *
+ * Every process becomes a function that runs its bytecode with the dispatch
+ * loop unrolled: one C label per instruction (L<offset>), the straight-line
+ * instructions as the VMOP_* macros that the interpreter also expands
+ * (vm_optable.h, core/bgdrtm/src/vm_ops.h) and the rest as the VMN_* macros of
+ * core/bgdrtm/src/vm_native.h. The C needs the DCB at run time: it uses its
+ * data, strings and process table, and checks that the code is the same.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+#include "bgdc.h"
+#include "pslang.h"
+#include "vm_optable.h"
+
+extern PROCDEF ** procs ;
+
+typedef struct
+{
+    int          code ;
+    const char * macro ;
+    int          length ;
+}
+native_op ;
+
+#define NATIVE_OP_ENTRY( c, m, l ) { ( c ), #m, ( l ) },
+static const native_op native_ops[] = { VMOP_TABLE( NATIVE_OP_ENTRY, NATIVE_OP_ENTRY ) { -1, NULL, 0 } } ;
+
+static const native_op * native_op_find( int code )
+{
+    const native_op * op ;
+    for ( op = native_ops ; op->macro ; op++ )
+        if ( op->code == code ) return op ;
+    return NULL ;
+}
+
+/* Must match bgd_native_code_hash (core/bgdrtm/src/native.c). */
+static uint32_t native_code_hash( const int * code, int words )
+{
+    uint32_t h = 2166136261u ;
+    int n ;
+    for ( n = 0; n < words; n++ )
+    {
+        h ^= ( uint32_t ) code[n] ;
+        h *= 16777619u ;
+    }
+    return h ;
+}
+
+static int native_length( int op )
+{
+    return MN_PARAMS( op ) ? 2 : 1 ;
+}
+
+/* Marks the offsets where an instruction starts. */
+static char * native_starts( const int * code, int size )
+{
+    char * starts = calloc( size + 1, 1 ) ;
+    int k = 0 ;
+    while ( k < size )
+    {
+        starts[k] = 1 ;
+        k += native_length( code[k] ) ;
+    }
+    return starts ;
+}
+
+/* A jump target: its label, or a stub that dispatches at run time. */
+static void native_target( char * out, size_t len, const char * starts, int size, int target )
+{
+    if ( target >= 0 && target < size && starts[target] )
+        snprintf( out, len, "L%d", target ) ;
+    else
+        snprintf( out, len, target < 0 ? "XM%d" : "X%d", target < 0 ? -target : target ) ;
+}
+
+static void native_write_proc( FILE * f, PROCDEF * proc, int index )
+{
+    const int * code = proc->code.data ;
+    int size = proc->code.current ;
+    char * starts = native_starts( code, size ) ;
+    int * stubs = calloc( size + 1, sizeof( int ) ) ;
+    int nstubs = 0 ;
+    char label[32] ;
+    int k ;
+
+    fprintf( f, "/* %s */\nstatic int bgdn_proc_%d( INSTANCE * r )\n{\n    VMN_LOCALS ;\n\n", identifier_name( proc->identifier ), index ) ;
+
+    /* Entered elsewhere than at an instruction: the interpreter runs it. */
+    fprintf( f, "    switch ( ptr - code )\n    {\n" ) ;
+    for ( k = 0; k < size; k++ )
+        if ( starts[k] ) fprintf( f, "        case %d:\n", k ) ;
+    fprintf( f, "            break ;\n        default:\n            VMN_FALLBACK( ptr - code ) ;\n    }\n\n" ) ;
+    fprintf( f, "    VMN_ENTER() ;\n\nvmn_dispatch:\n    switch ( ptr - code )\n    {\n" ) ;
+    for ( k = 0; k < size; k++ )
+        if ( starts[k] ) fprintf( f, "        case %d: goto L%d ;\n", k, k ) ;
+    fprintf( f, "        default: VMN_FALLBACK( ptr - code ) ;\n    }\n\n" ) ;
+
+    for ( k = 0; k < size; k += native_length( code[k] ) )
+    {
+        int op = code[k] ;
+        int arg = native_length( op ) == 2 && k + 1 < size ? code[k + 1] : 0 ;
+        const native_op * sop = native_op_find( op ) ;
+
+        fprintf( f, "L%d: VMN_STEP( %d ) ; ", k, k ) ;
+
+        if ( sop && sop->length == native_length( op ) )
+        {
+            fprintf( f, "%s( %d ) ;\n", sop->macro, arg ) ;
+            continue ;
+        }
+
+        switch ( op )
+        {
+            case MN_JUMP:
+            case MN_JTRUE:
+            case MN_JFALSE:
+            case MN_JTTRUE:
+            case MN_JTFALSE:
+            case MN_JNOCASE:
+            case MN_CLONE:
+            case MN_NCALL:
+            {
+                const char * name =
+                    op == MN_JUMP    ? "VMN_JUMP"    : op == MN_JTRUE   ? "VMN_JTRUE"   :
+                    op == MN_JFALSE  ? "VMN_JFALSE"  : op == MN_JTTRUE  ? "VMN_JTTRUE"  :
+                    op == MN_JTFALSE ? "VMN_JTFALSE" : op == MN_JNOCASE ? "VMN_JNOCASE" :
+                    op == MN_CLONE   ? "VMN_CLONE"   : "VMN_NCALL" ;
+                native_target( label, sizeof( label ), starts, size, arg ) ;
+                if ( label[0] == 'X' )
+                {
+                    int s ;
+                    for ( s = 0; s < nstubs && stubs[s] != arg; s++ ) ;
+                    if ( s == nstubs ) stubs[nstubs++] = arg ;
+                }
+                if ( op == MN_CLONE || op == MN_NCALL )
+                    fprintf( f, "%s( %d, %s ) ;\n", name, k, label ) ;
+                else
+                    fprintf( f, "%s( %s ) ;\n", name, label ) ;
+                break ;
+            }
+
+            case MN_CALL:     fprintf( f, "VMN_CALL( %d, 1, %d ) ;\n", k, arg ) ; break ;
+            case MN_PROC:     fprintf( f, "VMN_CALL( %d, 0, %d ) ;\n", k, arg ) ; break ;
+            case MN_TYPE:     fprintf( f, "VMN_TYPE( %d ) ;\n", arg ) ; break ;
+            case MN_FRAME:    fprintf( f, "VMN_FRAME( %d ) ;\n", k ) ; break ;
+            case MN_END:      fprintf( f, "VMN_END( %d ) ;\n", k ) ; break ;
+            case MN_RETURN:   fprintf( f, "VMN_RETURN( %d ) ;\n", k ) ; break ;
+            case MN_SENTENCE: fprintf( f, "VMN_SENTENCE( %d ) ;\n", arg ) ; break ;
+
+            default:
+                /* Not translated: the interpreter runs it (and reports it if unknown). */
+                fprintf( f, "VMN_FALLBACK( %d ) ; /* opcode 0x%X */\n", k, op ) ;
+                break ;
+        }
+    }
+
+    /* Code that runs off its end: same as the interpreter, which reads on. */
+    fprintf( f, "    VMN_FALLBACK( %d ) ;\n", size ) ;
+
+    for ( k = 0; k < nstubs; k++ )
+    {
+        native_target( label, sizeof( label ), starts, size, stubs[k] ) ;
+        fprintf( f, "%s: ptr = code + %d ; goto vmn_dispatch ;\n", label, stubs[k] ) ;
+    }
+
+    fprintf( f, "\nvmn_leave:\n    return instance_go_leave( r, ptr, return_value ) ;\n}\n\n" ) ;
+
+    free( stubs ) ;
+    free( starts ) ;
+}
+
+int native_c_write( const char * filename, const char * source )
+{
+    FILE * f = fopen( filename, "w" ) ;
+    int n, count = 0 ;
+
+    if ( !f )
+    {
+        fprintf( stdout, "ERROR: can't open %s\n", filename ) ;
+        return 0 ;
+    }
+
+    fprintf( f, "/* Written by bgdc --native from %s. Do not edit: compile it again. */\n\n", source ? source : "?" ) ;
+    fprintf( f, "#include \"vm_native.h\"\n\n" ) ;
+    fprintf( f, "#if defined( __GNUC__ ) || defined( __clang__ )\n#pragma GCC diagnostic ignored \"-Wunused-label\"\n#endif\n\n" ) ;
+
+    for ( n = 0; n < procdef_count; n++ )
+    {
+        if ( !procs[n]->code.current ) continue ;
+        native_write_proc( f, procs[n], n ) ;
+        count++ ;
+    }
+
+    fprintf( f, "static const BGD_NATIVE_PROC bgdn_procs[] =\n{\n" ) ;
+    for ( n = 0; n < procdef_count; n++ )
+    {
+        if ( !procs[n]->code.current ) continue ;
+        fprintf( f, "    { \"%s\", %d, %d, 0x%08Xu, bgdn_proc_%d },\n",
+                 identifier_name( procs[n]->identifier ), n, procs[n]->code.current,
+                 native_code_hash( procs[n]->code.data, procs[n]->code.current ), n ) ;
+    }
+    if ( !count ) fprintf( f, "    { NULL, 0, 0, 0, NULL },\n" ) ;
+    fprintf( f, "};\n\n" ) ;
+
+    fprintf( f, "void bgd_native_install( void )\n{\n    bgd_native_register( bgdn_procs, %d ) ;\n}\n", count ) ;
+
+    fclose( f ) ;
+    return 1 ;
+}

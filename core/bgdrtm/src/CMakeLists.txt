@@ -10,6 +10,7 @@ add_library (
   misc.c
   instance.c
   interpreter.c
+  native.c
   frame_pace.c
   varspace_file.c
   bgd_lowmem.c

@@ -16,6 +16,7 @@ add_executable (
   c_debug.c
   c_symbols.c
   dcbw.c
+  native_c.c
   error.c
   sysstub.c
   typedef.c

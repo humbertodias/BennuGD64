@@ -1,0 +1,22 @@
+# Native backend (doc/native.md): each program here is built native, and its
+# output must be the same as bgdi running the same DCB.
+
+include ("${CMAKE_SOURCE_DIR}/cmake/NativeGame.cmake")
+
+file (GLOB _native_programs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.prg")
+foreach (_prg IN LISTS _native_programs)
+  get_filename_component (_name "${_prg}" NAME_WE)
+  set (_game "native_${_name}")
+  bennugd_add_native_game (${_game} "${_prg}")
+  get_target_property (_exe ${_game} BENNUGD_NATIVE_GAME)
+  get_target_property (_dcb ${_game} BENNUGD_NATIVE_DCB)
+  add_test (
+    NAME native.${_name}
+    COMMAND "${CMAKE_COMMAND}"
+      -DBGDI=$<TARGET_FILE:bgdi>
+      -DDCB=${_dcb}
+      -DNATIVE=${_exe}
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake"
+  )
+  set_tests_properties (native.${_name} PROPERTIES TIMEOUT 60)
+endforeach ()

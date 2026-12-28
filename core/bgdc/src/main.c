@@ -88,6 +88,7 @@ int main( int argc, char *argv[] )
     char basepathname[__MAX_PATH] = "";
     char dcbname[__MAX_PATH] = "";
     char stubname[__MAX_PATH] = "";
+    const char * nativename = NULL;   /* --native: write the processes as C */
     char importname[__MAX_PATH] = "";
     char compilerimport[__MAX_PATH] = "";
     int i, j;
@@ -255,6 +256,17 @@ int main( int argc, char *argv[] )
             if ( !strcmp( argv[i], "--libmode" ) )
             {
                 libmode = 1 ;
+                continue;
+            }
+
+            if ( !strcmp( argv[i], "--native" ) )
+            {
+                if ( i == argc - 1 )
+                {
+                    printf( "ERROR: --native needs the name of the C file\n" );
+                    exit( 1 );
+                }
+                nativename = argv[++i];
                 continue;
             }
 
@@ -567,6 +579,12 @@ int main( int argc, char *argv[] )
     else
     {
         dcb_save( dcbname, dcb_options, NULL );
+    }
+
+    if ( nativename && !native_c_write( nativename, sourcefile ) )
+    {
+        err_destroyErrorTable();
+        return 1;
     }
 
     /* destroy error messages list */

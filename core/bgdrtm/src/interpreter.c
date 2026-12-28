@@ -273,7 +273,15 @@ int instance_go(INSTANCE *r) {
 }
 static int editor_execute(INSTANCE *r)
 #else
+/* A process translated to C by the native backend (doc/native.md) runs its own
+ * function; the rest run the bytecode. */
 int instance_go( INSTANCE * r )
+{
+    if ( r && r->proc && r->proc->native ) return r->proc->native( r );
+    return instance_go_interpret( r );
+}
+
+int instance_go_interpret( INSTANCE * r )
 #endif
 {
     if ( !r ) return 0 ;
@@ -597,6 +605,17 @@ int instance_go( INSTANCE * r )
 
     /* *** GENERAL EXIT *** */
 break_all:
+    return instance_go_leave( r, ptr, return_value );
+}
+
+/* ---------------------------------------------------------------------- */
+
+/* Leaves an instance that stopped at ptr: wakes up a waiting caller, runs ONEXIT
+ * or destroys a finished instance, and runs the post-execute hooks. Shared by the
+ * interpreter and the native backend. */
+int instance_go_leave( INSTANCE * r, int * ptr, int return_value )
+{
+    int n ;
 
     if ( !*ptr || *ptr == MN_RETURN || *ptr == MN_END || LOCDWORD( r, STATUS ) == STATUS_KILLED )
     {

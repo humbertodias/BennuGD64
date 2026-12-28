@@ -145,6 +145,9 @@ extern void compile_error( const char *fmt, ... );
 
 extern void core_init() ;
 
+/* --native (native_c.c) */
+extern int native_c_write( const char * filename, const char * source ) ;
+
 #include "offsets.h"
 #include "pslang.h"
 

@@ -1,0 +1,25 @@
+# cmake -P: runs a DCB with bgdi and the same program built native, and fails
+# if their standard output or exit code differ.
+#   -DBGDI=<bgdi> -DDCB=<program.dcb> -DNATIVE=<native game>
+
+foreach (_var BGDI DCB NATIVE)
+  if (NOT ${_var})
+    message (FATAL_ERROR "compare.cmake: ${_var} is not set")
+  endif ()
+endforeach ()
+
+get_filename_component (_dir "${DCB}" DIRECTORY)
+execute_process (COMMAND "${BGDI}" "${DCB}" WORKING_DIRECTORY "${_dir}"
+  RESULT_VARIABLE _bgdi_result OUTPUT_VARIABLE _bgdi_out ERROR_VARIABLE _bgdi_err)
+execute_process (COMMAND "${NATIVE}" WORKING_DIRECTORY "${_dir}"
+  RESULT_VARIABLE _native_result OUTPUT_VARIABLE _native_out ERROR_VARIABLE _native_err)
+
+if (_native_err MATCHES "native processes do not match")
+  message (FATAL_ERROR "The native code did not match the DCB:\n${_native_err}")
+endif ()
+if (NOT _bgdi_out STREQUAL _native_out OR NOT _bgdi_result STREQUAL _native_result)
+  message (FATAL_ERROR "Output differs.\n--- bgdi (exit ${_bgdi_result})\n${_bgdi_out}\n--- native (exit ${_native_result})\n${_native_out}\n--- native stderr\n${_native_err}")
+endif ()
+string (REGEX MATCHALL "\n" _lines "${_bgdi_out}")
+list (LENGTH _lines _count)
+message (STATUS "Same output (${_count} lines, exit ${_bgdi_result})")

@@ -115,7 +115,9 @@ static void ps4_log_install_signal_handlers( void )
 
     memset( &action, 0, sizeof( action ) );
     sigemptyset( &action.sa_mask );
-    action.sa_sigaction = ps4_log_fatal_signal;
+    /* OpenOrbis <signal.h> maps sa_sigaction to __sa_handler.sa_sigaction,
+       but the union member is named __sa_sigaction: set it directly. */
+    action.__sa_handler.__sa_sigaction = ps4_log_fatal_signal;
     action.sa_flags = SA_SIGINFO;
 
     for ( n = 0; n < sizeof( signals ) / sizeof( signals[ 0 ] ); n++ )

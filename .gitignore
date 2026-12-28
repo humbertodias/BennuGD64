@@ -105,3 +105,8 @@ local.properties
 # Apple iOS demo bytecode copied into the bundle
 /ports/ios/assets/contents/*.dcb
 /ports/**/__pycache__/
+
+# Libtool objects
+*.lo
+*.loT
+*.la

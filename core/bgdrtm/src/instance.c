@@ -69,6 +69,18 @@ INSTANCE ** hashed_by_priority = NULL;
 
 INSTANCE * first_instance = NULL ;
 
+/* Free an instance whose allocations are not yet linked into any list. */
+
+static void instance_free_unlinked( INSTANCE * r )
+{
+    if ( !r ) return ;
+    if ( r->stack ) free( r->stack ) ;
+    if ( r->locdata ) bgd_low_free( r->locdata ) ;
+    if ( r->pubdata ) bgd_low_free( r->pubdata ) ;
+    if ( r->pridata ) bgd_low_free( r->pridata ) ;
+    free( r ) ;
+}
+
 /* Priority lists */
 
 static INSTANCE * iterator_by_priority  = NULL ;
@@ -327,11 +339,19 @@ INSTANCE * instance_duplicate( INSTANCE * father )
     if ( ( pid = instance_getid() ) == -1 ) return NULL;
 
     r = ( INSTANCE * ) calloc( 1, sizeof( INSTANCE ) ) ;
-    assert( r ) ;
+    if ( !r ) return NULL ;
 
     r->pridata          = ( int * ) bgd_low_malloc( father->private_size + 4 ) ;
     r->pubdata          = ( int * ) bgd_low_malloc( father->public_size + 4 ) ;
     r->locdata          = ( int * ) bgd_low_malloc( local_size + 4 ) ;
+    /* Same capacity as the father's stack (stack[0] holds its size in bytes). */
+    r->stack            = malloc( ( size_t ) father->stack[0] ) ;
+    if ( !r->pridata || !r->pubdata || !r->locdata || !r->stack )
+    {
+        instance_free_unlinked( r ) ;
+        return NULL ;
+    }
+
     r->code             = father->code ;
     r->codeptr          = father->codeptr ;
     r->exitcode         = father->exitcode ;
@@ -396,8 +416,6 @@ INSTANCE * instance_duplicate( INSTANCE * father )
 
     r->called_by = NULL;
 
-    /* Preserve the historical number of stack slots (STACK_SIZE bytes of ints). */
-    r->stack = malloc( (size_t)father->stack[0] );
     memmove( r->stack, father->stack, (size_t)( father->stack_ptr - father->stack ) * sizeof( *father->stack ) );
     r->stack_ptr = &r->stack[1];
 
@@ -438,11 +456,19 @@ INSTANCE * instance_new( PROCDEF * proc, INSTANCE * father )
     if ( ( pid = instance_getid() ) == -1 ) return NULL;
 
     r = ( INSTANCE * ) calloc( 1, sizeof( INSTANCE ) ) ;
-    assert( r ) ;
+    if ( !r ) return NULL ;
 
     r->pridata          = ( int * ) bgd_low_malloc( proc->private_size + 4 ) ;
     r->pubdata          = ( int * ) bgd_low_malloc( proc->public_size + 4 ) ;
     r->locdata          = ( int * ) bgd_low_malloc( local_size + 4 ) ;
+    /* STACK_SIZE is historically a byte budget for int slots; keep the same slot count. */
+    r->stack            = malloc( ( STACK_SIZE / sizeof( int32_t ) ) * sizeof( intptr_t ) ) ;
+    if ( !r->pridata || !r->pubdata || !r->locdata || !r->stack )
+    {
+        instance_free_unlinked( r ) ;
+        return NULL ;
+    }
+
     r->code             = proc->code ;
     r->codeptr          = proc->code ;
     r->exitcode         = proc->exitcode ;
@@ -513,8 +539,6 @@ INSTANCE * instance_new( PROCDEF * proc, INSTANCE * father )
 
     r->called_by = NULL;
 
-    /* STACK_SIZE is historically a byte budget for int slots; keep the same slot count. */
-    r->stack = malloc( ( STACK_SIZE / sizeof( int32_t ) ) * sizeof( intptr_t ) );
     r->stack_ptr = &r->stack[1];
     r->stack[0] = ( STACK_SIZE / sizeof( int32_t ) ) * sizeof( intptr_t );
 

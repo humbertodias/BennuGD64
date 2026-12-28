@@ -431,6 +431,12 @@ int instance_go( INSTANCE * r )
 
             case MN_CLONE:
                 i = instance_duplicate( r ) ;
+                if ( !i )
+                {
+                    fprintf( stderr, "ERROR: Runtime error in %s(%d) - Cannot clone process (out of memory or process IDs)\n", r->proc->name, LOCDWORD( r, PROCESS_ID ) ) ;
+                    BGD_TRACE(editor_fault(r, "Cannot clone process"));
+                    exit( 0 );
+                }
                 i->codeptr = ptr + 2 ;
                 ptr = r->code + ptr[1] ;
                 continue ;
@@ -449,8 +455,12 @@ int instance_go( INSTANCE * r )
 
                 /* Process uses FRAME or locals, must create an instance */
                 i = instance_new( proc, r ) ;
-
-                assert ( i ) ;
+                if ( !i )
+                {
+                    fprintf( stderr, "ERROR: Runtime error in %s(%d) - Cannot create process %s (out of memory or process IDs)\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), proc->name ) ;
+                    BGD_TRACE(editor_fault(r, "Cannot create process"));
+                    exit( 0 );
+                }
 
                 for ( n = 0; n < proc->params; n++ )
                     PRIDWORD( i, 4 * n ) = r->stack_ptr[-proc->params+n] ;

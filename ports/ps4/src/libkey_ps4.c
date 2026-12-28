@@ -87,6 +87,9 @@ static void apply_pad( const OrbisPadData * pad )
 void libkey_ps4_after_init( SDL_Window * window )
 {
     ( void ) window;
+    /* Open the pads here too: a game may import mod_key without mod_joy.
+       ps4_platform_initialize() runs only once. */
+    ps4_platform_initialize();
     libkey_ps4_after_events();
 }
 

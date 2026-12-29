@@ -35,8 +35,9 @@ cmake -P scripts/native.cmake switch mygame.prg --icon icon.png
   the port's package with the game alone (below).
 - `--title` is the title the package shows; it defaults to the program's name.
   Dreamcast, PS3, PS4, PSP, Switch, Vita, Android, Wii (`meta.xml`),
-  Pandora (`PXML.xml`), iOS and tvOS (`CFBundleDisplayName`) and Xbox (the
-  `default.xbe` certificate, 40 ASCII characters) show it; the PS2 disc takes it as its application ID and the
+  Pandora (`PXML.xml`), iOS and tvOS (`CFBundleDisplayName`), Zeebo (the
+  applet name in `mif/bgdi.mif`, `ports/zeebo/scripts/zeebo-mif-title.py`)
+  and Xbox (the `default.xbe` certificate, 40 ASCII characters) show it; the PS2 disc takes it as its application ID and the
   name as its volume ID.
 - `--name` is the package's file name (`mygame.nro`, `mygame.vpk`,
   `apps/mygame/` on Wii, the `.pnd`'s and its data folder's id on Pandora);
@@ -133,6 +134,7 @@ RetroArch -L <core> <package> --max-frames=900 --max-frames-ss --max-frames-ss-p
 | PS3 | RPCS3 (`--no-gui bgdi.elf`, the file in `dev_hdd0/tmp`) | same as the host, after the fix below |
 | Vita | Vita3K (`Vita3K bennugd64.vpk` installs and runs it, the file in `ux0:data/bennugd64`) | same as the host |
 | PS2 | PCSX2 (RetroArch core) | not seen: the core boots the disc but shows nothing, with the interpreter's package too |
+| Zeebo | zeebx (`zeebx run mod/bgdi/bgdi.mod --seconds=6`, the `bennugd` branch of `humbertodias/zeebx-emu`; `say` goes to its semihosting log) | `tests/native/time.prg`: same as the interpreter's package in zeebx |
 
 On PS3, every float parameter of a system function came out as 0 or NaN,
 with the interpreter as well: the modules read `params[k]` through a
@@ -398,10 +400,13 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   Xcode, so no simulator. PS5 has not been built native.
 - PS5, iOS and tvOS keep `bennugd64` as their run-time folder (on iOS and
   tvOS it is inside each app's own sandbox).
-- Xbox 360 (`xenon.elf` for XeLL) and Zeebo have no title in their package:
-  the first has nowhere to put one, and Zeebo's comes from the prebuilt
-  `bgdi.mif`. The Xbox title has been checked in the built `default.xbe`
-  and the PS2 IDs in the ISO, not on an emulator or console.
+- Xbox 360 (`xenon.elf` for XeLL) has no title in its package: it has
+  nowhere to put one. Zeebo's `.mif` format is not public: the script that
+  writes the title follows the layout zeebx reads (`zeebx-core`,
+  `formats/miffile.rs`); zeebx still finds the applet in the rewritten file,
+  but it doesn't show the name, and no console has shown it. The Xbox title
+  has been checked in the built `default.xbe` and the PS2 IDs in the ISO, not
+  on an emulator or console.
 - The DCB goes in the C as one byte per `0x..` literal. A DCB with large
   embedded assets makes a large C file that is slow to compile; it has only
   been tried with the test programs (up to 67 KB).

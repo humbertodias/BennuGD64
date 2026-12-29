@@ -35,14 +35,16 @@ cmake -P scripts/native.cmake switch mygame.prg --icon icon.png
   the port's package with the game alone (below).
 - `--title` is the title the package shows; it defaults to the program's name.
   Dreamcast, PS3, PS4, PSP, Switch, Vita, Android, Wii (`meta.xml`),
-  Pandora (`PXML.xml`) and Xbox (the `default.xbe` certificate, 40 ASCII
-  characters) show it; the PS2 disc takes it as its application ID and the
+  Pandora (`PXML.xml`), iOS and tvOS (`CFBundleDisplayName`) and Xbox (the
+  `default.xbe` certificate, 40 ASCII characters) show it; the PS2 disc takes it as its application ID and the
   name as its volume ID.
 - `--name` is the package's file name (`mygame.nro`, `mygame.vpk`,
   `apps/mygame/` on Wii, the `.pnd`'s and its data folder's id on Pandora);
   it defaults to the program's name in lower case, other characters as `_`.
 - `--id` gives the five digits of the title IDs: PS3 `BGD3xxxxx`, PS4
-  `BGDGxxxxx`, Vita `BGDVxxxxx`, Android `org.bennugd.gamexxxxx`. It defaults
+  `BGDGxxxxx`, Vita `BGDVxxxxx`, Android, iOS and tvOS
+  `org.bennugd.gamexxxxx` (`BENNUGD_BUNDLE_NAME` and
+  `BENNUGD_BUNDLE_IDENTIFIER` still win on iOS and tvOS). It defaults
   to a number from 10000 to 99999 made from the name, so games with other
   names install next to each other and next to BennuGD64 (`00001`). Two names
   can give the same number: `--id` then tells them apart.
@@ -56,7 +58,8 @@ cmake -P scripts/native.cmake switch mygame.prg --icon icon.png
   PSP `ICON0.PNG` 144x80, PS3 `ICON0.PNG` 320x176, PS4 `icon0.png` 512x512,
   Vita `icon0.png` 128x128 with a 256-colour palette, Switch 256x256 JPEG,
   Wii `icon.png` 128x48, Pandora 64x64, Android launcher icons 48 to 192.
-  Dreamcast, PS2, Xbox, Xbox 360 and Zeebo packages get none.
+  Dreamcast, PS2, Xbox, Xbox 360 and Zeebo packages get none; iOS and tvOS
+  keep BennuGD64's.
 - `BENNUGD_PACKAGE_TITLE`, `BENNUGD_PACKAGE_NAME`, `BENNUGD_PACKAGE_ID` and
   `BENNUGD_PACKAGE_ICONS` (a folder made by `package-icons.py`) do the same
   for any build; empty, they are BennuGD64's.
@@ -390,7 +393,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   Zeebo and Windows, and `BENNUGD_NATIVE_PRG` built a game for the web.
   Linux arm64 (all of `tests/native`, in Docker), macOS, and PSP, Dreamcast,
   Wii, Switch, PS3 and Vita in emulators have run one ("Running on a target"); no
-  console has. PS5, iOS and tvOS have not been built native.
+  console has. iOS and tvOS have been built native (`ios`, `tvos`: an
+  unsigned `bgdi.app` for devices, in Docker), not run: this Mac has no
+  Xcode, so no simulator. PS5 has not been built native.
 - PS5, iOS and tvOS keep `bennugd64` as their run-time folder (on iOS and
   tvOS it is inside each app's own sandbox).
 - Xbox 360 (`xenon.elf` for XeLL) and Zeebo have no title in their package:

@@ -6,4 +6,7 @@ bennugd_compile_demos ("${_apple_dcb_dir}" _apple_dcbs)
 
 add_custom_target (apple_mobile_package ALL DEPENDS bgdi ${_apple_dcbs})
 # Install the demo after the bundle so this also works with Xcode's SDK-specific output directory.
-install (FILES "${_apple_dcb_dir}/hello.dcb" DESTINATION bgdi.app RENAME main.dcb)
+# A native game (BENNUGD_NATIVE_PRG) has its program in bgdi and no main.dcb.
+if (_apple_dcbs_MAIN)
+  install (FILES "${_apple_dcbs_MAIN}" DESTINATION bgdi.app RENAME main.dcb)
+endif ()

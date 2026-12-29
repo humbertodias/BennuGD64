@@ -54,7 +54,7 @@ static int modeffects_filter( INSTANCE *my, intptr_t *params )
  * @brief Blurs a 16 or 32-bit map, keeping alpha. Pixels of value 0 (transparent) are left alone, but count as black neighbors.
  * @param file Library of the map; 0 for the system library
  * @param graph Code of the map
- * @param method BLUR_NORMAL (average with the left and upper pixels), BLUR_3x3 (3x3 average), BLUR_5x5 (5x5 average) or BLUR_5x5_MAP (5x5 average read from a copy, so blurred pixels do not feed into the next ones); other values do nothing
+ * @param method BLUR_NORMAL (average with the left and upper pixels), BLUR_3X3 (3x3 average), BLUR_5X5 (5x5 average) or BLUR_5X5_MAP (5x5 average read from a copy, so blurred pixels do not feed into the next ones); other values do nothing
  * @return 1, or 0 if the map does not exist or has fewer than 16 bits per pixel
  */
 static int modeffects_blur( INSTANCE *my, intptr_t *params )

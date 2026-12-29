@@ -44,9 +44,10 @@
 DLCONSTANT __bgdexport( mod_effects, constants_def )[] =
 {
     { "BLUR_NORMAL" , TYPE_INT, BLUR_NORMAL     },
-    { "BLUR_3x3"    , TYPE_INT, BLUR_3x3        },
-    { "BLUR_5x5"    , TYPE_INT, BLUR_5x5        },
-    { "BLUR_5x5_MAP", TYPE_INT, BLUR_5x5_MAP    },
+    /* In uppercase: the compiler reads names so, and "BLUR_3x3" was unreachable. */
+    { "BLUR_3X3"    , TYPE_INT, BLUR_3x3        },
+    { "BLUR_5X5"    , TYPE_INT, BLUR_5x5        },
+    { "BLUR_5X5_MAP", TYPE_INT, BLUR_5x5_MAP    },
 
     { "GSCALE_RGB"  , TYPE_INT, GSCALE_RGB      },
     { "GSCALE_R"    , TYPE_INT, GSCALE_R        },

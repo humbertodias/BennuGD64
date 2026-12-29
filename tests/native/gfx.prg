@@ -129,10 +129,9 @@ begin
     map_xput(0, g16, txt, 20, 25, 180000, 100, b_translucent);
     say("blit16 " + map_sum(g16));
 
-    // Effects: each blur and filter on its own copy. The blurs go by number:
-    // BLUR_3x3, BLUR_5x5 and BLUR_5x5_MAP are exported with a lowercase x,
-    // which no script can write (the compiler reads names in uppercase).
-    for (mode = blur_normal; mode <= 3; mode++)
+    // Effects: each blur and filter on its own copy.
+    say("blurs " + blur_normal + blur_3x3 + blur_5x5 + blur_5x5_map);
+    for (mode = blur_normal; mode <= blur_5x5_map; mode++)
         n = map_clone(0, g32);
         blur(0, n, mode);
         say("blur " + mode + " " + map_sum(n));

@@ -69,6 +69,8 @@ extern void         instance_dirty( INSTANCE * i ) ;
 /* Las siguientes funciones son el punto de entrada del intérprete */
 
 extern int          instance_go( INSTANCE * r ) ;
+extern int          instance_go_interpret( INSTANCE * r ) ;
+extern int          instance_go_leave( INSTANCE * r, int * ptr, int return_value ) ;
 extern int          instance_go_all() ;
 
 #endif

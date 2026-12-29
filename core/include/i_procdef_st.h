@@ -61,6 +61,9 @@ typedef struct _procdef
 	char * name ;
 
     int breakpoint;
+
+	/* C translation of the code (native backend, doc/native.md), or NULL */
+	int ( * native )( INSTANCE * ) ;
 }
 PROCDEF ;
 

@@ -18,6 +18,7 @@
 
 #include "files.h"
 #include "main_xbox360.h"
+#include "bgd_platform.h"
 
 static int xbox360_file_exists( const char * path )
 {
@@ -46,14 +47,14 @@ static void xbox360_add_root( const char * dcb )
 char * bgdi_xbox360_startup( int argc, char * argv[], int * standalone )
 {
     static const char * candidates[] = {
-        "uda:/bennugd64/main.dcb",
-        "uda:/bennugd64/SorR.dat",
-        "udb:/bennugd64/main.dcb",
-        "udb:/bennugd64/SorR.dat",
-        "udc:/bennugd64/main.dcb",
-        "udc:/bennugd64/SorR.dat",
-        "sda:/bennugd64/main.dcb",
-        "sda:/bennugd64/SorR.dat",
+        "uda:/" BGD_PACKAGE_DIR "/main.dcb",
+        "uda:/" BGD_PACKAGE_DIR "/SorR.dat",
+        "udb:/" BGD_PACKAGE_DIR "/main.dcb",
+        "udb:/" BGD_PACKAGE_DIR "/SorR.dat",
+        "udc:/" BGD_PACKAGE_DIR "/main.dcb",
+        "udc:/" BGD_PACKAGE_DIR "/SorR.dat",
+        "sda:/" BGD_PACKAGE_DIR "/main.dcb",
+        "sda:/" BGD_PACKAGE_DIR "/SorR.dat",
         "main.dcb",
         "SorR.dat",
         NULL
@@ -89,8 +90,12 @@ char * bgdi_xbox360_startup( int argc, char * argv[], int * standalone )
         }
     }
 
+#ifdef BGD_NATIVE
+    return NULL;   /* a native game carries its program: there is no DCB to find */
+#else
     printf( "\nBennuGD64: main.dcb not found\n" );
-    printf( "Copy the game to uda:/bennugd64/main.dcb\n" );
+    printf( "Copy the game to uda:/" BGD_PACKAGE_DIR "/main.dcb\n" );
     printf( "The USB drive must be FAT32 and the console must boot XeLL.\n" );
     for ( ;; ) usb_do_poll();
+#endif
 }

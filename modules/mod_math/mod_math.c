@@ -28,15 +28,12 @@
 
 /* --------------------------------------------------------------------------- */
 
-#define _GNU_SOURCE
+/* The system functions are glue over bgdcore (core/bgdcore/src/bgc_math.c). */
 
-#include "fmath.h"
-
-#include <math.h>
-
-#include <stdio.h>
+#include <stddef.h>
 
 #include "bgddl.h"
+#include "bgc_math.h"
 
 /* --------------------------------------------------------------------------- */
 /* Funciones matemáticas */
@@ -48,8 +45,7 @@
  */
 static int math_abs( INSTANCE * my, intptr_t * params )
 {
-    float num = *( float * ) &params[0] ;
-    float res = ( num < 0 ) ? -num : num ;
+    float res = bgc_math_abs( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -62,7 +58,7 @@ static int math_abs( INSTANCE * my, intptr_t * params )
  */
 static int math_pow( INSTANCE * my, intptr_t * params )
 {
-    float res = ( float )pow( *( float * ) &params[0], *( float * ) &params[1] ) ;
+    float res = bgc_math_pow( bgd_param_float( params[0] ), bgd_param_float( params[1] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -74,7 +70,7 @@ static int math_pow( INSTANCE * my, intptr_t * params )
  */
 static int math_sqrt( INSTANCE * my, intptr_t * params )
 {
-    float res = ( float )sqrt( *( float * ) &params[0] ) ;
+    float res = bgc_math_sqrt( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -86,8 +82,7 @@ static int math_sqrt( INSTANCE * my, intptr_t * params )
  */
 static int math_cos( INSTANCE * my, intptr_t * params )
 {
-    float param = *( float * ) &params[0] ;
-    float res = ( float )cos(( double )( param * M_PI / 180000.0 ) ) ;
+    float res = bgc_math_cos( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -99,8 +94,7 @@ static int math_cos( INSTANCE * my, intptr_t * params )
  */
 static int math_sin( INSTANCE * my, intptr_t * params )
 {
-    float param = *( float * ) &params[0] ;
-    float res = ( float )sin(( double )( param * M_PI / 180000.0 ) ) ;
+    float res = bgc_math_sin( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -112,8 +106,7 @@ static int math_sin( INSTANCE * my, intptr_t * params )
  */
 static int math_tan( INSTANCE * my, intptr_t * params )
 {
-    float param = *( float * ) &params[0] ;
-    float res = ( float )tan(( double )( param * M_PI / 180000.0 ) ) ;
+    float res = bgc_math_tan( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -126,8 +119,7 @@ static int math_tan( INSTANCE * my, intptr_t * params )
  */
 static int math_acos( INSTANCE * my, intptr_t * params )
 {
-    float param = *( float * ) &params[0] ;
-    float res = ( float )( acos(( double )param ) * 180000.0 / M_PI ) ;
+    float res = bgc_math_acos( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -140,8 +132,7 @@ static int math_acos( INSTANCE * my, intptr_t * params )
  */
 static int math_asin( INSTANCE * my, intptr_t * params )
 {
-    float param = *( float * ) &params[0] ;
-    float res = ( float )( asin(( double )param ) * 180000.0 / M_PI ) ;
+    float res = bgc_math_asin( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -154,8 +145,7 @@ static int math_asin( INSTANCE * my, intptr_t * params )
  */
 static int math_atan( INSTANCE * my, intptr_t * params )
 {
-    float param = *( float * ) &params[0] ;
-    float res = ( float )( atan(( double )param ) * 180000.0 / M_PI ) ;
+    float res = bgc_math_atan( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -170,9 +160,7 @@ static int math_atan( INSTANCE * my, intptr_t * params )
  */
 static int math_atan2( INSTANCE * my, intptr_t * params )
 {
-    float param1 = *( float * ) &params[0],
-          param2 = *( float * ) &params[1];
-    float res = ( float )( atan2(( double )param1, ( double )param2 ) * 180000.0 / M_PI ) ;
+    float res = bgc_math_atan2( bgd_param_float( params[0] ), bgd_param_float( params[1] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -185,8 +173,7 @@ static int math_atan2( INSTANCE * my, intptr_t * params )
  */
 static int math_isinf( INSTANCE * my, intptr_t * params )
 {
-    double param = ( double ) *( float * ) &params[0] ;
-    return isinf( param );
+    return bgc_math_isinf( bgd_param_float( params[0] ) ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -198,8 +185,7 @@ static int math_isinf( INSTANCE * my, intptr_t * params )
  */
 static int math_isnan( INSTANCE * my, intptr_t * params )
 {
-    double param = ( double ) *( float * ) &params[0] ;
-    return isnan( param );
+    return bgc_math_isnan( bgd_param_float( params[0] ) ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -211,8 +197,7 @@ static int math_isnan( INSTANCE * my, intptr_t * params )
  */
 static int math_finite( INSTANCE * my, intptr_t * params )
 {
-    double param = ( double ) *( float * ) &params[0] ;
-    return isfinite( param );
+    return bgc_math_finite( bgd_param_float( params[0] ) ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -229,15 +214,7 @@ static int math_finite( INSTANCE * my, intptr_t * params )
  */
 static int math_fget_angle( INSTANCE * my, intptr_t * params )
 {
-    double dx = params[2] - params[0] ;
-    double dy = params[3] - params[1] ;
-    int angle ;
-
-    if ( dx == 0 ) return ( dy > 0 ) ? 270000L : 90000L ;
-
-    angle = ( int )( atan( dy / dx ) * 180000.0 / M_PI ) ;
-
-    return ( dx > 0 ) ? -angle : -angle + 180000L ;
+    return bgc_math_fget_angle( params[0], params[1], params[2], params[3] ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -252,10 +229,7 @@ static int math_fget_angle( INSTANCE * my, intptr_t * params )
  */
 static int math_fget_dist( INSTANCE * my, intptr_t * params )
 {
-    double dx = params[2] - params[0] ;
-    double dy = params[3] - params[1] ;
-
-    return ( int )sqrt( dx*dx + dy*dy ) ;
+    return bgc_math_fget_dist( params[0], params[1], params[2], params[3] ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -270,30 +244,7 @@ static int math_fget_dist( INSTANCE * my, intptr_t * params )
  */
 static int math_near_angle( INSTANCE * my, intptr_t * params )
 {
-    int angle = params[0] ;
-    int dest  = params[1] ;
-    int incr  = params[2] ;
-
-    if ( angle < dest && dest - angle > 180000L )
-        angle += 360000L ;
-
-    if ( angle > dest && angle - dest > 180000L )
-        angle -= 360000L ;
-
-    if ( angle < dest )
-    {
-        angle += incr ;
-        if ( angle > dest ) angle = dest ;
-    }
-    else
-    {
-        angle -= incr ;
-        if ( angle < dest ) angle = dest ;
-    }
-
-    if ( angle < 0 ) return angle + 360000L ;
-    if ( angle >= 360000L ) return angle - 360000L ;
-    return angle ;
+    return bgc_math_near_angle( params[0], params[1], params[2] ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -308,8 +259,7 @@ static int math_near_angle( INSTANCE * my, intptr_t * params )
  */
 static int math_get_distx( INSTANCE * my, intptr_t * params )
 {
-    double angle = params[0] * M_PI / 180000.0 ;
-    return ( int )( params[1] * cos( angle ) ) ;
+    return bgc_math_get_distx( params[0], params[1] ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -324,8 +274,7 @@ static int math_get_distx( INSTANCE * my, intptr_t * params )
  */
 static int math_get_disty( INSTANCE * my, intptr_t * params )
 {
-    double angle = params[0] * M_PI / 180000.0 ;
-    return ( int )( params[1] * -sin( angle ) ) ;
+    return bgc_math_get_disty( params[0], params[1] ) ;
 }
 
 /* ----------------------------------------------------------------- */

@@ -42,6 +42,26 @@ if (_use_host_user)
 endif ()
 # CMake reads the pinned versions from versions.env in /src; only the release version is passed.
 append_args (_command -e BENNUGD_VERSION)
+# A native game (doc/native.md): the program must be in the checkout, mounted at /src.
+if (NOT "$ENV{BENNUGD_NATIVE_PRG}" STREQUAL "")
+  get_filename_component (_native_prg "$ENV{BENNUGD_NATIVE_PRG}" ABSOLUTE)
+  file (RELATIVE_PATH _native_rel "${_source}" "${_native_prg}")
+  if (_native_rel MATCHES "^\\.\\./" OR IS_ABSOLUTE "${_native_rel}")
+    message (FATAL_ERROR "BENNUGD_NATIVE_PRG must be inside ${_source} for a Docker build: ${_native_prg}")
+  endif ()
+  append_args (_command -e "BENNUGD_NATIVE_PRG=/src/${_native_rel}")
+endif ()
+# The packages' icons (scripts/package-icons.py): a folder in the checkout too.
+if (NOT "$ENV{BENNUGD_PACKAGE_ICONS}" STREQUAL "")
+  get_filename_component (_icons "$ENV{BENNUGD_PACKAGE_ICONS}" ABSOLUTE)
+  file (RELATIVE_PATH _icons_rel "${_source}" "${_icons}")
+  if (_icons_rel MATCHES "^\\.\\./" OR IS_ABSOLUTE "${_icons_rel}")
+    message (FATAL_ERROR "BENNUGD_PACKAGE_ICONS must be inside ${_source} for a Docker build: ${_icons}")
+  endif ()
+  append_args (_command -e "BENNUGD_PACKAGE_ICONS=/src/${_icons_rel}")
+endif ()
+append_args (_command -e BENNUGD_NATIVE_FILES -e BENNUGD_PACKAGE_TITLE
+  -e BENNUGD_PACKAGE_NAME -e BENNUGD_PACKAGE_ID)
 
 set (_package_cmake_args "")
 if (PLATFORM STREQUAL "macos")

@@ -514,6 +514,10 @@ static void ps2_missing_dcb( const char * cwd, const char * arg0 )
     SDL_Renderer * renderer;
     SDL_Event event;
 
+#ifdef BGD_NATIVE
+    return;   /* a native game carries its program: there is no DCB to find */
+#endif
+
     if ( !SDL_WasInit( SDL_INIT_VIDEO ) )
         SDL_Init( SDL_INIT_VIDEO | SDL_INIT_EVENTS );
 

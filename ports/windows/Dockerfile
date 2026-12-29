@@ -1,4 +1,5 @@
 # MinGW-w64 toolchain for Windows x86_64. No Windows host or MSYS2 required.
+# gcc/g++ build the host bgdc that writes a native game's C (cmake/HostBgdc.cmake).
 # The build args come from versions.env: cmake -P scripts/build.cmake windows image
 #   docker run --rm -v "$PWD":/src -w /src bennugd64-windows cmake --preset windows-static
 
@@ -16,6 +17,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pkg-config \
         python3 \
         zip \
+        gcc \
+        g++ \
         gcc-mingw-w64-x86-64 \
         g++-mingw-w64-x86-64 \
         binutils-mingw-w64-x86-64 \

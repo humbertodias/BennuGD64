@@ -1,0 +1,371 @@
+# Native builds
+
+A native build turns a program into one executable whose processes run as
+compiled C instead of being interpreted. It runs the same as `bgdi` running the
+program's DCB, because it uses the same runtime, modules and instruction code.
+
+```shell
+cmake --preset static
+cmake --build --preset static
+ctest --test-dir build-static -R native      # tests/native: native output == bgdi output
+```
+
+In CMake, `bennugd_add_native_game (<name> <file.prg>)` (`cmake/NativeGame.cmake`)
+adds a target that builds `<name>`, the native game. `tests/native/CMakeLists.txt`
+uses it for every program in that folder.
+
+## A port with a native game
+
+`scripts/native.cmake` takes a program from any folder and leaves the game,
+packaged for a port, in `out/<preset>` next to it:
+
+```shell
+cmake -P scripts/native.cmake switch mygame.prg                  # out/switch-package/mygame.nro
+cmake -P scripts/native.cmake windows-static mygame.prg          # out/windows-static/mygame.exe
+cmake -P scripts/native.cmake static mygame.prg --local --files data.txt
+cmake -P scripts/native.cmake psp mygame.prg --title "My Game"
+cmake -P scripts/native.cmake vita mygame.prg --name my-game --id 12345   # my-game.vpk, BGDV12345
+cmake -P scripts/native.cmake switch mygame.prg --icon icon.png
+```
+
+- A port alone builds `<port>-package`, as in `scripts/build.cmake`; Libretro
+  presets are refused (a core runs DCBs).
+- Static desktop presets (`static`, `windows-static`, `macos-*-static`) give
+  only the game, named after the program, and the licenses; the others give
+  the port's package with the game alone (below).
+- `--title` is the title the package shows; it defaults to the program's name.
+  Dreamcast, PS3, PS4, PSP, Switch, Vita, Android, Wii (`meta.xml`),
+  Pandora (`PXML.xml`) and Xbox (the `default.xbe` certificate, 40 ASCII
+  characters) show it; the PS2 disc takes it as its application ID and the
+  name as its volume ID.
+- `--name` is the package's file name (`mygame.nro`, `mygame.vpk`,
+  `apps/mygame/` on Wii, the `.pnd`'s and its data folder's id on Pandora);
+  it defaults to the program's name in lower case, other characters as `_`.
+- `--id` gives the five digits of the title IDs: PS3 `BGD3xxxxx`, PS4
+  `BGDGxxxxx`, Vita `BGDVxxxxx`, Android `org.bennugd.gamexxxxx`. It defaults
+  to a number from 10000 to 99999 made from the name, so games with other
+  names install next to each other and next to BennuGD64 (`00001`). Two names
+  can give the same number: `--id` then tells them apart.
+- The name is also the folder a console reads and writes at run time
+  (`BGD_PACKAGE_DIR`, `bgd_platform.h`): Vita `ux0:/data/<name>/`, PS3
+  `/dev_usb000/<name>/` and `/dev_hdd0/tmp/<name>/`, PS4 `/data/<name>/`,
+  Switch `sdmc:/switch/<name>/`, Wii `sd:/apps/<name>/`, Xbox `E:\<name>\`,
+  Xbox 360 `uda:/<name>/`..., and where `key2joy.cfg` is looked for.
+- `--icon` takes a PNG; `scripts/package-icons.py` (Python's standard library
+  only, on the machine running the script) fits it into each port's icon:
+  PSP `ICON0.PNG` 144x80, PS3 `ICON0.PNG` 320x176, PS4 `icon0.png` 512x512,
+  Vita `icon0.png` 128x128 with a 256-colour palette, Switch 256x256 JPEG,
+  Wii `icon.png` 128x48, Pandora 64x64, Android launcher icons 48 to 192.
+  Dreamcast, PS2, Xbox, Xbox 360 and Zeebo packages get none.
+- `BENNUGD_PACKAGE_TITLE`, `BENNUGD_PACKAGE_NAME`, `BENNUGD_PACKAGE_ID` and
+  `BENNUGD_PACKAGE_ICONS` (a folder made by `package-icons.py`) do the same
+  for any build; empty, they are BennuGD64's.
+- `--local` builds with this machine's toolchain instead of Docker.
+  `--out <dir>` changes the output folder. `--files` embeds files in the DCB.
+- It builds in trees of its own, `build-docker/native/` (or `build-native/`
+  with `--local`), and installs in their `package` folder, so the preset's
+  usual build and `dist/` do not change. For Docker it copies the program's
+  folder (without `out/`) to `build-docker/native/games/`, because the
+  container only mounts the checkout.
+
+It is a front end to `BENNUGD_NATIVE_PRG`, below.
+
+### BENNUGD_NATIVE_PRG
+
+`BENNUGD_NATIVE_PRG` builds `bgdi` as that program, native, in any preset. The
+port then packages it as it packages `bgdi` (`.nro`, `.pkg`, `EBOOT.PBP`, web
+page...). `BENNUGD_NATIVE_FILES` lists files to embed in its DCB (`bgdc -f`),
+relative to the program's folder.
+
+```shell
+cmake --preset static -B build-mygame -DBENNUGD_NATIVE_PRG=/path/to/mygame.prg
+cmake --build build-mygame --target bgdi       # build-mygame/core/bgdi/src/bgdi is the game
+
+BENNUGD_NATIVE_PRG=$PWD/games/mygame.prg cmake -P scripts/build.cmake switch
+```
+
+The Docker launcher passes `BENNUGD_NATIVE_PRG` and `BENNUGD_NATIVE_FILES` from
+the environment. The program must be inside the checkout, which the container
+mounts at `/src`. With `BENNUGD_NATIVE_PRG` set, the launcher builds in
+`build-docker/native/` and installs in `<build>/package`, not in `dist/`
+(`BuildConfig.cmake`, `BuildPreset.cmake`).
+
+The C is written at build time by a `bgdc` that runs on the build machine:
+this build's own, or in a cross build one built with the `host` preset in
+`<build>/host` (`cmake/HostBgdc.cmake`, also used for the demos of the port
+packages). With `BENNUGD_NATIVE_PRG`, the CTest smokes are not added: `bgdi` is
+not the interpreter. `bgdi-debug` still is.
+
+The port packages then carry the game and the port's own files, without the
+demos or a `main.dcb` (`ports/shared/cmake/HostDemos.cmake`): the program is
+in the executable. The startups of PS2, PS3, PS4, PS5, Vita, Wii, Xbox and
+Xbox 360 show a "main.dcb not found" screen and stop when there is none; in
+a native build they skip it (`BGD_NATIVE` in `ports/*/src`).
+
+## Running on a target
+
+`tests/emulator/selftest.prg` checks a port on its target or an emulator. It
+shows its results (integer, dword and float arithmetic, bgdcore's strings and
+math, `RAND`'s range, processes with `FRAME`) on screen and writes them to a
+file, with a hash of all of them. `bgdi` on the host gives the expected lines:
+
+```shell
+build-static/core/bgdc/src/bgdc tests/emulator/selftest.prg
+SDL_VIDEO_DRIVER=dummy build-static/core/bgdi/src/bgdi tests/emulator/selftest.dcb   # ends with "hash 711155"
+cmake -P scripts/native.cmake psp tests/emulator/selftest.prg
+```
+
+RetroArch can run a package for some frames, save a screenshot and quit:
+
+```shell
+RetroArch -L <core> <package> --max-frames=900 --max-frames-ss --max-frames-ss-path=shot.png
+```
+
+| Port | Emulator | Native self test |
+|---|---|---|
+| PSP | PPSSPP (RetroArch core) | same as the host |
+| Dreamcast | Flycast (RetroArch core, no BIOS) | same as the host |
+| Wii | Dolphin (RetroArch core, `video_driver = "glcore"`) | same as the host |
+| Switch | Ryujinx (the file on its SD card) | same as the host |
+| PS3 | RPCS3 (`--no-gui bgdi.elf`, the file in `dev_hdd0/tmp`) | same as the host, after the fix below |
+| Vita | Vita3K (`Vita3K bennugd64.vpk` installs and runs it, the file in `ux0:data/bennugd64`) | same as the host |
+| PS2 | PCSX2 (RetroArch core) | not seen: the core boots the disc but shows nothing, with the interpreter's package too |
+
+On PS3, every float parameter of a system function came out as 0 or NaN,
+with the interpreter as well: the modules read `params[k]` through a
+`float *`, which on a big-endian machine with 64-bit stack slots reads the
+high half of the slot. They now read it with `bgd_param_float` (`bgddl.h`),
+the low 32 bits, as the VM does; on little-endian and 32-bit machines that is
+the same value as before.
+
+These packages had no `main.dcb`: the game ran from the program alone.
+
+PPSSPP loads `bgdi.elf` instead of `EBOOT.PBP` when both are in the folder;
+run `EBOOT.PBP` from a folder of its own. RetroArch pauses when its window
+loses focus (`pause_nonactive`), and then never reaches `--max-frames`: set
+`pause_nonactive = "false"` in the config given with `--appendconfig`.
+
+## How it works
+
+1. `bgdc --native <name>.c -o <name>.dcb <file.prg>` compiles the program as usual
+   and also writes every process as a C function (`core/bgdc/src/native_c.c`).
+   The same C file holds the DCB, as the array `bgd_native_dcb[]`. `--native`
+   can't be used with `-s`.
+2. `<name>` is `bgdi` (its `main.c`, runtime and static modules) built with
+   `BGD_NATIVE` and that C file. With `BGD_NATIVE`, `main` neither takes a DCB
+   from the command line nor looks for one on disk: it loads `bgd_native_dcb`
+   with `dcb_load_mem()`. Then it calls `bgd_native_install()`, which gives
+   each loaded process its C function (`core/bgdrtm/src/native.c`). The game
+   is that one executable.
+
+The DCB is still needed: the runtime takes globals, strings, types, imports and
+the process table from it, and instances keep pointing into the bytecode.
+Files embedded in the DCB (`bgdc -a`, `-f`; `FILES` in
+`bennugd_add_native_game`) are read from the same memory: `file_open_mem()`
+and the `F_MEMFILE` type in `core/common/files.c`.
+A process is replaced only if its loaded code has the size and hash
+(FNV-1a over the code words) recorded in the C; otherwise it runs interpreted
+and the runtime prints a warning on stderr.
+
+### The generated C
+
+Each process becomes `bgdn_proc_<index>( INSTANCE * r )`. The interpreter's
+dispatch loop is unrolled: every instruction gets a label, `L<offset>`, where
+`<offset>` is its word offset in the process code.
+
+```c
+L10: VMOP_GET_PRIV( 0 ) ;
+L12: VMOP_GET_PRIV( 0 ) ;
+L14: VMOP_INDEX( -1 ) ;
+L16: VMN_CALL( 16, 1, 1 ) ;
+L18: VMN_STEP( 18 ) ; VMOP_MUL_WORD( 0 ) ;
+L19: VMN_RETURN( 19 ) ;
+```
+
+- `VMOP_*` are the 223 straight-line instructions (341 opcodes with their type
+  variants). Their code lives once, in `core/bgdrtm/src/vm_ops.h`; the
+  interpreter expands the same macros through `VMOP_TABLE`
+  (`core/include/vm_optable.h`). A fix to an instruction reaches both.
+- `VMN_*` (`core/bgdrtm/src/vm_native.h`) are the instructions that jump, call,
+  wait or leave: jumps become `goto`, and `CALL`, `CLONE`, `FRAME`, `END` and
+  `RETURN` copy their case in `interpreter.c`.
+- `VMN_STEP` repeats the checks at the top of the interpreter loop: stack
+  underflow, `exit()`, and an instance that was killed or put to wait. Only
+  an instruction that can change what they test needs them after it: a
+  system function, `CALL`, `PROC`, `CLONE`, or a store through a pointer
+  (`LET`, `INC`, `VARADD`... a script can point at its own `STATUS`). So
+  `VMN_STEP` comes after those instructions, and before the dispatch `switch`
+  that `RETURN` from a jump-call goes through; a jump does not need one, as
+  everything it can reach starts after a step.
+- The stack pointer is a C local, `sp`, instead of `r->stack_ptr`: the
+  instructions name it `VM_SP`, which `vm_ops.h` makes `r->stack_ptr` for the
+  interpreter and `vm_native.h` makes `sp`. `r->stack_ptr` is brought up to
+  date before a system function, `CALL`, `CLONE`, the interpreter or leaving,
+  and `sp` is read back after a system function.
+
+Instances keep `r->codeptr` as a position in the bytecode. A function starts
+with a `switch` on that offset, so a process resumes after `FRAME`, after a
+`CALL` that waited, at a `CLONE` copy or at its `ONEXIT` code exactly where the
+interpreter would. An offset that is not the start of an instruction, or an
+instruction the backend does not translate, runs the interpreter instead
+(`instance_go_interpret`). The epilogue shared by both is
+`instance_go_leave` in `interpreter.c`.
+
+## Engine library (bgdcore)
+
+`core/bgdcore` is the engine as plain C functions (`bgc_*`), without
+`INSTANCE`, `params[]` or a DCB. A module's system functions become glue over
+it: they unpack `params[]`, call `bgc_*` and pack the result. Its umbrella
+header is `bgc.h` (`core/include/bgdcore.h` is an older, unrelated header).
+
+`bgdcore_native.h` lists the functions that a native build calls directly:
+name and parameter types as the module exports them, the result type, and the
+C function. For a `SYSCALL` of one of them, `bgdc --native` writes
+
+```c
+L20: VMN_STEP( 20 ) ; VMN_BGC_F( 2, bgc_math_pow( VMN_ARG_F( 0 ), VMN_ARG_F( 1 ) ), ) ;
+```
+
+instead of `VMOP_SYSCALL`, which looks the function up and calls it through
+`params[]`. `VMN_ARG_*` read the arguments as the glue reads `params[]`, and
+`VMN_BGC_*` store the result as `VMOP_SYSCALL` does, so both give the same
+value. Only functions without effects on the instance or the VM go in the
+table. A function is matched by name and signature: a module that exports the
+same name and signature would be called as bgdcore's.
+
+So far bgdcore holds:
+
+| Module | In bgdcore | Called directly |
+|---|---|---|
+| `mod_math` | all 18 functions | all |
+| `mod_mathi` | all 18 functions (11 of them are `mod_math`'s) | the 11 it shares with `mod_math` |
+| `mod_mem` | the functions on memory (`MEMCMP`, `MEMSET`, `MEMSETW`, `MEMSETI`, `MEMCOPY`, `MEMMOVE`) and the memory sizes (`MEMORY_FREE`, `MEMORY_TOTAL`); `ALLOC` and the rest use the runtime's allocator and script addresses and stay | the memory sizes |
+| `mod_rand` | `RAND_SEED`, `RAND` | both |
+| `mod_regex` | the GNU regex engine and the matching, replacing, splitting and joining of `REGEX`, `REGEX_REPLACE`, `SPLIT` and `JOIN`; the module fills `REGEX_REG` and makes the strings | none: they write globals or arrays |
+| `mod_sort` | the sorting of `SORT`, `KSORT` and `QUICKSORT`; the module reads the elements' size and the key's type from the DCB | none: they take arrays |
+| `mod_string` | all 22 functions, and the runtime's string functions they use (`string_itoa`, `string_ftoa`, `string_substr`, `string_ucase`, `string_format`...) | all |
+| `mod_time` | `TIME`, `FTIME` (`GET_TIMER` reads SDL's or the console's clock and stays in the module) | both |
+
+String arguments (`S` in the table) reach the C function as `const char *`;
+the native code discards them after the call, as the glue does. A string
+result is a `malloc`'d `char *` that the runtime adopts as a string
+(`string_adopt`). `UCASE`, `LCASE` and `STRCASECMP` take the runtime's
+character tables as an argument (`VMN_STR_UCASE` and the others in
+`vm_native.h`). Since the interpreter's own conversions (`INT2STR`,
+`FLOAT2STR`) go through `string_itoa` and `string_ftoa`, they run bgdcore too.
+`mod_mathi`'s own `COS` to `ATAN2` are declared to return a float but return
+an int; they keep doing so, and are not called directly.
+
+Every module that moves gets a program in `tests/native` first. Its output
+with `bgdi` must not change with the move: keep a `bgdi` built before it and
+run `tests/native/compare_interpreters.cmake`, which compares two
+interpreters on every program of `tests/native`:
+
+```shell
+cmake -DBGDC=build-static/core/bgdc/src/bgdc -DOLD=/path/to/old/bgdi \
+      -DNEW=build-static/core/bgdi/src/bgdi -P tests/native/compare_interpreters.cmake
+```
+
+The native build of each program must then print the same as `bgdi`
+(`ctest -R native`).
+
+Shared builds find their modules only once installed, so ctest does not run
+`tests/native` with them. `tests/native/shared` holds the programs that need a
+module only shared builds have (`mod_mathi`); compare two installed shared
+builds with `-DSHARED=ON`, using the installed `bgdc`:
+
+```shell
+cmake --install build-shared --prefix /tmp/after
+cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
+      -DSHARED=ON -P tests/native/compare_interpreters.cmake
+```
+
+## What is verified
+
+- `tests/native` has console programs that cover integer, unsigned, word, byte
+  and float arithmetic, strings and string `switch`, loops and `switch`,
+  functions and recursion, arrays, structs and pointers, processes with
+  `FRAME`, priorities, signals, `father`/`son`, remote locals, `ONEXIT`, `CLONE`,
+  `FRAME(n%)`, `get_id` and `CALL label`, files embedded in the DCB, and
+  bgdcore's modules (`math`, `rand`, `strfun`, `strnum`, `time`, `memsort`,
+  `regex`).
+  Each one must print the same as `bgdi` and exit with the same code; the
+  native game runs in an empty folder, so it cannot find a DCB on disk. With `instance_go_interpret` under a debugger,
+  none of them runs a single interpreted instruction.
+- `tests/native/math.prg` calls every `mod_math` function, with edge cases
+  (NaN, infinity, coordinates near the `int` limits). `bgdi` printed the same
+  44 lines before and after the functions moved to bgdcore, and the native
+  game, which calls them directly, prints the same as `bgdi`.
+- `tests/native/time.prg` (fixed timestamps, `%` at the end, a result too
+  long for the buffer, before 1970) and `tests/native/shared/mathi.prg` (every
+  `mod_mathi` function, its int results read through a pointer). With shared
+  modules on macOS, the interpreter from before bgdcore and the current one
+  print the same on all 13 programs; native games built with shared modules
+  have not been run.
+- `tests/native/strfun.prg` covers the string functions that return strings
+  and `STRCASECMP` (negative positions, bytes above 127, numbers at the
+  limits). Every program of `tests/native` printed the same with the `bgdi`
+  from before bgdcore and the one after the move
+  (`compare_interpreters.cmake`).
+- `tests/native/rand.prg` (a seeded sequence, ranges in either order, a range
+  wider than `RAND_MAX`) and `tests/native/strnum.prg` (empty strings, signs,
+  bytes above 127, `FIND` from the end) printed the same with `bgdi` before
+  and after the move, and the native builds print the same as `bgdi`.
+- A loop of `sqrt`, `sin`, `cos`, `abs`, `fget_dist` and `get_distx`, 3 million
+  times, ran in 0.16 s native and 0.32 s with `bgdi` on an Apple Silicon Mac.
+- Moving the instructions into `vm_ops.h` left `interpreter.o` the same size,
+  and these programs print the same as before the change.
+- A loop-heavy test program (100 million rounds of integer arithmetic, an
+  array of 1000 updated 10000 times, 15 million `sqrt` in a float sum,
+  recursive `fib(31)`; not in the repository) ran in 1.01 s native against
+  4.00 s interpreted on an Apple Silicon Mac (macOS build, `-O3`). With
+  every instruction still checked and the stack pointer in memory it took
+  1.86 s native. Calls gain least (`fib(32)`: 0.51 s against 0.62 s): most of
+  their time goes to creating the instance, which both share. The ratio will
+  vary with the program: time spent in modules (drawing, sound) does not
+  change.
+
+## Limits
+
+- Ports: `scripts/native.cmake` has built `tests/native/time.prg` for Switch,
+  PS2, PS3, PS4, PSP, Vita, Dreamcast, Wii, Xbox, Xbox 360, Android, Pandora,
+  Zeebo and Windows, and `BENNUGD_NATIVE_PRG` built a game for the web.
+  Linux arm64 (all of `tests/native`, in Docker), macOS, and PSP, Dreamcast,
+  Wii, Switch, PS3 and Vita in emulators have run one ("Running on a target"); no
+  console has. PS5, iOS and tvOS have not been built native.
+- PS5, iOS and tvOS keep `bennugd64` as their run-time folder (on iOS and
+  tvOS it is inside each app's own sandbox).
+- Xbox 360 (`xenon.elf` for XeLL) and Zeebo have no title in their package:
+  the first has nowhere to put one, and Zeebo's comes from the prebuilt
+  `bgdi.mif`. The Xbox title has been checked in the built `default.xbe`
+  and the PS2 IDs in the ISO, not on an emulator or console.
+- The DCB goes in the C as one byte per `0x..` literal. A DCB with large
+  embedded assets makes a large C file that is slow to compile; it has only
+  been tried with the test programs (up to 67 KB).
+- No debugger: `bgdi-debug`, `--debug` and breakpoints use the interpreter.
+  `SENTENCE` only records the line for error messages.
+- `bgdc --libmode` libraries (`.dcl`) are not translated.
+- Values still go through the instance stack in memory (only its pointer is
+  a C local), and a pointer store still converts addresses (`bgd_vm_ptr`).
+  Keeping values in C locals needs each instruction's effect on the stack.
+
+## Next steps
+
+1. Run the native packages on real consoles and on the ports no emulator
+   here runs (PS2, PS4, Xbox, Android...).
+2. A standalone C project (`--project`, as BennuGD3's `bgd3c` does) built
+   against an installed runtime instead of this source tree. Each platform
+   would need its whole static library set installed with it (SDL and the
+   rest), which is why ports build in this tree for now.
+3. Cheaper code: keep stack values in C locals between instructions (the
+   status checks after calls and writes only, and the stack pointer in a C
+   local, are done), and cheaper calls between processes.
+4. Move more modules into bgdcore. The modules that only compute
+   (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
+   and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps
+   the DCB data, globals and allocator. The rest reach further into the
+   runtime: `mod_file` and `mod_dir` (the `files.c` layer),
+   `mod_proc` and `mod_timers` (instances), and drawing, sound and input
+   (SDL), with rendering and scroll last. A native game needs the DCB and the runtime until processes,
+   `FRAME` and the module state live in bgdcore too: only then can a
+   `--project` link bgdcore alone, as BennuGD3 does.

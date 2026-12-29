@@ -167,6 +167,10 @@ static void ps5_missing_dcb( void )
     SDL_Surface * surface;
     int x, y;
 
+#ifdef BGD_NATIVE
+    return;   /* a native game carries its program: there is no DCB to find */
+#endif
+
 #ifdef BENNUGD_PS5_NATIVE_TITLE
     ps5_log_write( "bgdi: main.dcb not found" );
 #else

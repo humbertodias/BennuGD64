@@ -50,6 +50,7 @@
     "   -D macro=text   Set a macro\n" \
     "   -p|--pedantic   Don't use automatic declare\n" \
     "   --libmode       Build a library\n" \
+    "   --native file.c Also write the processes as C, for a native build (doc/native.md)\n" \
     "   -L library      Include a library\n" \
     "   --symbols file  Write the declarations and the first error as JSON, without a DCB\n" \
     "   --overlay path source  With --symbols, read path from source (unsaved editor text)\n" \

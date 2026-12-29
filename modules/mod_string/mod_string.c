@@ -34,6 +34,7 @@
 
 #include "files.h"
 #include "xstrings.h"
+#include "bgc_string.h"   /* bgdcore: the string functions, see core/bgdcore/src/bgc_string.c */
 
 /* STRINGS */
 
@@ -44,8 +45,7 @@
  */
 static int modstring_strlen( INSTANCE * my, intptr_t * params )
 {
-    const char * str = string_get( params[0] ) ;
-    int r = str ? strlen( str ) : 0 ;
+    int r = bgc_str_len( string_get( params[0] ) ) ;
     string_discard( params[0] ) ;
     return r ;
 }
@@ -195,7 +195,7 @@ static int modstring_itos( INSTANCE * my, intptr_t * params )
  */
 static int modstring_ftos( INSTANCE * my, intptr_t * params )
 {
-    int r = string_ftoa( *( float * ) & params[0] ) ;
+    int r = string_ftoa( bgd_param_float( params[0] ) ) ;
     string_use( r ) ;
     return r ;
 }
@@ -207,8 +207,7 @@ static int modstring_ftos( INSTANCE * my, intptr_t * params )
  */
 static int modstring_stoi( INSTANCE * my, intptr_t * params )
 {
-    const char * str = string_get( params[0] ) ;
-    int r = str ? atoi( str ) : 0 ;
+    int r = bgc_str_atoi( string_get( params[0] ) ) ;
     string_discard( params[0] ) ;
     return r ;
 }
@@ -220,8 +219,7 @@ static int modstring_stoi( INSTANCE * my, intptr_t * params )
  */
 static int modstring_stof( INSTANCE * my, intptr_t * params )
 {
-    const char * str = string_get( params[0] ) ;
-    float res = ( float )( str ? atof( str ) : 0 );
+    float res = bgc_str_atof( string_get( params[0] ) ) ;
     string_discard( params[0] ) ;
     return *(( int * )&res ) ;
 }
@@ -233,8 +231,7 @@ static int modstring_stof( INSTANCE * my, intptr_t * params )
  */
 static int modstring_asc( INSTANCE * my, intptr_t * params )
 {
-    const unsigned char * str = ( unsigned char * ) string_get( params[0] ) ;
-    int r = str ? *str : '\0' ;
+    int r = bgc_str_asc( string_get( params[0] ) ) ;
     string_discard( params[0] ) ;
     return r ;
 }
@@ -246,9 +243,7 @@ static int modstring_asc( INSTANCE * my, intptr_t * params )
  */
 static int modstring_chr( INSTANCE * my, intptr_t * params )
 {
-    unsigned char buffer[2] = " " ; int r ;
-    buffer[0] = ( unsigned char ) params[0] ;
-    r = string_new( ( char * ) buffer ) ;
+    int r = string_adopt( bgc_str_chr( params[0] ) ) ;
     string_use( r ) ;
     return r ;
 }
@@ -266,25 +261,6 @@ static int modstring_trim( INSTANCE * my, intptr_t * params )
     return r;
 }
 
-#if !defined(WIN32) || defined(TARGET_XBOX) || defined(__XBOX__) || defined(NXDK)
-static char * strrev( char * str )
-{
-    char *start = str;
-    char *left = str;
-    char ch;
-
-    while ( *str++ ); str -= 2;
-
-    while ( left < str )
-    {
-        ch = *left;
-        *left++ = *str;
-        *str-- = ch;
-    }
-
-    return( start );
-}
-#endif
 
 /**
  * @brief A string with its characters in reverse order.
@@ -293,10 +269,9 @@ static char * strrev( char * str )
  */
 static int modstring_strrev( INSTANCE * my, intptr_t * params )
 {
-    int r = string_new( string_get( params[0] ) );
+    int r = string_adopt( bgc_str_rev( string_get( params[0] ) ) ) ;
     string_discard( params[0] ) ;
     string_use( r ) ;
-    strrev(( char * ) string_get( r ) );
     return r;
 }
 
@@ -319,7 +294,7 @@ static int modstring_formatI( INSTANCE * my, intptr_t * params )
  */
 static int modstring_formatF( INSTANCE * my, intptr_t * params )
 {
-    int r = string_format( *( float * ) & params[0], -1, '.', ',' );
+    int r = string_format( bgd_param_float( params[0] ), -1, '.', ',' );
     string_use( r ) ;
     return r;
 }
@@ -332,7 +307,7 @@ static int modstring_formatF( INSTANCE * my, intptr_t * params )
  */
 static int modstring_formatFI( INSTANCE * my, intptr_t * params )
 {
-    int r = string_format( *( float * ) & params[0], params[1], '.', ',' );
+    int r = string_format( bgd_param_float( params[0] ), params[1], '.', ',' );
     string_use( r ) ;
     return r;
 }

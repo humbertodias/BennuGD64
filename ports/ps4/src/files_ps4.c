@@ -12,12 +12,13 @@
 #include "files_native.h"
 #include "files_st.h"
 #include "files_ps4.h"
+#include "bgd_platform.h"
 
-static char ps4_root[ __MAX_PATH ] = "/mnt/usb0/bennugd64/";
+static char ps4_root[ __MAX_PATH ] = "/mnt/usb0/" BGD_PACKAGE_DIR "/";
 
 static const char * ps4_fallbacks[] = {
-    "/mnt/usb0/bennugd64/",
-    "/data/bennugd64/",
+    "/mnt/usb0/" BGD_PACKAGE_DIR "/",
+    "/data/" BGD_PACKAGE_DIR "/",
     "/app0/",
     NULL
 };

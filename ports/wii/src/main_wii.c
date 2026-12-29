@@ -15,8 +15,10 @@
 #include <wiiuse/wpad.h>
 
 #include "main_wii.h"
+
 #include "files.h"
 #include "dirs.h"
+#include "bgd_platform.h"
 
 static void wii_banner( const char * msg )
 {
@@ -61,14 +63,14 @@ static int wii_file_readable( const char * path )
 static void wii_add_search_paths( void )
 {
     file_addp( "sd:/" );
-    file_addp( "sd:/apps/bennugd64" );
+    file_addp( "sd:/apps/" BGD_PACKAGE_DIR );
     file_addp( "." );
 }
 
 static char * wii_pick_dcb( void )
 {
     static const char * names[] = {
-        "sd:/apps/bennugd64/main.dcb",
+        "sd:/apps/" BGD_PACKAGE_DIR "/main.dcb",
         NULL
     };
     char line[ 96 ];
@@ -179,8 +181,10 @@ char * bgdi_wii_startup( int argc, char * argv[], int * standalone )
     dcb = wii_pick_dcb();
     if ( !dcb )
     {
+#ifndef BGD_NATIVE   /* a native game carries its program: there is no DCB to find */
         wii_banner( "no dcb (HOME=exit)" );
         wii_hold();
+#endif
         return NULL;
     }
     return dcb;

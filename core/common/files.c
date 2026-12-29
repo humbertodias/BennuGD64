@@ -118,6 +118,7 @@ typedef struct
     int  offset ;
     int  size ;
     FILE * fp ;
+    const unsigned char * mem ;   /* the stub is in memory (file_open_mem): offset is into this */
 }
 XFILE ;
 
@@ -139,10 +140,11 @@ void file_add_xfile( file * fp, char * stubname, long offset, char * name, int s
     char * ptr ;
 
     assert( x_files_count < max_x_files ) ;
-    assert( fp->type == F_FILE ) ;
+    assert( fp->type == F_FILE || fp->type == F_MEMFILE ) ;
 
     x_file[x_files_count].stubname = strdup( stubname );
-    x_file[x_files_count].fp = fp->fp ;
+    x_file[x_files_count].fp = fp->type == F_FILE ? fp->fp : NULL ;
+    x_file[x_files_count].mem = fp->type == F_MEMFILE ? fp->mem : NULL ;
     x_file[x_files_count].offset = offset ;
     x_file[x_files_count].size = size ;
     x_file[x_files_count].name = strdup( name ) ;
@@ -157,11 +159,48 @@ void file_add_xfile( file * fp, char * stubname, long offset, char * name, int s
     x_files_count++ ;
 }
 
+/* F_MEMFILE: reads a line as fgets does (at most len - 1 bytes, up to and
+   including the '\n'); NULL at the end of the data. */
+
+static char * mem_gets( file * fp, char * buffer, int len )
+{
+    int l = 0 ;
+
+    if ( len < 1 ) return NULL ;
+    if ( fp->pos >= fp->mem_size )
+    {
+        fp->eof = 1 ;
+        return NULL ;
+    }
+    while ( l < len - 1 && fp->pos < fp->mem_size )
+    {
+        char c = ( char ) fp->mem[fp->pos++] ;
+        buffer[l++] = c ;
+        if ( c == '\n' ) break ;
+    }
+    /* Like F_XFILE: the end is reached by the read that finds nothing. */
+    buffer[l] = 0 ;
+    return buffer ;
+}
+
 /* Read a datablock from file */
 
 int file_read( file * fp, void * buffer, int len )
 {
     if ( len <= 0 ) return 0;
+
+    if ( fp->type == F_MEMFILE )
+    {
+        if ( len > fp->mem_size - fp->pos )
+        {
+            fp->eof = 1 ;
+            len = ( int )( fp->mem_size - fp->pos ) ;
+            if ( len <= 0 ) return 0 ;
+        }
+        memcpy( buffer, fp->mem + fp->pos, len ) ;
+        fp->pos += len ;
+        return len ;
+    }
 
     if ( fp->type == F_XFILE )
     {
@@ -266,6 +305,10 @@ int file_qgets( file * fp, char * buffer, int len )
 
         if ( l == 0 ) return 0 ;
     }
+    else if ( fp->type == F_MEMFILE )
+    {
+        result = mem_gets( fp, buffer, len ) ;
+    }
 #ifndef NO_ZLIB
     else if ( fp->type == F_GZFILE )
     {
@@ -346,6 +389,10 @@ int file_gets( file * fp, char * buffer, int len )
         fp->pos = ftell( fp->fp ) ;
 
         if ( l == 0 ) return 0 ;
+    }
+    else if ( fp->type == F_MEMFILE )
+    {
+        result = mem_gets( fp, buffer, len ) ;
     }
 #ifndef NO_ZLIB
     else if ( fp->type == F_GZFILE )
@@ -552,6 +599,8 @@ int file_readUint32A( file * fp, uint32_t * buffer, int n )
 
 int file_write( file * fp, void * buffer, int len )
 {
+    if ( fp->type == F_MEMFILE ) return 0 ;   /* read-only */
+
     if ( fp->type == F_XFILE )
     {
         XFILE * xf ;
@@ -590,6 +639,7 @@ int file_size( file * fp )
     int known ;
 
     if ( fp->type == F_XFILE ) return x_file[fp->n].size ;
+    if ( fp->type == F_MEMFILE ) return ( int ) fp->mem_size ;
 
     known = file_native_size( fp );
     if ( known >= 0 )
@@ -619,6 +669,7 @@ int file_size( file * fp )
 int file_pos( file * fp )
 {
     if ( fp->type == F_XFILE ) return fp->pos - x_file[fp->n].offset ;
+    if ( fp->type == F_MEMFILE ) return ( int ) fp->pos ;
 
 #ifndef NO_ZLIB
     if ( fp->type == F_GZFILE ) return gztell( fp->gz ) ;
@@ -629,7 +680,7 @@ int file_pos( file * fp )
 
 int file_flush( file * fp )
 {
-    if ( fp->type == F_XFILE ) return 0 ;
+    if ( fp->type == F_XFILE || fp->type == F_MEMFILE ) return 0 ;
 
 #ifndef NO_ZLIB
     if ( fp->type == F_GZFILE ) return 0 ;
@@ -643,6 +694,19 @@ int file_flush( file * fp )
 int file_seek( file * fp, int pos, int where )
 {
     assert( fp );
+    if ( fp->type == F_MEMFILE )
+    {
+        long target = pos ;
+
+        if ( where == SEEK_END ) target = fp->mem_size + pos ;
+        else if ( where == SEEK_CUR ) target = fp->pos + pos ;
+        if ( target < 0 ) return -1 ;
+        if ( target > fp->mem_size ) target = fp->mem_size ;
+        fp->pos = target ;
+        fp->eof = 0 ;
+        return 0 ;
+    }
+
     if ( fp->type == F_XFILE )
     {
         if ( where == SEEK_END )
@@ -678,6 +742,11 @@ void file_rewind( file * fp )
     {
         case F_XFILE:
             fp->pos = x_file[fp->n].offset ;
+            break;
+
+        case F_MEMFILE:
+            fp->pos = 0 ;
+            fp->eof = 0 ;
             break;
 
 #ifndef NO_ZLIB
@@ -780,6 +849,16 @@ file * file_open( const char * filename, char * mode )
             if ( strcmp( filename, x_file[i].name ) == 0 )
             {
                 f->eof  = 0;
+                if ( x_file[i].mem )
+                {
+                    /* The DCB is in memory: the file is a slice of it. */
+                    f->type     = F_MEMFILE;
+                    f->mem      = x_file[i].mem + x_file[i].offset;
+                    f->mem_size = x_file[i].size;
+                    f->pos      = 0;
+                    opened_files++;
+                    return f ;
+                }
                 f->pos  = x_file[i].offset;
                 f->type = F_XFILE;
                 f->n    = i;
@@ -830,6 +909,25 @@ file * file_open( const char * filename, char * mode )
 
     free( f ) ;
     return 0 ;
+}
+
+/* Open, read-only, size bytes of memory as a file. The data must outlive the
+   file, and the files embedded in it (file_add_xfile) too. */
+
+file * file_open_mem( const char * name, const void * data, long size )
+{
+    file * f ;
+
+    if ( !data || size < 0 ) return NULL ;
+
+    f = ( file * ) calloc( 1, sizeof( file ) ) ;
+    assert( f ) ;
+    strncpy( f->name, name ? name : "", sizeof( f->name ) - 1 ) ;
+    f->type     = F_MEMFILE ;
+    f->mem      = ( const unsigned char * ) data ;
+    f->mem_size = size ;
+    opened_files++;
+    return f ;
 }
 
 /* Close file */
@@ -904,7 +1002,7 @@ int file_exists( const char * filename )
 
 int file_eof( file * fp )
 {
-    if ( fp->type == F_XFILE )
+    if ( fp->type == F_XFILE || fp->type == F_MEMFILE )
     {
         return fp->eof ? 1 : 0;
     }
@@ -924,6 +1022,8 @@ int file_eof( file * fp )
 
 FILE * file_fp( file * f )
 {
+    if ( f->type == F_MEMFILE ) return NULL ;   /* no FILE behind it */
+
     if ( f->type == F_XFILE )
     {
 //        XFILE * xf = &x_file[f->n] ;

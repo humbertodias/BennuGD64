@@ -19,6 +19,9 @@
 | `ports/shared/cmake/PrefetchSources.cmake` | FetchContent source reuse and prefetch |
 | `ports/shared/cmake/BuildConfig.cmake` | Port, build and install directories of a preset |
 | `cmake/IdeVariant.cmake` | Sources compiled a second time for `bgdi-debug` ([details](doc/bgdi-debug.md)) |
+| `cmake/NativeGame.cmake` | `bennugd_add_native_game`: a program built as native code ([details](doc/native.md)) |
+| `cmake/HostBgdc.cmake` | A `bgdc` that runs on the build machine, for the port demos and `BENNUGD_NATIVE_PRG` ([details](doc/native.md#a-port-with-a-native-game)) |
+| `scripts/native.cmake` | A program built as a native game, packaged for a port ([details](doc/native.md#a-port-with-a-native-game)) |
 
 ## Docker
 
@@ -250,7 +253,7 @@ Binaries (static preset):
 | bgdc | `build-static/core/bgdc/src/bgdc` |
 | bgdi | `build-static/core/bgdi/src/bgdi` |
 
-CTest (`ctest --preset static`) checks the `bgdc`/`bgdi` banners and compiles `ports/shared/assets/demos/hello.prg` to a `.dcb`. Shared presets skip the hello compile (modules live under `modules/` only after install). Windows cross-builds skip CTest (the `.exe` files cannot run on Linux).
+CTest (`ctest --preset static`) checks the `bgdc`/`bgdi` banners and compiles `ports/shared/assets/demos/hello.prg` to a `.dcb`. It also builds each program in `tests/native` as a native executable and compares its output with `bgdi` running the same `.dcb` ([native builds](doc/native.md)). Shared presets skip the hello compile and the native tests (modules live under `modules/` only after install). Windows cross-builds skip CTest (the `.exe` files cannot run on Linux).
 
 ## Version
 

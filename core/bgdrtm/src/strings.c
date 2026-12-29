@@ -46,6 +46,7 @@
 
 #include "files.h"
 #include "xctype.h"
+#include "bgc_string.h"
 
 /****************************************************************************/
 
@@ -116,42 +117,14 @@ void _string_ptoa( char *t, void * ptr )
 
 void _string_ntoa( char *p, unsigned long n )
 {
-    char * i = p ;
-
-    p += 10;
-    if (( long ) n < 0 )
-    {
-        * i++ = '-';
-        p++ ;
-        n = ( unsigned long )( -( long )n ) ;
-    }
-
-    * p = '\0';
-    do
-    {
-        * --p = '0' + ( n % 10 );
-    }
-    while ( n /= 10 ) ;
-
-    if ( p > i ) while (( *i++ = *p++ ) ) ;
+    bgc_str_ntoa( p, n ) ;   /* core/bgdcore/src/bgc_string.c */
 }
 
 /* --------------------------------------------------------------------------- */
 
 void _string_utoa( char *p, unsigned long n )
 {
-    char * i = p ;
-
-    p += 10;
-
-    * p = '\0';
-    do
-    {
-        * --p = '0' + ( n % 10 );
-    }
-    while ( n /= 10 ) ;
-
-    if ( p > i ) while (( *i++ = *p++ ) ) ;
+    bgc_str_utoa( p, n ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -425,6 +398,20 @@ static int string_getid()
     return string_last_id++ ;
 }
 
+/* Adopts a malloc'd string, as bgdcore's functions return them: the new
+   string owns it, with no users yet (string_new copies instead). */
+
+int string_adopt( char * str )
+{
+    int id ;
+
+    assert( str ) ;
+    id = string_getid() ;
+    string_ptr[id] = str ;
+    string_uct[id] = 0 ;
+    return id ;
+}
+
 /****************************************************************************/
 /* FUNCTION : string_new                                                    */
 /****************************************************************************/
@@ -572,30 +559,7 @@ int string_ptoa( void * n )
 
 int string_ftoa( float n )
 {
-    char * str = ( char * ) malloc( 32 ), * ptr = str;
-    int id ;
-
-    assert( str )  ;
-
-    ptr += sprintf( str, "%f", n ) - 1;
-
-    while ( ptr >= str )
-    {
-        if ( *ptr != '0' ) break ;
-        *ptr-- = 0 ;
-    }
-    if ( ptr >= str && *ptr == '.' ) *ptr = 0 ;
-    if ( *str == 0 )
-    {
-        *str = '0';
-        *( str + 1 ) = '\0';
-    }
-
-    id = string_getid() ;
-    string_ptr[id] = str ;
-    string_uct[id] = 0 ;
-
-    return id ;
+    return string_adopt( bgc_str_ftoa( n ) ) ;
 }
 
 /****************************************************************************/
@@ -606,19 +570,7 @@ int string_ftoa( float n )
 
 int string_itoa( int n )
 {
-    char * str ;
-    int id ;
-
-    str = ( char * ) malloc( 16 ) ;
-    assert( str )  ;
-
-    _string_ntoa( str, n ) ;
-
-    id = string_getid() ;
-    string_ptr[id] = str ;
-    string_uct[id] = 0 ;
-
-    return id ;
+    return string_adopt( bgc_str_itoa( n ) ) ;
 }
 
 /****************************************************************************/
@@ -629,19 +581,7 @@ int string_itoa( int n )
 
 int string_uitoa( unsigned int n )
 {
-    char * str ;
-    int id ;
-
-    str = ( char * ) malloc( 16 ) ;
-    assert( str )  ;
-
-    _string_utoa( str, n ) ;
-
-    id = string_getid() ;
-    string_ptr[id] = str ;
-    string_uct[id] = 0 ;
-
-    return id ;
+    return string_adopt( bgc_str_uitoa( n ) ) ;
 }
 
 /****************************************************************************/
@@ -695,38 +635,7 @@ int string_char( int n, int nchar )
 
 int string_substr( int code, int first, int len )
 {
-    const char * str = string_get( code ) ;
-    char       * ptr ;
-    int          rlen, n ;
-
-    assert( str ) ;
-    rlen = strlen( str ) ;
-
-    if ( first < 0 )
-    {
-        first = rlen + first ;
-        if ( first < 0 ) return string_new( "" ) ;
-    }
-    else
-        if ( first > ( rlen - 1 ) ) return string_new( "" ) ;
-
-    if ( len < 0 )
-    {
-        len = rlen + ( len + 2 ) - first - 1 ;
-        if ( len < 1 ) return string_new( "" ) ;
-    }
-
-    if (( first + len ) > rlen ) len = ( rlen - first ) ;
-
-    ptr = ( char * )malloc( len + 1 ) ;
-    memcpy( ptr, str + first, len ) ;
-    ptr[len] = '\0' ;
-
-    n = string_getid() ;
-    string_ptr[n] = ptr ;
-    string_uct[n] = 0 ;
-
-    return n ;
+    return string_adopt( bgc_str_substr( string_get( code ), first, len ) ) ;
 }
 
 /*
@@ -747,43 +656,12 @@ int string_substr( int code, int first, int len )
 
 int string_find( int code1, int code2, int first )
 {
-    char * str1 = ( char * ) string_get( code1 ) ;
-    char * str2 = ( char * ) string_get( code2 ) ;
-    char * p = str1, * p1, * p2 ;
+    const char * str1 = string_get( code1 ) ;
+    const char * str2 = string_get( code2 ) ;
 
     assert( str1 && str2 ) ;
 
-    if ( first < 0 )
-    {
-        first += strlen( str1 ) ;
-        if ( first < 0 ) return -1;
-        str1 += first;
-    }
-    else
-    {
-        /* Avoid use strlen */
-        while ( first-- && *str1 ) str1++;
-        if ( !*str1 ) return -1;
-    }
-
-    while ( *str1 )
-    {
-        if ( *str1 == *str2 )
-        {
-            p1 = str1 + 1;
-            p2 = str2 + 1;
-
-            while ( *p1 && *p2 && *p1 == *p2 )
-            {
-                p1++;
-                p2++;
-            }
-            if ( !*p2 ) return str1 - p;
-        }
-        str1++;
-    }
-
-    return -1 ;
+    return bgc_str_find( str1, str2, first ) ;   /* core/bgdcore/src/bgc_string.c */
 }
 
 /*
@@ -801,23 +679,7 @@ int string_find( int code1, int code2, int first )
 
 int string_ucase( int code )
 {
-    const char * str = string_get( code ) ;
-    char       * base, * ptr ;
-    int          id ;
-
-    assert( str ) ;
-
-    base = ( char * )malloc( strlen( str ) + 1 ) ;
-    assert( base ) ;
-
-    for ( ptr = base; *str ; ptr++, str++ ) *ptr = TOUPPER( *str ) ;
-    ptr[0] = '\0' ;
-
-    id = string_getid() ;
-    string_ptr[id] = base ;
-    string_uct[id] = 0 ;
-
-    return id ;
+    return string_adopt( bgc_str_map( string_get( code ), c_upper ) ) ;
 }
 
 /*
@@ -835,23 +697,7 @@ int string_ucase( int code )
 
 int string_lcase( int code )
 {
-    const char * str = string_get( code ) ;
-    char       * base, * ptr ;
-    int          id ;
-
-    assert( str ) ;
-
-    base = ( char * )malloc( strlen( str ) + 1 ) ;
-    assert( base ) ;
-
-    for ( ptr = base; *str ; ptr++, str++ ) *ptr = TOLOWER( *str ) ;
-    ptr[0] = '\0' ;
-
-    id = string_getid() ;
-    string_ptr[id] = base ;
-    string_uct[id] = 0 ;
-
-    return id ;
+    return string_adopt( bgc_str_map( string_get( code ), c_lower ) ) ;
 }
 
 /*
@@ -868,20 +714,7 @@ int string_lcase( int code )
 
 int string_strip( int code )
 {
-    const char * str = string_get( code ) ;
-    char * base, * ptr;
-    int id = string_new( str );
-
-    ptr = base = ( char * )string_get( id ) ;
-
-    assert( ptr );
-
-    while ( *str == ' ' || *str == '\n' || *str == '\r' || *str == '\t' ) str++;
-    while ( *str ) *ptr++ = *str++;
-    while ( ptr > base && ( ptr[-1] == ' ' || ptr[-1] == '\n' || ptr[-1] == '\r' || ptr[-1] == '\t' ) ) ptr--;
-    *ptr = '\0';
-
-    return id ;
+    return string_adopt( bgc_str_strip( string_get( code ) ) ) ;
 }
 
 /*
@@ -899,61 +732,7 @@ int string_strip( int code )
 
 int string_format( double number, int dec, char point, char thousands )
 {
-    char * str = malloc( 128 );
-    char * s = str, * t, * p = NULL;
-    int c, id, neg ;
-
-    assert( str );
-
-    if ( dec == -1 )
-        s += sprintf( str, "%f", number );
-    else
-        s += sprintf( str, "%.*f", dec, number );
-
-    neg = (*str == '-') ? 1 : 0;
-
-    if ( dec )
-    {
-        p = str;
-        while ( *p && *p != '.' ) p++;
-        if ( *p ) *p = point;
-    }
-    else
-    {
-        p = s;
-    }
-
-    /* p = where decimal point is */
-    /* s = where '\0' is */
-
-    if ( thousands )
-        t = s + (p - (str + neg) - 1 ) / 3;
-    else
-        t = s;
-
-    c = 0;
-    while ( s >= str )
-    {
-        if ( isdigit( *s ) && s < p )
-        {
-            if ( c == 3 )
-            {
-                *t-- = thousands ;
-                c = 0;
-                continue;
-            }
-            else
-                c++;
-        }
-        *t-- = *s-- ;
-    }
-
-    id = string_getid() ;
-
-    string_ptr[id] = str ;
-    string_uct[id] = 0 ;
-
-    return id;
+    return string_adopt( bgc_str_format( number, dec, point, thousands ) ) ;
 }
 
 /*
@@ -971,18 +750,7 @@ int string_format( double number, int dec, char point, char thousands )
 
 int string_casecmp( int code1, int code2 )
 {
-    unsigned char * str1 = ( unsigned char * ) string_get( code1 ) ;
-    unsigned char * str2 = ( unsigned char * ) string_get( code2 ) ;
-
-    while ( *str1 || *str2 )
-    {
-        if ( TOUPPER( *str1 ) != TOUPPER( *str2 ) ) return TOUPPER( *str1 ) - TOUPPER( *str2 );
-
-        str1++;
-        str2++;
-    }
-
-    return 0 ;
+    return bgc_str_casecmp( string_get( code1 ), string_get( code2 ), c_upper ) ;
 }
 
 /*
@@ -1001,39 +769,7 @@ int string_casecmp( int code1, int code2 )
 
 int string_pad( int code, int total, int align )
 {
-    const char * ptr = string_get( code );
-
-    int    len;
-    int    spaces = 0;
-    int    id;
-    char * str;
-
-    assert( ptr );
-    len = strlen( ptr );
-    if ( len < total ) spaces = total - len;
-
-    if ( !spaces ) return string_new( ptr ) ;
-
-    str = malloc( total + 1 );
-    assert( str );
-
-    if ( !align )
-    {
-        memset( str, ' ', spaces );
-        strcpy( str + spaces, ptr ) ;
-    }
-    else
-    {
-        strcpy( str, ptr ) ;
-        memset( str + len, ' ', spaces ) ;
-        str[total] = '\0';
-    }
-
-    id = string_getid() ;
-    string_ptr[id] = str ;
-    string_uct[id] = 0 ;
-
-    return id ;
+    return string_adopt( bgc_str_pad( string_get( code ), total, align ) ) ;
 }
 
 #ifdef BGD_IDE_DEBUGGER

@@ -248,6 +248,47 @@ add_custom_target (
 include_directories (${CMAKE_BINARY_DIR}/generated)
 include (${CMAKE_BINARY_DIR}/generated/bennugd_version.cmake)
 set (BENNUGD_PACKAGE_VERSION "${BENNUGD_RESOLVED_VERSION}")
+# The title a port's package shows (scripts/native.cmake gives a native game's).
+set (BENNUGD_PACKAGE_TITLE "" CACHE STRING "Title of the port packages; empty is BennuGD64")
+set (BENNUGD_TITLE "${BENNUGD_PACKAGE_TITLE}")
+if (BENNUGD_TITLE STREQUAL "")
+  set (BENNUGD_TITLE BennuGD64)
+endif ()
+# The packages' file name, and the five digits of their title IDs (PS3 BGD3xxxxx,
+# PS4 BGDGxxxxx, Vita BGDVxxxxx, Android org.bennugd.gamexxxxx): two games with
+# different IDs install side by side. 00001 is BennuGD64's own.
+set (BENNUGD_PACKAGE_NAME "" CACHE STRING "File name of the port packages, without extension; empty is bennugd64")
+set (BENNUGD_PACKAGE_ID "" CACHE STRING "Five digits for the port packages' title IDs; empty is 00001")
+set (BENNUGD_PKG_NAME "${BENNUGD_PACKAGE_NAME}")
+if (BENNUGD_PKG_NAME STREQUAL "")
+  set (BENNUGD_PKG_NAME bennugd64)
+elseif (NOT BENNUGD_PKG_NAME MATCHES "^[a-z0-9][a-z0-9_-]*$")
+  message (FATAL_ERROR "BENNUGD_PACKAGE_NAME '${BENNUGD_PKG_NAME}': use lower-case letters, digits, '-' and '_'")
+endif ()
+# A folder made by scripts/package-icons.py: each port takes its icon from it.
+set (BENNUGD_PACKAGE_ICONS "" CACHE PATH "Folder of the port packages' icons (scripts/package-icons.py); empty keeps BennuGD64's")
+# bennugd_package_icon (<file> <var>): the icon's path in that folder, or empty.
+function (bennugd_package_icon file var)
+  set (_path "")
+  if (NOT BENNUGD_PACKAGE_ICONS STREQUAL "" AND EXISTS "${BENNUGD_PACKAGE_ICONS}/${file}")
+    set (_path "${BENNUGD_PACKAGE_ICONS}/${file}")
+  endif ()
+  set ("${var}" "${_path}" PARENT_SCOPE)
+endfunction ()
+set (BENNUGD_PKG_ID "${BENNUGD_PACKAGE_ID}")
+if (BENNUGD_PKG_ID STREQUAL "")
+  set (BENNUGD_PKG_ID 00001)
+elseif (NOT BENNUGD_PKG_ID MATCHES "^[0-9][0-9][0-9][0-9][0-9]$")
+  message (FATAL_ERROR "BENNUGD_PACKAGE_ID '${BENNUGD_PKG_ID}': give five digits")
+endif ()
+# The title for XML files (Wii meta.xml, Pandora PXML.xml).
+string (REPLACE "&" "&amp;" BENNUGD_TITLE_XML "${BENNUGD_TITLE}")
+string (REPLACE "<" "&lt;" BENNUGD_TITLE_XML "${BENNUGD_TITLE_XML}")
+string (REPLACE ">" "&gt;" BENNUGD_TITLE_XML "${BENNUGD_TITLE_XML}")
+# Consoles read and write in a folder named after the package (bgd_platform.h).
+if (BENNUGD_CONSOLE)
+  add_compile_definitions ("BGD_PACKAGE_DIR=\"${BENNUGD_PKG_NAME}\"")
+endif ()
 
 if (USE_LIBDES)
   add_subdirectory (3rdparty)
@@ -277,6 +318,8 @@ include (${CMAKE_SOURCE_DIR}/cmake/IdeVariant.cmake)
 include (${CMAKE_SOURCE_DIR}/cmake/BennuModule.cmake)
 include_directories ("${CMAKE_CURRENT_SOURCE_DIR}/core")
 if (NOT COMPILER_ONLY)
+  # Before the modules, which are glue over it (doc/native.md).
+  add_subdirectory (core/bgdcore)
   add_subdirectory (modules)
 endif ()
 string (TOUPPER "${BENNUGD_TARGET_PLATFORM}" _package_platform)

@@ -15,16 +15,17 @@
 #include "files_native.h"
 #include "files_st.h"
 #include "files_ps3.h"
+#include "bgd_platform.h"
 
 #ifndef BENNUGD_PS3_TITLE_ID
 #define BENNUGD_PS3_TITLE_ID "BGD300001"
 #endif
 
-static char ps3_root[ __MAX_PATH ] = "/dev_usb000/bennugd64/";
+static char ps3_root[ __MAX_PATH ] = "/dev_usb000/" BGD_PACKAGE_DIR "/";
 
 static const char * ps3_fallbacks[] = {
-    "/dev_usb000/bennugd64/",
-    "/dev_hdd0/tmp/bennugd64/",
+    "/dev_usb000/" BGD_PACKAGE_DIR "/",
+    "/dev_hdd0/tmp/" BGD_PACKAGE_DIR "/",
     "/dev_hdd0/game/" BENNUGD_PS3_TITLE_ID "/USRDIR/",
     "/app_home/",
     NULL

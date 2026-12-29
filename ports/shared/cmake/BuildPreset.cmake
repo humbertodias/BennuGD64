@@ -10,6 +10,10 @@ endif ()
 preset_paths ("${PRESET}" _build_dir _install_dir)
 set (_build_dir "${_source}/${_build_dir}")
 set (_install_dir "${_source}/${_install_dir}")
+# A native game installs in its build tree, not in the preset's dist/ folder.
+if (NOT "$ENV{BENNUGD_NATIVE_PRG}" STREQUAL "")
+  set (_install_dir "${_build_dir}/package")
+endif ()
 
 set (_options)
 # Pinned versions come from versions.env inside the configure; pass only per-build settings.
@@ -17,6 +21,13 @@ foreach (_name IN ITEMS BENNUGD_VERSION BENNUGD_BUNDLE_NAME BENNUGD_BUNDLE_IDENT
   if (NOT "$ENV{${_name}}" STREQUAL "")
     list (APPEND _options "-D${_name}=$ENV{${_name}}")
   endif ()
+endforeach ()
+# A native game (doc/native.md) and its package's title, name and ID, always
+# passed: unset, they clear the cache of a build that had them, so that build
+# packages bgdi again.
+foreach (_name IN ITEMS BENNUGD_NATIVE_PRG BENNUGD_NATIVE_FILES BENNUGD_PACKAGE_TITLE
+    BENNUGD_PACKAGE_NAME BENNUGD_PACKAGE_ID BENNUGD_PACKAGE_ICONS)
+  list (APPEND _options "-D${_name}=$ENV{${_name}}")
 endforeach ()
 
 # FetchContent sub-builds retain absolute paths. CI can restore _deps on its own.
@@ -38,6 +49,11 @@ execute_process (
 )
 execute_process (COMMAND "${CMAKE_COMMAND}" --build --preset "${PRESET}"
   WORKING_DIRECTORY "${_source}" COMMAND_ERROR_IS_FATAL ANY)
+# A native game's package (<build>/package, its tree's own) starts empty, so a
+# file an earlier build installed, such as a main.dcb, does not stay in it.
+if (NOT "$ENV{BENNUGD_NATIVE_PRG}" STREQUAL "")
+  file (REMOVE_RECURSE "${_install_dir}")
+endif ()
 set (_install_args --prefix "${_install_dir}")
 if (DEFINED BUILD_CONFIG)
   list (APPEND _install_args --config "${BUILD_CONFIG}")

@@ -26,7 +26,9 @@
  *
  */
 
-#include <stdlib.h>
+/* The system functions are glue over bgdcore (core/bgdcore/src/bgc_rand.c). */
+
+#include "bgc_rand.h"
 
 #include "bgddl.h"
 #include "fmath.h"
@@ -41,8 +43,7 @@
  */
 static int rand_seed( INSTANCE * my, intptr_t * params )
 {
-    srand( params[0] ) ;
-    return 1 ;
+    return bgc_rand_seed( params[0] ) ;
 }
 
 /* ---------------------------------------------------------------------- */
@@ -55,16 +56,7 @@ static int rand_seed( INSTANCE * my, intptr_t * params )
  */
 static int rand_std( INSTANCE * my, intptr_t * params )
 {
-    int num1 = MIN( params[0], params[1] ) ;
-    int num2 = MAX( params[0], params[1] ) ;
-    /* 64 bits: the range of two ints can exceed INT_MAX */
-    int64_t var = ( int64_t ) num2 - num1 + 1;
-
-    /* rand() / ( RAND_MAX + 1.0 ) is below 1, so the offset stays below var */
-    if ( var > RAND_MAX )
-        return ( int )( num1 + ( int64_t )( rand() * ((( double ) var ) / (( double ) RAND_MAX + 1.0 ) ) ) );
-    else
-        return num1 + rand() % ( int )var;
+    return bgc_rand( params[0], params[1] ) ;
 }
 
 /* ----------------------------------------------------------------- */

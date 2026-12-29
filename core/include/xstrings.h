@@ -46,6 +46,7 @@ extern const char * string_get( int code ) ;
 extern void         string_dump( void ( *wlog )( const char *fmt, ... ) );
 extern void         string_load( void *, int, int, int, int ) ;
 extern int          string_new( const char * ptr ) ;
+extern int          string_adopt( char * str ) ;   /* takes a malloc'd string (bgdcore) */
 extern int          string_newa( const char * ptr, unsigned count ) ;
 extern void         string_use( int code ) ;
 extern void         string_discard( int code ) ;

@@ -22,11 +22,17 @@ add_custom_command (OUTPUT "${_zeebo_mod}"
   DEPENDS bgdi "${_zeebo_prepare}" "${_zeebo_elf2mod}"
   VERBATIM
 )
-add_custom_target (zeebo_package ALL DEPENDS "${_zeebo_mod}" ${_zeebo_dcbs})
+add_custom_target (zeebo_package ALL DEPENDS "${_zeebo_mod}" ${_zeebo_dcbs} ${_zeebo_dcbs_MAIN})
 
-install (FILES ${_zeebo_dcbs} DESTINATION .)
-install (FILES "${_zeebo_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)
-install (FILES "${_zeebo_dcb_dir}/hello.dcb" DESTINATION mod/bgdi RENAME main.dcb)
+if (_zeebo_dcbs)   # none for a native game (HostDemos.cmake)
+  install (FILES ${_zeebo_dcbs} DESTINATION .)
+endif ()
+if (_zeebo_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_zeebo_dcbs_MAIN}" DESTINATION . RENAME main.dcb)
+endif ()
+if (_zeebo_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_zeebo_dcbs_MAIN}" DESTINATION mod/bgdi RENAME main.dcb)
+endif ()
 install (FILES "${_zeebo_assets}/bgdi.mif" DESTINATION mif)
 install (FILES "${_zeebo_mod}" "${_zeebo_assets}/key2joy.cfg" DESTINATION mod/bgdi)
 install (DIRECTORY DESTINATION mod/bgdi/udata)

@@ -21,6 +21,7 @@
 #include "ps4_log.h"
 #include "ps4_platform.h"
 #include "g_video_ps4.h"
+#include "bgd_platform.h"
 
 static int ps4_suffix_ok( const char * name, const char * ext )
 {
@@ -120,8 +121,8 @@ static void ps4_add_search_paths( const char * root )
 static void ps4_use_dcb( const char * dcb_path )
 {
     static const char * extra[] = {
-        "/mnt/usb0/bennugd64/",
-        "/data/bennugd64/",
+        "/mnt/usb0/" BGD_PACKAGE_DIR "/",
+        "/data/" BGD_PACKAGE_DIR "/",
         "/app0/",
         NULL
     };
@@ -158,6 +159,10 @@ static void ps4_missing_dcb( void )
     SDL_Surface * surface;
     int x, y;
 
+#ifdef BGD_NATIVE
+    return;   /* a native game carries its program: there is no DCB to find */
+#endif
+
     fprintf( stderr, "bgdi: main.dcb not found\n" );
 
     gr_video_ps4_module_initialize();
@@ -186,8 +191,8 @@ static void ps4_missing_dcb( void )
 char * bgdi_ps4_startup( int argc, char * argv[], int * standalone )
 {
     static const char * bundled[] = {
-        "/mnt/usb0/bennugd64/main.dcb",
-        "/data/bennugd64/main.dcb",
+        "/mnt/usb0/" BGD_PACKAGE_DIR "/main.dcb",
+        "/data/" BGD_PACKAGE_DIR "/main.dcb",
         "/app0/main.dcb",
         "main.dcb",
         NULL
@@ -206,8 +211,8 @@ char * bgdi_ps4_startup( int argc, char * argv[], int * standalone )
     if ( argc >= 1 && argv && argv[0] )
         ps4_chdir_from_argv0( argv[0] );
 
-    file_addp( "/mnt/usb0/bennugd64/" );
-    file_addp( "/data/bennugd64/" );
+    file_addp( "/mnt/usb0/" BGD_PACKAGE_DIR "/" );
+    file_addp( "/data/" BGD_PACKAGE_DIR "/" );
     file_addp( "/app0/" );
     file_addp( "." );
 

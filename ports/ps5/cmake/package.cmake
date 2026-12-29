@@ -32,16 +32,18 @@ add_custom_command (OUTPUT "${_ps5_archive}"
   COMMAND chmod +x "${_ps5_title}/eboot.bin"
   COMMAND "${CMAKE_COMMAND}" -E copy "${PS5_NATIVE_TOOLS}/libc.prx" "${_ps5_title}/sce_module"
   COMMAND "${CMAKE_COMMAND}" -E copy "${PS5_NATIVE_TOOLS}/LICENSE" "${_ps5_title}/sce_module/libc.prx.LICENSE.txt"
-  COMMAND "${CMAKE_COMMAND}" -E copy "${_ps5_dcb_dir}/hello.dcb" "${_ps5_title}/data/main.dcb"
+  COMMAND "${CMAKE_COMMAND}" "-DSRC=${_ps5_dcbs_MAIN}" "-DDST=${_ps5_title}/data/main.dcb" -P "${BENNUGD_COPY_OPTIONAL}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_ps5_assets}/key2joy.cfg" "${_ps5_title}/data"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_ps5_assets}/key2joy.cfg" "${_ps5_title}"
   COMMAND "${Python3_EXECUTABLE}" "${_ps5_make_title}" "${_ps5_title}" "${_ps5_archive}.tmp" "${_ps5_assets}/pkg.env"
   COMMAND "${CMAKE_COMMAND}" -E rename "${_ps5_archive}.tmp" "${_ps5_archive}"
-  DEPENDS ps5_native_title "${_ps5_eboot}" "${_ps5_dcb_dir}/hello.dcb"
+  DEPENDS ps5_native_title "${_ps5_eboot}" ${_ps5_dcbs_MAIN}
     "${_ps5_assets}/key2joy.cfg" "${_ps5_assets}/pkg.env" "${_ps5_make_title}"
     "${PS5_NATIVE_TOOLS}/libc.prx" "${PS5_NATIVE_TOOLS}/LICENSE"
   VERBATIM
 )
-add_custom_target (ps5_package ALL DEPENDS "${_ps5_archive}" ${_ps5_dcbs})
+add_custom_target (ps5_package ALL DEPENDS "${_ps5_archive}" ${_ps5_dcbs} ${_ps5_dcbs_MAIN})
 install (FILES "${_ps5_archive}" ${_ps5_dcbs} DESTINATION .)
-install (FILES "${_ps5_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)
+if (_ps5_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_ps5_dcbs_MAIN}" DESTINATION . RENAME main.dcb)
+endif ()

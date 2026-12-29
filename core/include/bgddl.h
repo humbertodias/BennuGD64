@@ -65,6 +65,23 @@
 
 #include <commons_defs.h>
 
+#include <stdint.h>
+#include <string.h>
+
+/* A float parameter of a system function (params[k] of a module's function).
+ * The VM keeps a float's 32 bits in the low half of its stack slot
+ * (stack_get_f in core/bgdrtm/src/vm_ops.h). Reading params[k] through a
+ * float * reads the first 4 bytes of the slot instead: the same bytes on
+ * little-endian and 32-bit machines, the high half on big-endian 64-bit ones
+ * (PS3), where every float parameter came out as 0 or NaN. */
+static inline float bgd_param_float( intptr_t v )
+{
+    uint32_t bits = ( uint32_t ) v ;
+    float f ;
+    memcpy( &f, &bits, sizeof( f ) ) ;
+    return f ;
+}
+
 /* --------------------------------------------------------------------------- */
 
 typedef struct

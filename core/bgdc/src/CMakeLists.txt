@@ -16,6 +16,7 @@ add_executable (
   c_debug.c
   c_symbols.c
   dcbw.c
+  native_c.c
   error.c
   sysstub.c
   typedef.c
@@ -27,6 +28,8 @@ add_executable (
 
 target_compile_definitions (bgdc PRIVATE __BGDC__)
 target_include_directories (bgdc PRIVATE ../include ../../include)
+# bgdc --native reads the table of the functions it calls in bgdcore (headers only).
+target_include_directories (bgdc PRIVATE ../../bgdcore/include)
 # Static builds embed the module export tables (core/include/fake_dl.h).
 if (STATIC_MODULES)
   list (TRANSFORM BENNUGD_MODULE_DIRS PREPEND "${CMAKE_SOURCE_DIR}/modules/" OUTPUT_VARIABLE _bgdc_modules)

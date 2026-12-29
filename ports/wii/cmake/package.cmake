@@ -13,6 +13,13 @@ file (READ "${_wii_assets}/meta.xml" _wii_meta)
 set_property (DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_wii_assets}/meta.xml")
 string (REPLACE "<version>dev</version>" "<version>${BENNUGD_PACKAGE_VERSION}</version>"
   _wii_meta "${_wii_meta}")
+if (BENNUGD_NATIVE_PRG)   # a native game: its title, and no main.dcb to put next to it
+  string (REGEX REPLACE "<name>[^<]*</name>" "<name>${BENNUGD_TITLE_XML}</name>" _wii_meta "${_wii_meta}")
+  string (REGEX REPLACE "<short_description>[^<]*</short_description>"
+    "<short_description>${BENNUGD_TITLE_XML}</short_description>" _wii_meta "${_wii_meta}")
+  string (REGEX REPLACE "<long_description>[^<]*</long_description>"
+    "<long_description>${BENNUGD_TITLE_XML}, made with BennuGD64.</long_description>" _wii_meta "${_wii_meta}")
+endif ()
 file (GENERATE OUTPUT "${_wii_package}/meta.xml" CONTENT "${_wii_meta}")
 
 set (_wii_padding "${CMAKE_CURRENT_LIST_DIR}/../scripts/pad-wii-dol.py")
@@ -38,9 +45,15 @@ add_custom_command (OUTPUT "${_wii_elf}"
   VERBATIM
 )
 
-add_custom_target (wii_package ALL DEPENDS "${_wii_dol}" "${_wii_elf}" ${_wii_dcbs})
+add_custom_target (wii_package ALL DEPENDS "${_wii_dol}" "${_wii_elf}" ${_wii_dcbs} ${_wii_dcbs_MAIN})
 
 install (PROGRAMS "${_wii_elf}" DESTINATION .)
 install (FILES "${_wii_dol}" "${_wii_package}/meta.xml" "${_wii_assets}/key2joy.cfg"
-  ${_wii_dcbs} DESTINATION apps/bennugd64)
-install (FILES "${_wii_dcb_dir}/hello.dcb" DESTINATION apps/bennugd64 RENAME main.dcb)
+  ${_wii_dcbs} DESTINATION apps/${BENNUGD_PKG_NAME})
+bennugd_package_icon (wii.png _wii_icon)   # the Homebrew Channel's icon.png
+if (_wii_icon)
+  install (FILES "${_wii_icon}" DESTINATION apps/${BENNUGD_PKG_NAME} RENAME icon.png)
+endif ()
+if (_wii_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_wii_dcbs_MAIN}" DESTINATION apps/${BENNUGD_PKG_NAME} RENAME main.dcb)
+endif ()

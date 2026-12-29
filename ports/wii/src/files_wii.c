@@ -12,8 +12,9 @@
 
 #include "files_native.h"
 #include "files_st.h"
+#include "bgd_platform.h"
 
-#define WII_ROOT  "sd:/apps/bennugd64/"
+#define WII_ROOT  "sd:/apps/" BGD_PACKAGE_DIR "/"
 
 static int has_device( const char * path )
 {

@@ -14,6 +14,7 @@
 
 #include "files.h"
 #include "main_xbox.h"
+#include "bgd_platform.h"
 
 static int xbox_file_exists( const char * path )
 {
@@ -64,10 +65,10 @@ static void xbox_add_root( const char * dcb )
     }
     file_addp( "." );
     file_addp( "D:\\" );
-    file_addp( "D:\\bennugd64" );
-    file_addp( "D:\\bennugd64\\" );
-    file_addp( "E:\\bennugd64" );
-    file_addp( "E:\\bennugd64\\" );
+    file_addp( "D:\\" BGD_PACKAGE_DIR );
+    file_addp( "D:\\" BGD_PACKAGE_DIR "\\" );
+    file_addp( "E:\\" BGD_PACKAGE_DIR );
+    file_addp( "E:\\" BGD_PACKAGE_DIR "\\" );
 }
 
 char * bgdi_xbox_startup( int argc, char * argv[], int * standalone )
@@ -76,12 +77,12 @@ char * bgdi_xbox_startup( int argc, char * argv[], int * standalone )
         "D:\\main.dcb",
         "D:\\SorR.dat",
         "D:\\sorr.dat",
-        "D:\\bennugd64\\main.dcb",
-        "D:\\bennugd64\\SorR.dat",
-        "D:\\bennugd64\\sorr.dat",
-        "E:\\bennugd64\\main.dcb",
-        "E:\\bennugd64\\SorR.dat",
-        "E:\\bennugd64\\sorr.dat",
+        "D:\\" BGD_PACKAGE_DIR "\\main.dcb",
+        "D:\\" BGD_PACKAGE_DIR "\\SorR.dat",
+        "D:\\" BGD_PACKAGE_DIR "\\sorr.dat",
+        "E:\\" BGD_PACKAGE_DIR "\\main.dcb",
+        "E:\\" BGD_PACKAGE_DIR "\\SorR.dat",
+        "E:\\" BGD_PACKAGE_DIR "\\sorr.dat",
         "E:\\main.dcb",
         "main.dcb",
         "SorR.dat",
@@ -114,7 +115,9 @@ char * bgdi_xbox_startup( int argc, char * argv[], int * standalone )
         }
     }
 
-    bgdi_xbox_hang( "main.dcb not found\nDisc: next to default.xbe\nHDD: E:\\bennugd64\\" );
+#ifndef BGD_NATIVE   /* a native game carries its program: there is no DCB to find */
+    bgdi_xbox_hang( "main.dcb not found\nDisc: next to default.xbe\nHDD: E:\\" BGD_PACKAGE_DIR "\\" );
+#endif
     return NULL;
 }
 

@@ -35,58 +35,7 @@
 #include "arrange.h"
 #include "xstrings.h"
 #include "dcb.h"
-
-static int keyoffset = 0;
-
-/*
- *  Comparison functions used by sort_variables
- */
-
-static int compare_int( const int32_t * a, const int32_t * b )
-{
-    int32_t va = *( int32_t * )(( uint8_t * )a + keyoffset ) ;
-    int32_t vb = *( int32_t * )(( uint8_t * )b + keyoffset ) ;
-    return ( va > vb ) - ( va < vb ) ;
-}
-
-static int compare_dword( const uint32_t * a, const uint32_t * b )
-{
-    uint32_t va = *( uint32_t * )(( uint8_t * )a + keyoffset ) ;
-    uint32_t vb = *( uint32_t * )(( uint8_t * )b + keyoffset ) ;
-    return ( va > vb ) - ( va < vb ) ;
-}
-
-static int compare_word( const uint16_t * a, const uint16_t * b )
-{
-    return *( uint16_t * )(( uint8_t * )a + keyoffset ) - *( uint16_t * )(( uint8_t * )b + keyoffset );
-}
-
-static int compare_short( const int16_t * a, const int16_t * b )
-{
-    return *( int16_t * )(( uint8_t * )a + keyoffset ) - *( int16_t * )(( uint8_t * )b + keyoffset );
-}
-
-static int compare_byte( const uint8_t * a, const uint8_t * b )
-{
-    return *( uint8_t * )(( uint8_t * )a + keyoffset ) - *( uint8_t * )(( uint8_t * )b + keyoffset );
-}
-
-static int compare_sbyte( const int8_t * a, const int8_t * b )
-{
-    return *( int8_t * )(( uint8_t * )a + keyoffset ) - *( int8_t * )(( uint8_t * )b + keyoffset );
-}
-
-static int compare_float( const float * a, const float * b )
-{
-    float va = *( float * )(( uint8_t * )a + keyoffset ) ;
-    float vb = *( float * )(( uint8_t * )b + keyoffset ) ;
-    return ( va > vb ) - ( va < vb ) ;
-}
-
-static int compare_string( const int * a, const int * b )
-{
-    return strcmp( string_get( *( int * )(( uint8_t * )a + keyoffset ) ), string_get( *( int * )(( uint8_t * )b + keyoffset ) ) );
-}
+#include "bgc_sort.h"
 
 /*
  *  FUNCTION : dcb_typedef_reduce
@@ -242,57 +191,21 @@ static int dcb_typedef_size( const DCB_TYPEDEF * type )
  *
  */
 
+/* The DCB's key type as bgdcore's (TYPE_CHAR sorts as a byte). */
 static int sort_variables( void * data, int key_offset, int key_type, int element_size, int elements )
 {
-    int ( *compare )( const void *, const void * ) = NULL;
+    static const struct { int type, key; } keys[] = {
+        { TYPE_INT, BGC_KEY_INT }, { TYPE_WORD, BGC_KEY_WORD }, { TYPE_DWORD, BGC_KEY_DWORD },
+        { TYPE_SHORT, BGC_KEY_SHORT }, { TYPE_BYTE, BGC_KEY_BYTE }, { TYPE_SBYTE, BGC_KEY_SBYTE },
+        { TYPE_CHAR, BGC_KEY_BYTE }, { TYPE_STRING, BGC_KEY_STRING }, { TYPE_FLOAT, BGC_KEY_FLOAT }
+    };
+    unsigned n;
 
-    keyoffset = key_offset;
-
-    switch ( key_type )
-    {
-        case TYPE_INT:
-            compare = ( int ( * )( const void*, const void* ) ) compare_int;
-            break;
-
-        case TYPE_WORD:
-            compare = ( int ( * )( const void*, const void* ) ) compare_word;
-            break;
-
-        case TYPE_DWORD:
-            compare = ( int ( * )( const void*, const void* ) ) compare_dword;
-            break;
-
-        case TYPE_SHORT:
-            compare = ( int ( * )( const void*, const void* ) ) compare_short;
-            break;
-
-        case TYPE_BYTE:
-            compare = ( int ( * )( const void*, const void* ) ) compare_byte;
-            break;
-
-        case TYPE_SBYTE:
-            compare = ( int ( * )( const void*, const void* ) ) compare_sbyte;
-            break;
-
-        case TYPE_CHAR:
-            compare = ( int ( * )( const void*, const void* ) ) compare_byte;
-            break;
-
-        case TYPE_STRING:
-            compare = ( int ( * )( const void*, const void* ) ) compare_string;
-            break;
-
-        case TYPE_FLOAT:
-            compare = ( int ( * )( const void*, const void* ) ) compare_float;
-            break;
-
-        default:
-            /* key error, invalid datatype */
-            return 0;
-    }
-
-    qsort( data, elements, element_size, compare );
-    return 1;
+    for ( n = 0 ; n < sizeof( keys ) / sizeof( keys[0] ) ; n++ )
+        if ( keys[n].type == key_type )
+            return bgc_sort( data, key_offset, keys[n].key, element_size, elements, string_get );
+    /* key error, invalid datatype */
+    return 0;
 }
 
 /**
@@ -550,47 +463,6 @@ static int modsort_ksort_n( INSTANCE * my, intptr_t * params )
     return sort_variables( data, ( uint8_t* )key_data - ( uint8_t* )data, copy.BaseType[0], element_size, params[6] );
 }
 
-/*
- * Auxiliary QSort functions
- *
- */
-
-static double GetData( uint8_t *Data, int pos, intptr_t *params )
-{
-    if ( params[4] == sizeof( uint8_t ) ) return Data[pos*params[1] + params[3]];
-    if ( params[4] == sizeof( uint16_t ) ) return *( uint16_t * )( &Data[pos*params[1] + params[3]] );
-    if ( params[4] == sizeof( int ) && params[5] == 0 ) return *( int * )( &Data[pos*params[1] + params[3]] );
-    if ( params[4] == sizeof( float ) && params[5] == 1 ) return *( float * )( &Data[pos*params[1] + params[3]] );
-    return 1 ;
-}
-
-static void QuickSort( uint8_t *Data, int inf, int sup, intptr_t *params, uint8_t *x )
-{
-    register int left, rigth;
-    double middle;
-    left = inf;
-    rigth = sup;
-    middle = GetData( Data, ( left + rigth ) >> 1, params );
-    do
-    {
-        while ( GetData( Data, left, params ) < middle && left < sup ) left++;
-        while ( middle < GetData( Data, rigth, params ) && rigth > inf ) rigth--;
-
-        if ( left <= rigth )
-        {
-            memcpy( x, &Data[left*params[1]], params[1] );
-            memcpy( &Data[left*params[1]], &Data[rigth*params[1]], params[1] );
-            memcpy( &Data[rigth*params[1]], x, params[1] );
-            left++;
-            rigth--;
-        }
-    }
-    while ( left <= rigth );
-
-    if ( inf < rigth ) QuickSort( Data, inf, rigth, params, x );
-    if ( left < sup ) QuickSort( Data, left, sup, params, x );
-}
-
 /**
  * @brief Sorts an array of elements in ascending order of a numeric key.
  * @param array Address of the first element
@@ -603,15 +475,7 @@ static void QuickSort( uint8_t *Data, int inf, int sup, intptr_t *params, uint8_
  */
 static int modsort_quicksort( INSTANCE *my, intptr_t *params )
 {
-
-    uint8_t *Data = ( uint8_t * )params[0];
-    uint8_t *x ;
-
-    if ( params[2] < 2 || params[1] <= 0 ) return 1 ;
-    x = ( uint8_t * )malloc( params[1] );
-    if ( !x ) return 1 ;
-    QuickSort( Data, 0, params[2] - 1, params, x );
-    free( x );
+    bgc_quicksort( ( void * )params[0], params[1], params[2], params[3], params[4], params[5] );
     return 1 ;
 }
 

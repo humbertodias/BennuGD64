@@ -5,6 +5,11 @@ include ("${CMAKE_CURRENT_LIST_DIR}/PresetPaths.cmake")
 # Docker builds put each preset's binaryDir under this folder (BENNUGD_BUILD_PREFIX in
 # CMakePresets.json), apart from the native build of the same preset.
 set (BENNUGD_DOCKER_BUILD_PREFIX "build-docker/")
+# A native game (BENNUGD_NATIVE_PRG, doc/native.md) builds in trees of its own, so the
+# preset's usual build and its package in dist/ stay as they are.
+if (NOT "$ENV{BENNUGD_NATIVE_PRG}" STREQUAL "")
+  set (BENNUGD_DOCKER_BUILD_PREFIX "build-docker/native/")
+endif ()
 
 # Describe how the Docker launcher builds a configure preset. Call load_preset_index first.
 # A port name alone selects <port>-package. Sets PRESET, PLATFORM (the port whose image

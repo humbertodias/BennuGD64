@@ -1,36 +1,20 @@
-include (ExternalProject)
+include ("${CMAKE_SOURCE_DIR}/cmake/HostBgdc.cmake")
 
 function (bennugd_compile_demos demo_dir output)
-  # Build the compiler for the host. Reuse zlib's source with a separate build tree.
-  set (_host_build "${CMAKE_CURRENT_BINARY_DIR}/host")
-  set (_host_bgdc "${_host_build}/core/bgdc/src/bgdc")
-  if (CMAKE_HOST_WIN32)
-    string (APPEND _host_bgdc ".exe")
+  # The demos are compiled on the build machine, with a bgdc that runs there.
+  bennugd_host_bgdc (_host_bgdc)
+
+  # <output>_MAIN is the DCB a port packages as main.dcb: hello.dcb, or nothing
+  # for a native game (BENNUGD_NATIVE_PRG, doc/native.md), whose program is in
+  # its executable; it has no demos either. BENNUGD_COPY_OPTIONAL copies a
+  # main.dcb that may be empty: cmake -DSRC=<_MAIN> -DDST=<path> -P it.
+  set (BENNUGD_COPY_OPTIONAL "${CMAKE_SOURCE_DIR}/ports/shared/cmake/copy_optional.cmake" PARENT_SCOPE)
+  if (BENNUGD_NATIVE_PRG)
+    set ("${output}" "" PARENT_SCOPE)
+    set ("${output}_MAIN" "" PARENT_SCOPE)
+    return ()
   endif ()
-  # Xcode exports the simulator SDK and deployment target to its build phases.
-  set (_host_env "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX --unset=CFLAGS --unset=CXXFLAGS
-    --unset=CMAKE_TOOLCHAIN_FILE --unset=SDKROOT --unset=MACOSX_DEPLOYMENT_TARGET
-    --unset=IPHONEOS_DEPLOYMENT_TARGET --unset=TVOS_DEPLOYMENT_TARGET)
-  set (_host_options)
-  if (CMAKE_HOST_APPLE)
-    list (APPEND _host_options -DCMAKE_OSX_SYSROOT=macosx)
-  endif ()
-  ExternalProject_Add (bennugd_host_bgdc
-    SOURCE_DIR "${CMAKE_SOURCE_DIR}"
-    BINARY_DIR "${_host_build}"
-    CONFIGURE_COMMAND
-      ${_host_env}
-      "${CMAKE_COMMAND}" --preset host
-      -S "<SOURCE_DIR>" -B "<BINARY_DIR>"
-      "-DBENNUGD_VERSION=${BENNUGD_PACKAGE_VERSION}"
-      "-DBENNUGD_BUNDLE_DEPS=${BENNUGD_BUNDLE_DEPS}"
-      "-DFETCHCONTENT_SOURCE_DIR_ZLIB=${zlib_SOURCE_DIR}"
-      ${_host_options}
-    BUILD_COMMAND ${_host_env} "${CMAKE_COMMAND}" --build "<BINARY_DIR>" --target bgdc
-    BUILD_BYPRODUCTS "${_host_bgdc}"
-    BUILD_ALWAYS TRUE
-    INSTALL_COMMAND ""
-  )
+  set ("${output}_MAIN" "${demo_dir}/hello.dcb" PARENT_SCOPE)
 
   file (GLOB _demo_sources CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/*.prg")
@@ -42,7 +26,7 @@ function (bennugd_compile_demos demo_dir output)
     add_custom_command (OUTPUT "${_dcb}"
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${demo_dir}"
       COMMAND "${_host_bgdc}" -o "${_dcb}" "${_demo}"
-      DEPENDS bennugd_host_bgdc "${_host_bgdc}" "${_demo}"
+      DEPENDS bennugd_host_bgdc_target "${_host_bgdc}" "${_demo}"
       VERBATIM
     )
   endforeach ()

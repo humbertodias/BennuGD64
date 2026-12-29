@@ -248,6 +248,12 @@ add_custom_target (
 include_directories (${CMAKE_BINARY_DIR}/generated)
 include (${CMAKE_BINARY_DIR}/generated/bennugd_version.cmake)
 set (BENNUGD_PACKAGE_VERSION "${BENNUGD_RESOLVED_VERSION}")
+# The title a port's package shows (scripts/native.cmake gives a native game's).
+set (BENNUGD_PACKAGE_TITLE "" CACHE STRING "Title of the port packages; empty is BennuGD64")
+set (BENNUGD_TITLE "${BENNUGD_PACKAGE_TITLE}")
+if (BENNUGD_TITLE STREQUAL "")
+  set (BENNUGD_TITLE BennuGD64)
+endif ()
 
 if (USE_LIBDES)
   add_subdirectory (3rdparty)

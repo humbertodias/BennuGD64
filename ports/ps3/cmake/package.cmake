@@ -65,17 +65,17 @@ set (_ps3_pkg_tmp "${_ps3_app}/bennugd64.tmp.pkg")
 add_custom_command (OUTPUT "${_ps3_pkg}"
   COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_ps3_pkg_root}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${_ps3_usrdir}"
-  COMMAND "${_ps3_sfo_command}" --title BennuGD64 --appid "${_ps3_title_id}"
+  COMMAND "${_ps3_sfo_command}" --title "${BENNUGD_TITLE}" --appid "${_ps3_title_id}"
     -f "${_ps3_sfo_xml}" "${_ps3_pkg_root}/PARAM.SFO"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_ps3_eboot}" "${_ps3_assets}/key2joy.cfg"
     ${_ps3_dcbs} "${_ps3_usrdir}"
-  COMMAND "${CMAKE_COMMAND}" -E copy "${_ps3_dcb_dir}/hello.dcb" "${_ps3_usrdir}/main.dcb"
+  COMMAND "${CMAKE_COMMAND}" "-DSRC=${_ps3_dcbs_MAIN}" "-DDST=${_ps3_usrdir}/main.dcb" -P "${BENNUGD_COPY_OPTIONAL}"
   ${_ps3_copy_icon}
   COMMAND "${CMAKE_COMMAND}" -E rm -f "${_ps3_pkg_tmp}"
   COMMAND "${_ps3_pkg_command}" --contentid "${_ps3_content_id}" "${_ps3_pkg_root}/" "${_ps3_pkg_tmp}"
   COMMAND "${CMAKE_COMMAND}" -E rename "${_ps3_pkg_tmp}" "${_ps3_pkg}"
   DEPENDS "${_ps3_eboot}" "${_ps3_sfo_xml}" "${_ps3_assets}/key2joy.cfg" ${_ps3_icon}
-    ${_ps3_dcbs} "${_ps3_dcb_dir}/hello.dcb" "${_ps3_manifest}" ${_ps3_sfo_command} ${_ps3_pkg_command}
+    ${_ps3_dcbs} ${_ps3_dcbs_MAIN} "${_ps3_manifest}" ${_ps3_sfo_command} ${_ps3_pkg_command}
   COMMENT "Packaging bennugd64.pkg"
   VERBATIM
   COMMAND_EXPAND_LISTS
@@ -84,4 +84,6 @@ add_custom_target (ps3_package ALL DEPENDS "${_ps3_pkg}")
 
 install (PROGRAMS "${_ps3_elf}" DESTINATION .)
 install (FILES "${_ps3_pkg}" "${_ps3_eboot}" DESTINATION .)
-install (FILES "${_ps3_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)
+if (_ps3_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_ps3_dcbs_MAIN}" DESTINATION . RENAME main.dcb)
+endif ()

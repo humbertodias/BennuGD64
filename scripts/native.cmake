@@ -1,7 +1,7 @@
 cmake_minimum_required (VERSION 3.19)
 
 # Builds a BennuGD program as a native game, packaged for a port (doc/native.md).
-#   cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--files <file>...]
+#   cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--files <file>...]
 #
 # <preset|port>  as in scripts/build.cmake: a port alone builds <port>-package.
 # --local        build with this machine's toolchain (cmake --preset), not in Docker.
@@ -9,6 +9,8 @@ cmake_minimum_required (VERSION 3.19)
 #                A static desktop preset (static, windows-static, macos-*-static) gives
 #                only the game: <game>, <game>.exe or <game>.app. Other presets give
 #                the port's package (for example bennugd64.nro).
+# --title        the title the port's package shows; default the program's name.
+#                Dreamcast, PS3, PSP, Switch and Vita show it; the file names stay bennugd64.*.
 # --files        files to embed in the DCB (bgdc -f), relative to the program's folder.
 #
 # The build uses trees of its own (build-docker/native/, or build-native/ with --local),
@@ -30,11 +32,12 @@ while (_index LESS CMAKE_ARGC)
   math (EXPR _index "${_index} + 1")
 endwhile ()
 
-set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--files <file>...]")
+set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--files <file>...]")
 set (_name "")
 set (_prg "")
 set (_local OFF)
 set (_out "")
+set (_title "")
 set (_files)
 set (_mode "")
 foreach (_arg IN LISTS _args)
@@ -45,8 +48,13 @@ foreach (_arg IN LISTS _args)
     set (_mode out)
   elseif (_arg STREQUAL "--files")
     set (_mode files)
+  elseif (_arg STREQUAL "--title")
+    set (_mode title)
   elseif (_mode STREQUAL "out")
     set (_out "${_arg}")
+    set (_mode "")
+  elseif (_mode STREQUAL "title")
+    set (_title "${_arg}")
     set (_mode "")
   elseif (_mode STREQUAL "files")
     list (APPEND _files "${_arg}")
@@ -90,6 +98,10 @@ if (_name MATCHES "libretro")
 endif ()
 
 set (ENV{BENNUGD_NATIVE_FILES} "${_files}")
+if (_title STREQUAL "")
+  get_filename_component (_title "${_prg}" NAME_WE)
+endif ()
+set (ENV{BENNUGD_PACKAGE_TITLE} "${_title}")
 if (_local)
   set (ENV{BENNUGD_NATIVE_PRG} "${_prg}")
   set (ENV{BENNUGD_BUILD_PREFIX} "build-native/")

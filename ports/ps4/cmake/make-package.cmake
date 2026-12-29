@@ -36,7 +36,9 @@ if (_eboot_size EQUAL 0)
   message (FATAL_ERROR "create-fself produced an empty eboot.bin")
 endif ()
 file (COPY ${PS4_DEMOS} "${PS4_ASSETS}/key2joy.cfg" DESTINATION "${PS4_PKG_ROOT}")
-configure_file ("${PS4_HELLO}" "${PS4_PKG_ROOT}/main.dcb" COPYONLY)
+if (PS4_HELLO)   # none for a native game (HostDemos.cmake)
+  configure_file ("${PS4_HELLO}" "${PS4_PKG_ROOT}/main.dcb" COPYONLY)
+endif ()
 
 foreach (_sample IN ITEMS hello_world input)
   set (_sample_root "${PS4_SDK}/samples/${_sample}")
@@ -81,7 +83,10 @@ execute_process (
   COMMAND "${PS4_PYTHON}" "${PS4_ICON_SCRIPT}" "${PS4_PKG_ROOT}/sce_sys/icon0.png"
   COMMAND_ERROR_IS_FATAL ANY
 )
-set (_files eboot.bin sce_sys/param.sfo sce_sys/icon0.png main.dcb key2joy.cfg)
+set (_files eboot.bin sce_sys/param.sfo sce_sys/icon0.png key2joy.cfg)
+if (PS4_HELLO)
+  list (APPEND _files main.dcb)
+endif ()
 if (EXISTS "${PS4_PKG_ROOT}/sce_sys/about/right.sprx")
   list (APPEND _files sce_sys/about/right.sprx)
 endif ()

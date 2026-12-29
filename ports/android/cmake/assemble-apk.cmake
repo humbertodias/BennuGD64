@@ -28,7 +28,9 @@ configure_file ("${_cxx}" "${_jni}/libc++_shared.so" COPYONLY)
 if (DEMOS)   # none for a native game (HostDemos.cmake)
   file (COPY ${DEMOS} DESTINATION "${_app}/assets")
 endif ()
-configure_file ("${HELLO}" "${_app}/assets/main.dcb" COPYONLY)
+if (HELLO)   # none for a native game (HostDemos.cmake)
+  configure_file ("${HELLO}" "${_app}/assets/main.dcb" COPYONLY)
+endif ()
 file (WRITE "${WORK}/local.properties" "sdk.dir=$ENV{ANDROID_HOME}\n")
 execute_process (COMMAND "${GRADLE}" --no-daemon --no-watch-fs
     "-PbennugdMinSdk=${API}" "-PbennugdCompileSdk=${COMPILE_SDK}" "-PbennugdBuildTools=${BUILD_TOOLS}"

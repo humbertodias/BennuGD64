@@ -37,11 +37,11 @@ add_custom_command (OUTPUT "${_ps4_pkg}"
     "-DPS4_SDK=${OO_PS4_TOOLCHAIN}"
     "-DPS4_ASSETS=${_ps4_assets}"
     "-DPS4_DEMOS=${_ps4_dcbs}"
-    "-DPS4_HELLO=${_ps4_dcb_dir}/hello.dcb"
+    "-DPS4_HELLO=${_ps4_dcbs_MAIN}"
     "-DPS4_PKG_ROOT=${_ps4_pkg_root}"
     "-DPS4_OUTPUT=${_ps4_pkg}"
     -P "${_ps4_package_script}"
-  DEPENDS bgdi ${_ps4_dcbs} "${_ps4_dcb_dir}/hello.dcb" ${_ps4_sdk_files} "${_ps4_manifest}"
+  DEPENDS bgdi ${_ps4_dcbs} ${_ps4_dcbs_MAIN} ${_ps4_sdk_files} "${_ps4_manifest}"
     "${_ps4_assets}/pkg.env" "${_ps4_assets}/key2joy.cfg"
     "${_ps4_package_script}" "${_ps4_icon_script}"
     "${BENNUGD_PS4_CREATE_FSELF}" "${BENNUGD_PS4_PKGTOOL}" "${BENNUGD_PS4_CREATE_GP4}"
@@ -51,4 +51,6 @@ add_custom_command (OUTPUT "${_ps4_pkg}"
 add_custom_target (ps4_package ALL DEPENDS "${_ps4_pkg}")
 
 install (FILES "${_ps4_pkg}" "${_ps4_pkg_root}/eboot.bin" "${_ps4_assets}/key2joy.cfg" DESTINATION .)
-install (FILES "${_ps4_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)
+if (_ps4_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_ps4_dcbs_MAIN}" DESTINATION . RENAME main.dcb)
+endif ()

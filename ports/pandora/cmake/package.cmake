@@ -10,12 +10,14 @@ add_custom_command (OUTPUT "${_pandora_pnd}"
   COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_pandora_tree}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${_pandora_tree}"
   COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:bgdi>" "${_pandora_xml}" ${_pandora_dcbs} "${_pandora_tree}"
-  COMMAND "${CMAKE_COMMAND}" -E copy "${_pandora_dcb_dir}/hello.dcb" "${_pandora_tree}/main.dcb"
+  COMMAND "${CMAKE_COMMAND}" "-DSRC=${_pandora_dcbs_MAIN}" "-DDST=${_pandora_tree}/main.dcb" -P "${BENNUGD_COPY_OPTIONAL}"
   COMMAND "${BENNUGD_MKSQUASHFS}" "${_pandora_tree}" "${_pandora_pnd}.tmp" -all-root -noappend -no-xattrs
   COMMAND "${CMAKE_COMMAND}" -E rename "${_pandora_pnd}.tmp" "${_pandora_pnd}"
-  DEPENDS bgdi ${_pandora_dcbs} "${_pandora_dcb_dir}/hello.dcb" "${_pandora_xml}" "${CMAKE_CURRENT_BINARY_DIR}/pandora-demos.txt"
+  DEPENDS bgdi ${_pandora_dcbs} ${_pandora_dcbs_MAIN} "${_pandora_xml}" "${CMAKE_CURRENT_BINARY_DIR}/pandora-demos.txt"
   VERBATIM
 )
 add_custom_target (pandora_package ALL DEPENDS "${_pandora_pnd}")
 install (FILES "${_pandora_pnd}" "${_pandora_xml}" ${_pandora_dcbs} DESTINATION .)
-install (FILES "${_pandora_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)
+if (_pandora_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_pandora_dcbs_MAIN}" DESTINATION . RENAME main.dcb)
+endif ()

@@ -31,13 +31,13 @@ add_custom_command (OUTPUT "${_switch_nro}"
   COMMAND "${CMAKE_COMMAND}" -E remove_directory "${_switch_romfs}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${_switch_romfs}"
   ${_switch_copy_demos}
-  COMMAND "${CMAKE_COMMAND}" -E copy "${_switch_dcb_dir}/hello.dcb" "${_switch_romfs}/main.dcb"
+  COMMAND "${CMAKE_COMMAND}" "-DSRC=${_switch_dcbs_MAIN}" "-DDST=${_switch_romfs}/main.dcb" -P "${BENNUGD_COPY_OPTIONAL}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_switch_assets}/key2joy.cfg" "${_switch_romfs}"
-  COMMAND "${BENNUGD_NACPTOOL}" --create BennuGD64 BennuGD64 "${BENNUGD_PACKAGE_VERSION}" "${_switch_nacp}"
+  COMMAND "${BENNUGD_NACPTOOL}" --create "${BENNUGD_TITLE}" BennuGD64 "${BENNUGD_PACKAGE_VERSION}" "${_switch_nacp}"
   COMMAND "${BENNUGD_ELF2NRO}" "$<TARGET_FILE:bgdi>" "${_switch_nro_tmp}"
     "--nacp=${_switch_nacp}" "--romfsdir=${_switch_romfs}" ${_switch_icon_args}
   COMMAND "${CMAKE_COMMAND}" -E rename "${_switch_nro_tmp}" "${_switch_nro}"
-  DEPENDS bgdi ${_switch_dcbs} "${_switch_dcb_dir}/hello.dcb" "${_switch_assets}/key2joy.cfg" "${_switch_manifest}"
+  DEPENDS bgdi ${_switch_dcbs} ${_switch_dcbs_MAIN} "${_switch_assets}/key2joy.cfg" "${_switch_manifest}"
     "${BENNUGD_NACPTOOL}" "${BENNUGD_ELF2NRO}" ${_switch_icon}
   COMMENT "Packaging bennugd64.nro"
   VERBATIM

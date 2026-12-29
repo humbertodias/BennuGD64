@@ -23,13 +23,17 @@ packaged for a port, in `out/<preset>` next to it:
 cmake -P scripts/native.cmake switch mygame.prg                  # out/switch-package/bennugd64.nro
 cmake -P scripts/native.cmake windows-static mygame.prg          # out/windows-static/mygame.exe
 cmake -P scripts/native.cmake static mygame.prg --local --files data.txt
+cmake -P scripts/native.cmake psp mygame.prg --title "My Game"
 ```
 
 - A port alone builds `<port>-package`, as in `scripts/build.cmake`; Libretro
   presets are refused (a core runs DCBs).
 - Static desktop presets (`static`, `windows-static`, `macos-*-static`) give
   only the game, named after the program, and the licenses; the others give
-  the port's package, still named `bennugd64.*`, without the demos (below).
+  the port's package, still named `bennugd64.*`, with the game alone (below).
+- `--title` is the title the package shows (Dreamcast, PS3, PSP, Switch and
+  Vita); it defaults to the program's name. `BENNUGD_PACKAGE_TITLE` is the
+  same for any build; empty, it is BennuGD64.
 - `--local` builds with this machine's toolchain instead of Docker.
   `--out <dir>` changes the output folder. `--files` embeds files in the DCB.
 - It builds in trees of its own, `build-docker/native/` (or `build-native/`
@@ -66,13 +70,11 @@ this build's own, or in a cross build one built with the `host` preset in
 packages). With `BENNUGD_NATIVE_PRG`, the CTest smokes are not added: `bgdi` is
 not the interpreter. `bgdi-debug` still is.
 
-The port packages carry no demos then (`ports/shared/cmake/HostDemos.cmake`).
-The `main.dcb` a port puts in its package is the game's own DCB: the game runs
-the copy inside its executable, and the port's startup still finds a
-`main.dcb`, as with the interpreter. The startups of PS2, PS3, PS4, PS5, Vita,
-Wii, Xbox and Xbox 360 show a "main.dcb not found" screen and stop when there
-is none; in a native build they skip it (`BGD_NATIVE` in `ports/*/src`), so
-that `main.dcb` can go once a package has run on its target without it.
+The port packages then carry the game and the port's own files, without the
+demos or a `main.dcb` (`ports/shared/cmake/HostDemos.cmake`): the program is
+in the executable. The startups of PS2, PS3, PS4, PS5, Vita, Wii, Xbox and
+Xbox 360 show a "main.dcb not found" screen and stop when there is none; in
+a native build they skip it (`BGD_NATIVE` in `ports/*/src`).
 
 ## Running on a target
 
@@ -100,6 +102,7 @@ RetroArch -L <core> <package> --max-frames=900 --max-frames-ss --max-frames-ss-p
 | Wii | Dolphin (RetroArch core, `video_driver = "glcore"`) | same as the host |
 | Switch | Ryujinx (the file on its SD card) | same as the host |
 | PS3 | RPCS3 (`--no-gui bgdi.elf`, the file in `dev_hdd0/tmp`) | same as the host, after the fix below |
+| Vita | Vita3K (`Vita3K bennugd64.vpk` installs and runs it, the file in `ux0:data/bennugd64`) | same as the host |
 | PS2 | PCSX2 (RetroArch core) | not seen: the core boots the disc but shows nothing, with the interpreter's package too |
 
 On PS3, every float parameter of a system function came out as 0 or NaN,
@@ -109,8 +112,12 @@ high half of the slot. They now read it with `bgd_param_float` (`bgddl.h`),
 the low 32 bits, as the VM does; on little-endian and 32-bit machines that is
 the same value as before.
 
+These packages had no `main.dcb`: the game ran from the program alone.
+
 PPSSPP loads `bgdi.elf` instead of `EBOOT.PBP` when both are in the folder;
-run `EBOOT.PBP` from a folder of its own.
+run `EBOOT.PBP` from a folder of its own. RetroArch pauses when its window
+loses focus (`pause_nonactive`), and then never reaches `--max-frames`: set
+`pause_nonactive = "false"` in the config given with `--appendconfig`.
 
 ## How it works
 
@@ -277,10 +284,12 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   PS2, PS3, PS4, PSP, Vita, Dreamcast, Wii, Xbox, Xbox 360, Android, Pandora,
   Zeebo and Windows, and `BENNUGD_NATIVE_PRG` built a game for the web.
   Linux arm64 (all of `tests/native`, in Docker), macOS, and PSP, Dreamcast,
-  Wii, Switch and PS3 in emulators have run one ("Running on a target"); no
+  Wii, Switch, PS3 and Vita in emulators have run one ("Running on a target"); no
   console has. PS5, iOS and tvOS have not been built native.
-- A port package still carries the DCB twice (in the executable and as
-  `main.dcb`), is named `bennugd64.*` and has BennuGD64's title and icon.
+- A port package is still named `bennugd64.*` and has BennuGD64's icon and
+  title ID (PS3 `BGD300001`, Vita `BGDV00001`...), so two native games
+  replace each other when installed. Wii (`meta.xml`), Pandora (`PXML.xml`),
+  Android and PS4 still show BennuGD64 as the title.
 - The DCB goes in the C as one byte per `0x..` literal. A DCB with large
   embedded assets makes a large C file that is slow to compile; it has only
   been tried with the test programs (up to 67 KB).
@@ -294,8 +303,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 ## Next steps
 
 1. Run the native packages on real consoles and on the ports no emulator
-   here runs (PS2, PS4, Vita, Xbox, Android...), then drop `main.dcb` from
-   them and give them the game's name and icon.
+   here runs (PS2, PS4, Vita, Xbox, Android...), and give the packages the
+   game's file name, icon and title ID, and its title on the rest of the
+   ports.
 2. A standalone C project (`--project`, as BennuGD3's `bgd3c` does) built
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the

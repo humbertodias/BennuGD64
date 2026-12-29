@@ -41,18 +41,20 @@ add_custom_command (OUTPUT "${_ps2_iso}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${_ps2_disc}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_ps2_assets}/SYSTEM.CNF" "${_ps2_disc}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_ps2_elf}" "${_ps2_disc}/BGDI.ELF"
-  COMMAND "${CMAKE_COMMAND}" -E copy "${_ps2_dcb_dir}/hello.dcb" "${_ps2_disc}/MAIN.DCB"
+  COMMAND "${CMAKE_COMMAND}" "-DSRC=${_ps2_dcbs_MAIN}" "-DDST=${_ps2_disc}/MAIN.DCB" -P "${BENNUGD_COPY_OPTIONAL}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_ps2_assets}/key2joy.cfg" "${_ps2_disc}/KEY2JOY.CFG"
   COMMAND "${CMAKE_COMMAND}" "-DISO_TOOL=${_ps2_iso_tool}" "-DISO_XORRISO=${_ps2_xorriso}"
     "-DISO_ROOT=${_ps2_disc}" "-DISO_OUTPUT=${_ps2_iso}" -P "${_ps2_make_iso}"
-  DEPENDS "${_ps2_elf}" "${_ps2_dcb_dir}/hello.dcb" "${_ps2_assets}/SYSTEM.CNF"
+  DEPENDS "${_ps2_elf}" ${_ps2_dcbs_MAIN} "${_ps2_assets}/SYSTEM.CNF"
     "${_ps2_assets}/key2joy.cfg" "${_ps2_make_iso}" "${_ps2_iso_tool}"
   COMMENT "Packaging bennugd64.iso"
   VERBATIM
 )
-add_custom_target (ps2_package ALL DEPENDS "${_ps2_iso}" ${_ps2_dcbs} "${_ps2_dcb_dir}/hello.dcb")
+add_custom_target (ps2_package ALL DEPENDS "${_ps2_iso}" ${_ps2_dcbs} ${_ps2_dcbs_MAIN})
 
 install (PROGRAMS "${_ps2_elf}" DESTINATION .)
 install (FILES "${_ps2_iso}" "${_ps2_assets}/SYSTEM.CNF" "${_ps2_assets}/key2joy.cfg"
   ${_ps2_dcbs} DESTINATION .)
-install (FILES "${_ps2_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)
+if (_ps2_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_ps2_dcbs_MAIN}" DESTINATION . RENAME main.dcb)
+endif ()

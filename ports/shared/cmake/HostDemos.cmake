@@ -4,34 +4,17 @@ function (bennugd_compile_demos demo_dir output)
   # The demos are compiled on the build machine, with a bgdc that runs there.
   bennugd_host_bgdc (_host_bgdc)
 
-  # A native game (BENNUGD_NATIVE_PRG, doc/native.md): the package carries no
-  # demos, and the hello.dcb that a port packages as main.dcb is the game's own
-  # DCB. The game runs the copy inside its executable; the port's startup still
-  # finds a main.dcb, as it does with the interpreter.
+  # <output>_MAIN is the DCB a port packages as main.dcb: hello.dcb, or nothing
+  # for a native game (BENNUGD_NATIVE_PRG, doc/native.md), whose program is in
+  # its executable; it has no demos either. BENNUGD_COPY_OPTIONAL copies a
+  # main.dcb that may be empty: cmake -DSRC=<_MAIN> -DDST=<path> -P it.
+  set (BENNUGD_COPY_OPTIONAL "${CMAKE_SOURCE_DIR}/ports/shared/cmake/copy_optional.cmake" PARENT_SCOPE)
   if (BENNUGD_NATIVE_PRG)
-    get_filename_component (_prg "${BENNUGD_NATIVE_PRG}" ABSOLUTE)
-    get_filename_component (_prg_dir "${_prg}" DIRECTORY)
-    set (_files_args)
-    set (_files_deps)
-    foreach (_file IN LISTS BENNUGD_NATIVE_FILES)
-      list (APPEND _files_args "${_file}")
-      list (APPEND _files_deps "${_prg_dir}/${_file}")
-    endforeach ()
-    if (_files_args)
-      list (PREPEND _files_args -f)   # -f takes every argument after it: keep it last
-    endif ()
-    add_custom_command (OUTPUT "${demo_dir}/hello.dcb"
-      COMMAND "${CMAKE_COMMAND}" -E make_directory "${demo_dir}"
-      COMMAND "${_host_bgdc}" -o "${demo_dir}/hello.dcb" "${_prg}" ${_files_args}
-      WORKING_DIRECTORY "${_prg_dir}"
-      DEPENDS bennugd_host_bgdc_target "${_host_bgdc}" "${_prg}" ${_files_deps}
-      VERBATIM
-    )
-    # Each port's package target lists hello.dcb among its DEPENDS: the build
-    # presets build that target, not all.
     set ("${output}" "" PARENT_SCOPE)
+    set ("${output}_MAIN" "" PARENT_SCOPE)
     return ()
   endif ()
+  set ("${output}_MAIN" "${demo_dir}/hello.dcb" PARENT_SCOPE)
 
   file (GLOB _demo_sources CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/*.prg")

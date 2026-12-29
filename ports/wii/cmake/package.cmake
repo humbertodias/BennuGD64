@@ -38,9 +38,11 @@ add_custom_command (OUTPUT "${_wii_elf}"
   VERBATIM
 )
 
-add_custom_target (wii_package ALL DEPENDS "${_wii_dol}" "${_wii_elf}" ${_wii_dcbs} "${_wii_dcb_dir}/hello.dcb")
+add_custom_target (wii_package ALL DEPENDS "${_wii_dol}" "${_wii_elf}" ${_wii_dcbs} ${_wii_dcbs_MAIN})
 
 install (PROGRAMS "${_wii_elf}" DESTINATION .)
 install (FILES "${_wii_dol}" "${_wii_package}/meta.xml" "${_wii_assets}/key2joy.cfg"
   ${_wii_dcbs} DESTINATION apps/bennugd64)
-install (FILES "${_wii_dcb_dir}/hello.dcb" DESTINATION apps/bennugd64 RENAME main.dcb)
+if (_wii_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
+  install (FILES "${_wii_dcbs_MAIN}" DESTINATION apps/bennugd64 RENAME main.dcb)
+endif ()

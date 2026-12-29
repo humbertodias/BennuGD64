@@ -18,6 +18,7 @@
 #include "main_ps3.h"
 #include "files.h"
 #include "files_ps3.h"
+#include "bgd_platform.h"
 
 #ifndef BENNUGD_PS3_TITLE_ID
 #define BENNUGD_PS3_TITLE_ID "BGD300001"
@@ -47,10 +48,10 @@ static void ps3_mkdir_p( const char * path )
 static void ps3_redirect_stdio( void )
 {
     ps3_mkdir_p( "/dev_hdd0/tmp" );
-    ps3_mkdir_p( "/dev_hdd0/tmp/bennugd64" );
-    if ( !freopen( "/dev_hdd0/tmp/bennugd64/bgdi.log", "w", stdout ) )
+    ps3_mkdir_p( "/dev_hdd0/tmp/" BGD_PACKAGE_DIR );
+    if ( !freopen( "/dev_hdd0/tmp/" BGD_PACKAGE_DIR "/bgdi.log", "w", stdout ) )
         return;
-    if ( !freopen( "/dev_hdd0/tmp/bennugd64/bgdi.log", "a", stderr ) )
+    if ( !freopen( "/dev_hdd0/tmp/" BGD_PACKAGE_DIR "/bgdi.log", "a", stderr ) )
         return;
     setvbuf( stdout, NULL, _IONBF, 0 );
     setvbuf( stderr, NULL, _IONBF, 0 );
@@ -138,8 +139,8 @@ static void ps3_add_search_paths( const char * root )
 static void ps3_use_dcb( const char * dcb_path )
 {
     static const char * extra[] = {
-        "/dev_usb000/bennugd64/",
-        "/dev_hdd0/tmp/bennugd64/",
+        "/dev_usb000/" BGD_PACKAGE_DIR "/",
+        "/dev_hdd0/tmp/" BGD_PACKAGE_DIR "/",
         "/dev_hdd0/game/" BENNUGD_PS3_TITLE_ID "/USRDIR/",
         "/app_home/",
         NULL
@@ -207,13 +208,13 @@ static void ps3_missing_dcb( void )
         SDL_SetRenderDrawColor( renderer, 255, 255, 255, 255 );
         SDL_RenderDebugText( renderer, 16, 24, "BennuGD64: main.dcb not found" );
         SDL_RenderDebugText( renderer, 16, 56, "Copy a game DCB to:" );
-        SDL_RenderDebugText( renderer, 16, 72, "/dev_usb000/bennugd64/main.dcb" );
-        SDL_RenderDebugText( renderer, 16, 88, "or /dev_hdd0/tmp/bennugd64/main.dcb" );
+        SDL_RenderDebugText( renderer, 16, 72, "/dev_usb000/" BGD_PACKAGE_DIR "/main.dcb" );
+        SDL_RenderDebugText( renderer, 16, 88, "or /dev_hdd0/tmp/" BGD_PACKAGE_DIR "/main.dcb" );
         SDL_RenderDebugText( renderer, 16, 120, "The PKG also looks in USRDIR:" );
         SDL_RenderDebugText( renderer, 16, 136, "/dev_hdd0/game/" BENNUGD_PS3_TITLE_ID "/USRDIR/main.dcb" );
         SDL_RenderDebugText( renderer, 16, 168, "Compile with this tree's" );
         SDL_RenderDebugText( renderer, 16, 184, "host-preset bgdc (not PC Bennu)." );
-        SDL_RenderDebugText( renderer, 16, 216, "Log: /dev_hdd0/tmp/bennugd64/bgdi.log" );
+        SDL_RenderDebugText( renderer, 16, 216, "Log: /dev_hdd0/tmp/" BGD_PACKAGE_DIR "/bgdi.log" );
         SDL_RenderDebugText( renderer, 16, 232, "CROSS / START / SELECT: quit" );
         SDL_RenderPresent( renderer );
         SDL_Delay( 16 );
@@ -223,8 +224,8 @@ static void ps3_missing_dcb( void )
 char * bgdi_ps3_startup( int argc, char * argv[], int * standalone )
 {
     static const char * bundled[] = {
-        "/dev_usb000/bennugd64/main.dcb",
-        "/dev_hdd0/tmp/bennugd64/main.dcb",
+        "/dev_usb000/" BGD_PACKAGE_DIR "/main.dcb",
+        "/dev_hdd0/tmp/" BGD_PACKAGE_DIR "/main.dcb",
         "/dev_hdd0/game/" BENNUGD_PS3_TITLE_ID "/USRDIR/main.dcb",
         "/app_home/main.dcb",
         "main.dcb",
@@ -241,8 +242,8 @@ char * bgdi_ps3_startup( int argc, char * argv[], int * standalone )
     if ( argc >= 1 && argv && argv[0] )
         ps3_chdir_from_argv0( argv[0] );
 
-    file_addp( "/dev_usb000/bennugd64/" );
-    file_addp( "/dev_hdd0/tmp/bennugd64/" );
+    file_addp( "/dev_usb000/" BGD_PACKAGE_DIR "/" );
+    file_addp( "/dev_hdd0/tmp/" BGD_PACKAGE_DIR "/" );
     file_addp( "/dev_hdd0/game/" BENNUGD_PS3_TITLE_ID "/USRDIR/" );
     file_addp( "/app_home/" );
     file_addp( "." );

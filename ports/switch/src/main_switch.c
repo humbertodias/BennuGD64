@@ -10,6 +10,7 @@
 
 #include "main_switch.h"
 #include "files.h"
+#include "bgd_platform.h"
 
 static int switch_readable( const char * path )
 {
@@ -26,7 +27,7 @@ static int switch_readable( const char * path )
 
 char * bgdi_switch_startup( int argc, char * argv[], int * standalone )
 {
-    static const char * sd_dcb = "sdmc:/switch/bennugd64/main.dcb";
+    static const char * sd_dcb = "sdmc:/switch/" BGD_PACKAGE_DIR "/main.dcb";
     static const char * bundled[] = {
         "romfs:/main.dcb", "main.dcb", NULL
     };
@@ -45,7 +46,7 @@ char * bgdi_switch_startup( int argc, char * argv[], int * standalone )
 
     if ( argc >= 2 )
     {
-        file_addp( "sdmc:/switch/bennugd64" );
+        file_addp( "sdmc:/switch/" BGD_PACKAGE_DIR );
         file_addp( "romfs:/" );
         chdir( "romfs:/" );
         return NULL;
@@ -55,14 +56,14 @@ char * bgdi_switch_startup( int argc, char * argv[], int * standalone )
     if ( switch_readable( sd_dcb ) )
     {
         fprintf( stderr, "bgdi: sdmc main.dcb overrides the NRO\n" );
-        file_addp( "sdmc:/switch/bennugd64" );
+        file_addp( "sdmc:/switch/" BGD_PACKAGE_DIR );
         file_addp( "romfs:/" );
-        chdir( "sdmc:/switch/bennugd64" );
+        chdir( "sdmc:/switch/" BGD_PACKAGE_DIR );
         return ( char * ) sd_dcb;
     }
 
     file_addp( "romfs:/" );
-    file_addp( "sdmc:/switch/bennugd64" );
+    file_addp( "sdmc:/switch/" BGD_PACKAGE_DIR );
     chdir( "romfs:/" );
 
     for ( k = 0 ; bundled[k] ; k++ )

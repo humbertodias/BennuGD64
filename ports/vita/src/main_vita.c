@@ -22,6 +22,7 @@
 #include "main_vita.h"
 #include "files.h"
 #include "files_vita.h"
+#include "bgd_platform.h"
 
 /* vitasdk newlib default heap is too small for Bennu + SDL3. */
 int _newlib_heap_size_user = 168 * 1024 * 1024;
@@ -47,11 +48,11 @@ static int vita_arg_is_dcb( const char * a )
 static void vita_redirect_stdio( void )
 {
     mkdir( "ux0:/data", 0777 );
-    mkdir( "ux0:/data/bennugd64", 0777 );
-    if ( !freopen( "ux0:/data/bennugd64/bgdi.log", "w", stdout ) )
+    mkdir( "ux0:/data/" BGD_PACKAGE_DIR, 0777 );
+    if ( !freopen( "ux0:/data/" BGD_PACKAGE_DIR "/bgdi.log", "w", stdout ) )
         return;
     /* "a" so the second open does not truncate the first. */
-    if ( !freopen( "ux0:/data/bennugd64/bgdi.log", "a", stderr ) )
+    if ( !freopen( "ux0:/data/" BGD_PACKAGE_DIR "/bgdi.log", "a", stderr ) )
         return;
     setvbuf( stdout, NULL, _IONBF, 0 );
     setvbuf( stderr, NULL, _IONBF, 0 );
@@ -124,8 +125,8 @@ static void vita_use_dcb( const char * dcb_path )
     root = file_vita_root();
     chdir( root );
     vita_add_search_paths( root );
-    if ( strcmp( root, "ux0:/data/bennugd64/" ) != 0 )
-        vita_add_search_paths( "ux0:/data/bennugd64/" );
+    if ( strcmp( root, "ux0:/data/" BGD_PACKAGE_DIR "/" ) != 0 )
+        vita_add_search_paths( "ux0:/data/" BGD_PACKAGE_DIR "/" );
     if ( strcmp( root, "app0:/" ) != 0 )
         vita_add_search_paths( "app0:/" );
     file_addp( "." );
@@ -178,12 +179,12 @@ static void vita_missing_dcb( void )
         SDL_SetRenderDrawColor( renderer, 255, 255, 255, 255 );
         SDL_RenderDebugText( renderer, 16, 24, "BennuGD64: main.dcb not found" );
         SDL_RenderDebugText( renderer, 16, 56, "Copy a game DCB to:" );
-        SDL_RenderDebugText( renderer, 16, 72, "ux0:/data/bennugd64/main.dcb" );
+        SDL_RenderDebugText( renderer, 16, 72, "ux0:/data/" BGD_PACKAGE_DIR "/main.dcb" );
         SDL_RenderDebugText( renderer, 16, 104, "The VPK also looks in:" );
         SDL_RenderDebugText( renderer, 16, 120, "app0:/main.dcb" );
         SDL_RenderDebugText( renderer, 16, 152, "Compile with this tree's" );
         SDL_RenderDebugText( renderer, 16, 168, "host-preset bgdc (not PC Bennu)." );
-        SDL_RenderDebugText( renderer, 16, 200, "Log: ux0:/data/bennugd64/bgdi.log" );
+        SDL_RenderDebugText( renderer, 16, 200, "Log: ux0:/data/" BGD_PACKAGE_DIR "/bgdi.log" );
         SDL_RenderDebugText( renderer, 16, 216, "CROSS / START / SELECT: quit" );
         SDL_RenderPresent( renderer );
         SDL_Delay( 16 );
@@ -193,7 +194,7 @@ static void vita_missing_dcb( void )
 char * bgdi_vita_startup( int argc, char * argv[], int * standalone )
 {
     static const char * bundled[] = {
-        "ux0:/data/bennugd64/main.dcb",
+        "ux0:/data/" BGD_PACKAGE_DIR "/main.dcb",
         "app0:/main.dcb",
         "main.dcb",
         NULL

@@ -51,6 +51,15 @@ if (NOT "$ENV{BENNUGD_NATIVE_PRG}" STREQUAL "")
   endif ()
   append_args (_command -e "BENNUGD_NATIVE_PRG=/src/${_native_rel}")
 endif ()
+# The packages' icons (scripts/package-icons.py): a folder in the checkout too.
+if (NOT "$ENV{BENNUGD_PACKAGE_ICONS}" STREQUAL "")
+  get_filename_component (_icons "$ENV{BENNUGD_PACKAGE_ICONS}" ABSOLUTE)
+  file (RELATIVE_PATH _icons_rel "${_source}" "${_icons}")
+  if (_icons_rel MATCHES "^\\.\\./" OR IS_ABSOLUTE "${_icons_rel}")
+    message (FATAL_ERROR "BENNUGD_PACKAGE_ICONS must be inside ${_source} for a Docker build: ${_icons}")
+  endif ()
+  append_args (_command -e "BENNUGD_PACKAGE_ICONS=/src/${_icons_rel}")
+endif ()
 append_args (_command -e BENNUGD_NATIVE_FILES -e BENNUGD_PACKAGE_TITLE
   -e BENNUGD_PACKAGE_NAME -e BENNUGD_PACKAGE_ID)
 

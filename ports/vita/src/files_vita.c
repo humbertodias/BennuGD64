@@ -13,11 +13,12 @@
 #include "files_native.h"
 #include "files_st.h"
 #include "files_vita.h"
+#include "bgd_platform.h"
 
-static char vita_root[ __MAX_PATH ] = "ux0:/data/bennugd64/";
+static char vita_root[ __MAX_PATH ] = "ux0:/data/" BGD_PACKAGE_DIR "/";
 
 static const char * vita_fallbacks[] = {
-    "ux0:/data/bennugd64/",
+    "ux0:/data/" BGD_PACKAGE_DIR "/",
     "app0:/",
     NULL
 };

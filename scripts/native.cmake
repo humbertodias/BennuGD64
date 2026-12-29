@@ -1,7 +1,7 @@
 cmake_minimum_required (VERSION 3.19)
 
 # Builds a BennuGD program as a native game, packaged for a port (doc/native.md).
-#   cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--files <file>...]
+#   cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--icon <png>] [--files <file>...]
 #
 # <preset|port>  as in scripts/build.cmake: a port alone builds <port>-package.
 # --local        build with this machine's toolchain (cmake --preset), not in Docker.
@@ -15,6 +15,8 @@ cmake_minimum_required (VERSION 3.19)
 # --id           five digits for the title IDs (PS3 BGD3xxxxx, PS4 BGDGxxxxx, Vita
 #                BGDVxxxxx, Android org.bennugd.gamexxxxx); default from the name.
 #                Games with different IDs install side by side.
+# --icon         a PNG for the packages' icons, converted for each port by
+#                scripts/package-icons.py (needs python3 on this machine).
 # --files        files to embed in the DCB (bgdc -f), relative to the program's folder.
 #
 # The build uses trees of its own (build-docker/native/, or build-native/ with --local),
@@ -36,7 +38,7 @@ while (_index LESS CMAKE_ARGC)
   math (EXPR _index "${_index} + 1")
 endwhile ()
 
-set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--files <file>...]")
+set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--icon <png>] [--files <file>...]")
 set (_name "")
 set (_prg "")
 set (_local OFF)
@@ -44,6 +46,7 @@ set (_out "")
 set (_title "")
 set (_pkg_name "")
 set (_pkg_id "")
+set (_icon "")
 set (_files)
 set (_mode "")
 foreach (_arg IN LISTS _args)
@@ -60,6 +63,8 @@ foreach (_arg IN LISTS _args)
     set (_mode name)
   elseif (_arg STREQUAL "--id")
     set (_mode id)
+  elseif (_arg STREQUAL "--icon")
+    set (_mode icon)
   elseif (_mode STREQUAL "out")
     set (_out "${_arg}")
     set (_mode "")
@@ -71,6 +76,9 @@ foreach (_arg IN LISTS _args)
     set (_mode "")
   elseif (_mode STREQUAL "id")
     set (_pkg_id "${_arg}")
+    set (_mode "")
+  elseif (_mode STREQUAL "icon")
+    get_filename_component (_icon "${_arg}" ABSOLUTE)
     set (_mode "")
   elseif (_mode STREQUAL "files")
     list (APPEND _files "${_arg}")
@@ -143,6 +151,23 @@ endif ()
 set (ENV{BENNUGD_PACKAGE_NAME} "${_pkg_name}")
 set (ENV{BENNUGD_PACKAGE_ID} "${_pkg_id}")
 message (STATUS "Package ${_pkg_name}, title \"${_title}\", ID ${_pkg_id}")
+# The icons, made here: the build images need no Python. In the checkout, so that
+# a Docker build sees them.
+set (ENV{BENNUGD_PACKAGE_ICONS} "")
+if (NOT _icon STREQUAL "")
+  if (NOT EXISTS "${_icon}")
+    message (FATAL_ERROR "--icon: ${_icon} does not exist")
+  endif ()
+  find_program (_python python3 REQUIRED)
+  set (_icons "${_source}/build-docker/native/icons/${_game}")
+  file (REMOVE_RECURSE "${_icons}")
+  execute_process (COMMAND "${_python}" -I "${_source}/scripts/package-icons.py" "${_icon}" "${_icons}"
+    RESULT_VARIABLE _icons_result)
+  if (NOT _icons_result EQUAL 0)
+    message (FATAL_ERROR "--icon: scripts/package-icons.py failed on ${_icon}")
+  endif ()
+  set (ENV{BENNUGD_PACKAGE_ICONS} "${_icons}")
+endif ()
 if (_local)
   set (ENV{BENNUGD_NATIVE_PRG} "${_prg}")
   set (ENV{BENNUGD_BUILD_PREFIX} "build-native/")

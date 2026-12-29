@@ -16,11 +16,9 @@
 
 #include "main_wii.h"
 
-#ifndef BGD_PACKAGE_DIR
-#define BGD_PACKAGE_DIR "bennugd64"   /* the package's name (CMakeLists.txt) */
-#endif
 #include "files.h"
 #include "dirs.h"
+#include "bgd_platform.h"
 
 static void wii_banner( const char * msg )
 {

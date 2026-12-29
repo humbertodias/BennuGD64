@@ -10,8 +10,9 @@
 #include <unistd.h>
 
 #include "ps4_log.h"
+#include "bgd_platform.h"
 
-#define PS4_LOG_PATH "/data/bennugd64/bgdi.log"
+#define PS4_LOG_PATH "/data/" BGD_PACKAGE_DIR "/bgdi.log"
 
 static volatile sig_atomic_t handling_fatal_signal;
 static int ps4_log_fd = -1;
@@ -127,7 +128,7 @@ static void ps4_log_install_signal_handlers( void )
 int ps4_log_initialize( void )
 {
     mkdir( "/data", 0777 );
-    mkdir( "/data/bennugd64", 0777 );
+    mkdir( "/data/" BGD_PACKAGE_DIR, 0777 );
 
     ps4_log_fd = open( PS4_LOG_PATH,
                        O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0666 );

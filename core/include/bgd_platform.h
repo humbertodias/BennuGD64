@@ -86,4 +86,11 @@
 #define BGD_STANDALONE_INTERPRETER 1
 #endif
 
+/* The folder a console port reads and writes at run time (ux0:/data/<dir>/,
+ * sd:/apps/<dir>/...): the package's name, BENNUGD_PACKAGE_NAME, which
+ * CMakeLists.txt defines for consoles. */
+#ifndef BGD_PACKAGE_DIR
+#define BGD_PACKAGE_DIR "bennugd64"
+#endif
+
 #endif

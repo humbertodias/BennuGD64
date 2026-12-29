@@ -25,6 +25,7 @@ cmake -P scripts/native.cmake windows-static mygame.prg          # out/windows-s
 cmake -P scripts/native.cmake static mygame.prg --local --files data.txt
 cmake -P scripts/native.cmake psp mygame.prg --title "My Game"
 cmake -P scripts/native.cmake vita mygame.prg --name my-game --id 12345   # my-game.vpk, BGDV12345
+cmake -P scripts/native.cmake switch mygame.prg --icon icon.png
 ```
 
 - A port alone builds `<port>-package`, as in `scripts/build.cmake`; Libretro
@@ -43,8 +44,20 @@ cmake -P scripts/native.cmake vita mygame.prg --name my-game --id 12345   # my-g
   to a number from 10000 to 99999 made from the name, so games with other
   names install next to each other and next to BennuGD64 (`00001`). Two names
   can give the same number: `--id` then tells them apart.
-- `BENNUGD_PACKAGE_TITLE`, `BENNUGD_PACKAGE_NAME` and `BENNUGD_PACKAGE_ID` do
-  the same for any build; empty, they are BennuGD64, `bennugd64` and `00001`.
+- The name is also the folder a console reads and writes at run time
+  (`BGD_PACKAGE_DIR`, `bgd_platform.h`): Vita `ux0:/data/<name>/`, PS3
+  `/dev_usb000/<name>/` and `/dev_hdd0/tmp/<name>/`, PS4 `/data/<name>/`,
+  Switch `sdmc:/switch/<name>/`, Wii `sd:/apps/<name>/`, Xbox `E:\<name>\`,
+  Xbox 360 `uda:/<name>/`..., and where `key2joy.cfg` is looked for.
+- `--icon` takes a PNG; `scripts/package-icons.py` (Python's standard library
+  only, on the machine running the script) fits it into each port's icon:
+  PSP `ICON0.PNG` 144x80, PS3 `ICON0.PNG` 320x176, PS4 `icon0.png` 512x512,
+  Vita `icon0.png` 128x128 with a 256-colour palette, Switch 256x256 JPEG,
+  Wii `icon.png` 128x48, Pandora 64x64, Android launcher icons 48 to 192.
+  Dreamcast, PS2, Xbox, Xbox 360 and Zeebo packages get none.
+- `BENNUGD_PACKAGE_TITLE`, `BENNUGD_PACKAGE_NAME`, `BENNUGD_PACKAGE_ID` and
+  `BENNUGD_PACKAGE_ICONS` (a folder made by `package-icons.py`) do the same
+  for any build; empty, they are BennuGD64's.
 - `--local` builds with this machine's toolchain instead of Docker.
   `--out <dir>` changes the output folder. `--files` embeds files in the DCB.
 - It builds in trees of its own, `build-docker/native/` (or `build-native/`
@@ -297,11 +310,7 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   Linux arm64 (all of `tests/native`, in Docker), macOS, and PSP, Dreamcast,
   Wii, Switch, PS3 and Vita in emulators have run one ("Running on a target"); no
   console has. PS5, iOS and tvOS have not been built native.
-- Packages have BennuGD64's icon.
-- The folders a port reads and writes at run time keep the name `bennugd64`
-  (Vita `ux0:/data/bennugd64`, PS3 `/dev_usb000/bennugd64`, Switch
-  `sdmc:/switch/bennugd64`, Xbox `E:\bennugd64`...); only the Wii's follows
-  `--name`. Two native games share those folders.
+- PS5, iOS and tvOS keep `bennugd64` as their run-time folder.
 - Xbox (`default.xbe`), Xbox 360, Zeebo and PS2 have no title in their
   package.
 - The DCB goes in the C as one byte per `0x..` literal. A DCB with large
@@ -317,8 +326,7 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 ## Next steps
 
 1. Run the native packages on real consoles and on the ports no emulator
-   here runs (PS2, PS4, Xbox, Android...); give the packages the game's icon,
-   and the run-time folders the package's name.
+   here runs (PS2, PS4, Xbox, Android...).
 2. A standalone C project (`--project`, as BennuGD3's `bgd3c` does) built
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the

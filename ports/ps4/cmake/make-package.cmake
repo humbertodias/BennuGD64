@@ -87,10 +87,14 @@ _ps4_sfo_entry (TITLE Utf8 128 "${_TITLE}")
 _ps4_sfo_entry (TITLE_ID Utf8 12 "${_TITLE_ID}")
 _ps4_sfo_entry (VERSION Utf8 8 "${_VERSION}")
 
-execute_process (
-  COMMAND "${PS4_PYTHON}" "${PS4_ICON_SCRIPT}" "${PS4_PKG_ROOT}/sce_sys/icon0.png"
-  COMMAND_ERROR_IS_FATAL ANY
-)
+if (NOT "${PS4_ICON}" STREQUAL "")   # the game's (scripts/package-icons.py)
+  configure_file ("${PS4_ICON}" "${PS4_PKG_ROOT}/sce_sys/icon0.png" COPYONLY)
+else ()
+  execute_process (
+    COMMAND "${PS4_PYTHON}" "${PS4_ICON_SCRIPT}" "${PS4_PKG_ROOT}/sce_sys/icon0.png"
+    COMMAND_ERROR_IS_FATAL ANY
+  )
+endif ()
 set (_files eboot.bin sce_sys/param.sfo sce_sys/icon0.png key2joy.cfg)
 if (PS4_HELLO)
   list (APPEND _files main.dcb)

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "key2joy.h"
+#include "bgd_platform.h"
 
 #ifdef KEY2JOY_TEST
 typedef int SDL_Scancode;
@@ -340,51 +341,51 @@ int key2joy_load_file( const char * path )
 static const char * const * paths_for( const char * platform )
 {
     static const char * ps4[] = {
-        "/mnt/usb0/bennugd64/key2joy.cfg",
-        "/data/bennugd64/key2joy.cfg",
+        "/mnt/usb0/" BGD_PACKAGE_DIR "/key2joy.cfg",
+        "/data/" BGD_PACKAGE_DIR "/key2joy.cfg",
         "/app0/key2joy.cfg",
         "key2joy.cfg",
         NULL
     };
     static const char * ps5[] = {
-        "/mnt/usb0/bennugd64/key2joy.cfg",
-        "/data/bennugd64/key2joy.cfg",
-        "/user/homebrew/bennugd64/key2joy.cfg",
+        "/mnt/usb0/" BGD_PACKAGE_DIR "/key2joy.cfg",
+        "/data/" BGD_PACKAGE_DIR "/key2joy.cfg",
+        "/user/homebrew/" BGD_PACKAGE_DIR "/key2joy.cfg",
         "/app0/key2joy.cfg",
         "key2joy.cfg",
         NULL
     };
     static const char * ps3[] = {
-        "/dev_usb000/bennugd64/key2joy.cfg",
-        "/dev_hdd0/tmp/bennugd64/key2joy.cfg",
+        "/dev_usb000/" BGD_PACKAGE_DIR "/key2joy.cfg",
+        "/dev_hdd0/tmp/" BGD_PACKAGE_DIR "/key2joy.cfg",
         "/dev_hdd0/game/BGD300001/USRDIR/key2joy.cfg",
         "key2joy.cfg",
         NULL
     };
     static const char * ps2[] = {
-        "mass:bennugd64/key2joy.cfg",
-        "host:bennugd64/key2joy.cfg",
+        "mass:" BGD_PACKAGE_DIR "/key2joy.cfg",
+        "host:" BGD_PACKAGE_DIR "/key2joy.cfg",
         "key2joy.cfg",
         NULL
     };
     static const char * vita[] = {
-        "ux0:/data/bennugd64/key2joy.cfg",
+        "ux0:/data/" BGD_PACKAGE_DIR "/key2joy.cfg",
         "key2joy.cfg",
         NULL
     };
     static const char * wii[] = {
-        "sd:/apps/bennugd64/key2joy.cfg",
+        "sd:/apps/" BGD_PACKAGE_DIR "/key2joy.cfg",
         "key2joy.cfg",
         NULL
     };
     static const char * xbox[] = {
-        "D:\\bennugd64\\key2joy.cfg",
-        "E:\\bennugd64\\key2joy.cfg",
+        "D:\\" BGD_PACKAGE_DIR "\\key2joy.cfg",
+        "E:\\" BGD_PACKAGE_DIR "\\key2joy.cfg",
         "key2joy.cfg",
         NULL
     };
     static const char * xbox360[] = {
-        "game:\\bennugd64\\key2joy.cfg",
+        "game:\\" BGD_PACKAGE_DIR "\\key2joy.cfg",
         "key2joy.cfg",
         NULL
     };
@@ -401,7 +402,7 @@ static const char * const * paths_for( const char * platform )
         NULL
     };
     static const char * sw[] = {
-        "sdmc:/switch/bennugd64/key2joy.cfg",
+        "sdmc:/switch/" BGD_PACKAGE_DIR "/key2joy.cfg",
         "romfs:/key2joy.cfg",
         "key2joy.cfg",
         NULL

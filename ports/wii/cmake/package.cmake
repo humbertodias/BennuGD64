@@ -50,6 +50,10 @@ add_custom_target (wii_package ALL DEPENDS "${_wii_dol}" "${_wii_elf}" ${_wii_dc
 install (PROGRAMS "${_wii_elf}" DESTINATION .)
 install (FILES "${_wii_dol}" "${_wii_package}/meta.xml" "${_wii_assets}/key2joy.cfg"
   ${_wii_dcbs} DESTINATION apps/${BENNUGD_PKG_NAME})
+bennugd_package_icon (wii.png _wii_icon)   # the Homebrew Channel's icon.png
+if (_wii_icon)
+  install (FILES "${_wii_icon}" DESTINATION apps/${BENNUGD_PKG_NAME} RENAME icon.png)
+endif ()
 if (_wii_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
   install (FILES "${_wii_dcbs_MAIN}" DESTINATION apps/${BENNUGD_PKG_NAME} RENAME main.dcb)
 endif ()

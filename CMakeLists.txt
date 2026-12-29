@@ -265,6 +265,16 @@ if (BENNUGD_PKG_NAME STREQUAL "")
 elseif (NOT BENNUGD_PKG_NAME MATCHES "^[a-z0-9][a-z0-9_-]*$")
   message (FATAL_ERROR "BENNUGD_PACKAGE_NAME '${BENNUGD_PKG_NAME}': use lower-case letters, digits, '-' and '_'")
 endif ()
+# A folder made by scripts/package-icons.py: each port takes its icon from it.
+set (BENNUGD_PACKAGE_ICONS "" CACHE PATH "Folder of the port packages' icons (scripts/package-icons.py); empty keeps BennuGD64's")
+# bennugd_package_icon (<file> <var>): the icon's path in that folder, or empty.
+function (bennugd_package_icon file var)
+  set (_path "")
+  if (NOT BENNUGD_PACKAGE_ICONS STREQUAL "" AND EXISTS "${BENNUGD_PACKAGE_ICONS}/${file}")
+    set (_path "${BENNUGD_PACKAGE_ICONS}/${file}")
+  endif ()
+  set ("${var}" "${_path}" PARENT_SCOPE)
+endfunction ()
 set (BENNUGD_PKG_ID "${BENNUGD_PACKAGE_ID}")
 if (BENNUGD_PKG_ID STREQUAL "")
   set (BENNUGD_PKG_ID 00001)
@@ -275,8 +285,8 @@ endif ()
 string (REPLACE "&" "&amp;" BENNUGD_TITLE_XML "${BENNUGD_TITLE}")
 string (REPLACE "<" "&lt;" BENNUGD_TITLE_XML "${BENNUGD_TITLE_XML}")
 string (REPLACE ">" "&gt;" BENNUGD_TITLE_XML "${BENNUGD_TITLE_XML}")
-# The Wii runs from sd:/apps/<package name>/: its C sources need the name.
-if (BENNUGD_PLATFORM_WII)
+# Consoles read and write in a folder named after the package (bgd_platform.h).
+if (BENNUGD_CONSOLE)
   add_compile_definitions ("BGD_PACKAGE_DIR=\"${BENNUGD_PKG_NAME}\"")
 endif ()
 

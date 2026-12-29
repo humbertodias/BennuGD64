@@ -13,7 +13,7 @@ add_custom_command (OUTPUT "${_pandora_pnd}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_pandora_dcb_dir}/hello.dcb" "${_pandora_tree}/main.dcb"
   COMMAND "${BENNUGD_MKSQUASHFS}" "${_pandora_tree}" "${_pandora_pnd}.tmp" -all-root -noappend -no-xattrs
   COMMAND "${CMAKE_COMMAND}" -E rename "${_pandora_pnd}.tmp" "${_pandora_pnd}"
-  DEPENDS bgdi ${_pandora_dcbs} "${_pandora_xml}" "${CMAKE_CURRENT_BINARY_DIR}/pandora-demos.txt"
+  DEPENDS bgdi ${_pandora_dcbs} "${_pandora_dcb_dir}/hello.dcb" "${_pandora_xml}" "${CMAKE_CURRENT_BINARY_DIR}/pandora-demos.txt"
   VERBATIM
 )
 add_custom_target (pandora_package ALL DEPENDS "${_pandora_pnd}")

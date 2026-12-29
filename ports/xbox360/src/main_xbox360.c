@@ -89,8 +89,12 @@ char * bgdi_xbox360_startup( int argc, char * argv[], int * standalone )
         }
     }
 
+#ifdef BGD_NATIVE
+    return NULL;   /* a native game carries its program: there is no DCB to find */
+#else
     printf( "\nBennuGD64: main.dcb not found\n" );
     printf( "Copy the game to uda:/bennugd64/main.dcb\n" );
     printf( "The USB drive must be FAT32 and the console must boot XeLL.\n" );
     for ( ;; ) usb_do_poll();
+#endif
 }

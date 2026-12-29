@@ -38,7 +38,7 @@ add_custom_command (OUTPUT "${_wii_elf}"
   VERBATIM
 )
 
-add_custom_target (wii_package ALL DEPENDS "${_wii_dol}" "${_wii_elf}" ${_wii_dcbs})
+add_custom_target (wii_package ALL DEPENDS "${_wii_dol}" "${_wii_elf}" ${_wii_dcbs} "${_wii_dcb_dir}/hello.dcb")
 
 install (PROGRAMS "${_wii_elf}" DESTINATION .)
 install (FILES "${_wii_dol}" "${_wii_package}/meta.xml" "${_wii_assets}/key2joy.cfg"

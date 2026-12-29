@@ -27,7 +27,7 @@ add_custom_command (OUTPUT "${_psp_pbp}"
   COMMENT "Packaging PSP EBOOT.PBP"
   VERBATIM
 )
-add_custom_target (psp_package ALL DEPENDS "${_psp_pbp}" ${_psp_dcbs})
+add_custom_target (psp_package ALL DEPENDS "${_psp_pbp}" ${_psp_dcbs} "${_psp_dcb_dir}/hello.dcb")
 
 install (PROGRAMS "${_psp_elf}" DESTINATION .)
 install (FILES "${_psp_pbp}" "${_psp_sfo}" ${_psp_dcbs} DESTINATION .)

@@ -42,6 +42,6 @@ add_custom_command (OUTPUT "${_ps5_archive}"
     "${PS5_NATIVE_TOOLS}/libc.prx" "${PS5_NATIVE_TOOLS}/LICENSE"
   VERBATIM
 )
-add_custom_target (ps5_package ALL DEPENDS "${_ps5_archive}" ${_ps5_dcbs})
+add_custom_target (ps5_package ALL DEPENDS "${_ps5_archive}" ${_ps5_dcbs} "${_ps5_dcb_dir}/hello.dcb")
 install (FILES "${_ps5_archive}" ${_ps5_dcbs} DESTINATION .)
 install (FILES "${_ps5_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)

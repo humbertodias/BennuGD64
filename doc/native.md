@@ -29,7 +29,7 @@ cmake -P scripts/native.cmake static mygame.prg --local --files data.txt
   presets are refused (a core runs DCBs).
 - Static desktop presets (`static`, `windows-static`, `macos-*-static`) give
   only the game, named after the program, and the licenses; the others give
-  the port's package as it is (named `bennugd64.*`, with the demos).
+  the port's package, still named `bennugd64.*`, without the demos (below).
 - `--local` builds with this machine's toolchain instead of Docker.
   `--out <dir>` changes the output folder. `--files` embeds files in the DCB.
 - It builds in trees of its own, `build-docker/native/` (or `build-native/`
@@ -65,6 +65,14 @@ this build's own, or in a cross build one built with the `host` preset in
 `<build>/host` (`cmake/HostBgdc.cmake`, also used for the demos of the port
 packages). With `BENNUGD_NATIVE_PRG`, the CTest smokes are not added: `bgdi` is
 not the interpreter. `bgdi-debug` still is.
+
+The port packages carry no demos then (`ports/shared/cmake/HostDemos.cmake`).
+The `main.dcb` a port puts in its package is the game's own DCB: the game runs
+the copy inside its executable, and the port's startup still finds a
+`main.dcb`, as with the interpreter. The startups of PS2, PS3, PS4, PS5, Vita,
+Wii, Xbox and Xbox 360 show a "main.dcb not found" screen and stop when there
+is none; in a native build they skip it (`BGD_NATIVE` in `ports/*/src`), so
+that `main.dcb` can go once a package has run on its target without it.
 
 ## How it works
 
@@ -227,11 +235,13 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 
 ## Limits
 
-- Ports: `BENNUGD_NATIVE_PRG` has built packages for Switch, PS3 (big-endian)
-  and the web, with the DCB inside the binary, but none of them has been run
-  on its target yet. The port's startup code still looks for its DCB (for
-  example `main.dcb` in the package) and the native `bgdi` ignores it; the
-  packages still carry the demos.
+- Ports: `scripts/native.cmake` has built `tests/native/time.prg` for Switch,
+  PS2, PS3, PS4, PSP, Vita, Dreamcast, Wii, Xbox, Xbox 360, Android, Pandora,
+  Zeebo and Windows, and `BENNUGD_NATIVE_PRG` built a game for the web. Only
+  Linux arm64 (all of `tests/native`, in Docker) and macOS have run one; the
+  rest have only been built. PS5, iOS and tvOS have not been built native.
+- A port package still carries the DCB twice (in the executable and as
+  `main.dcb`), is named `bennugd64.*` and has BennuGD64's title and icon.
 - The DCB goes in the C as one byte per `0x..` literal. A DCB with large
   embedded assets makes a large C file that is slow to compile; it has only
   been tried with the test programs (up to 67 KB).
@@ -244,8 +254,8 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 
 ## Next steps
 
-1. Run the native packages on their targets (emulators first), and package
-   only the game on every port: no demos, the game's name and icon.
+1. Run the native packages on their targets (emulators first), then drop
+   `main.dcb` from them and give them the game's name and icon.
 2. A standalone C project (`--project`, as BennuGD3's `bgd3c` does) built
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the

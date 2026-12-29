@@ -179,8 +179,10 @@ char * bgdi_wii_startup( int argc, char * argv[], int * standalone )
     dcb = wii_pick_dcb();
     if ( !dcb )
     {
+#ifndef BGD_NATIVE   /* a native game carries its program: there is no DCB to find */
         wii_banner( "no dcb (HOME=exit)" );
         wii_hold();
+#endif
         return NULL;
     }
     return dcb;

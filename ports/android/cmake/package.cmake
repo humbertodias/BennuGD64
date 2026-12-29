@@ -25,7 +25,7 @@ add_custom_command (OUTPUT "${_android_apk}"
     "-DSDL_JAVA=${_android_sdl_java}"
     "-DSDL_BUILD=${sdl3_BINARY_DIR}" "-DDEMOS=${_android_dcbs}"
     "-DHELLO=${_android_dcb_dir}/hello.dcb" -P "${_android_script}"
-  DEPENDS bgdi ${BENNUGD_SDL3_TARGET} ${_android_dcbs} ${_android_inputs} "${_android_script}"
+  DEPENDS bgdi ${BENNUGD_SDL3_TARGET} ${_android_dcbs} "${_android_dcb_dir}/hello.dcb" ${_android_inputs} "${_android_script}"
     "${CMAKE_CURRENT_BINARY_DIR}/android-inputs.txt"
   COMMENT "Assembling bennugd64.apk"
   VERBATIM

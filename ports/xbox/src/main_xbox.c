@@ -114,7 +114,9 @@ char * bgdi_xbox_startup( int argc, char * argv[], int * standalone )
         }
     }
 
+#ifndef BGD_NATIVE   /* a native game carries its program: there is no DCB to find */
     bgdi_xbox_hang( "main.dcb not found\nDisc: next to default.xbe\nHDD: E:\\bennugd64\\" );
+#endif
     return NULL;
 }
 

@@ -37,7 +37,7 @@ add_custom_command (OUTPUT "${_vita_vpk}"
   COMMENT "Packaging bennugd64.vpk"
   VERBATIM
 )
-add_custom_target (vita_package ALL DEPENDS "${_vita_vpk}" ${_vita_dcbs})
+add_custom_target (vita_package ALL DEPENDS "${_vita_vpk}" ${_vita_dcbs} "${_vita_dcb_dir}/hello.dcb")
 
 install (PROGRAMS "$<TARGET_FILE:bgdi>" DESTINATION . RENAME bgdi.elf)
 install (FILES "${_vita_vpk}" "${_vita_eboot}" DESTINATION .)

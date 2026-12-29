@@ -9,17 +9,22 @@ bennugd_compile_demos ("${_dreamcast_dcb_dir}" _dreamcast_dcbs)
 set (_dreamcast_manifest "${CMAKE_CURRENT_BINARY_DIR}/dreamcast-disc-manifest.txt")
 file (GENERATE OUTPUT "${_dreamcast_manifest}" CONTENT "${_dreamcast_dcbs}\n")
 set (_dreamcast_disc "${CMAKE_CURRENT_BINARY_DIR}/disc")
+# A native game has no demos (HostDemos.cmake): only main.dcb is copied.
+set (_dreamcast_copy_demos)
+if (_dreamcast_dcbs)
+  set (_dreamcast_copy_demos COMMAND "${CMAKE_COMMAND}" -E copy ${_dreamcast_dcbs} "${_dreamcast_disc}")
+endif ()
 set (_dreamcast_cdi "${CMAKE_CURRENT_BINARY_DIR}/bennugd64.cdi")
 set (_dreamcast_cdi_tmp "${CMAKE_CURRENT_BINARY_DIR}/bennugd64.tmp.cdi")
 add_custom_command (OUTPUT "${_dreamcast_cdi}"
   COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_dreamcast_disc}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${_dreamcast_disc}"
-  COMMAND "${CMAKE_COMMAND}" -E copy ${_dreamcast_dcbs} "${_dreamcast_disc}"
+  ${_dreamcast_copy_demos}
   COMMAND "${CMAKE_COMMAND}" -E copy "${_dreamcast_dcb_dir}/hello.dcb" "${_dreamcast_disc}/main.dcb"
   COMMAND "${BENNUGD_MKDCDISC}" -n BennuGD64 -a BennuGD64 -N
     -e "$<TARGET_FILE:bgdi>" -D "${_dreamcast_disc}" -o "${_dreamcast_cdi_tmp}"
   COMMAND "${CMAKE_COMMAND}" -E rename "${_dreamcast_cdi_tmp}" "${_dreamcast_cdi}"
-  DEPENDS bgdi ${_dreamcast_dcbs} "${_dreamcast_manifest}" "${BENNUGD_MKDCDISC}"
+  DEPENDS bgdi ${_dreamcast_dcbs} "${_dreamcast_dcb_dir}/hello.dcb" "${_dreamcast_manifest}" "${BENNUGD_MKDCDISC}"
   COMMENT "Packaging bennugd64.cdi"
   VERBATIM
 )

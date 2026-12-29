@@ -50,7 +50,7 @@ add_custom_command (OUTPUT "${_ps2_iso}"
   COMMENT "Packaging bennugd64.iso"
   VERBATIM
 )
-add_custom_target (ps2_package ALL DEPENDS "${_ps2_iso}" ${_ps2_dcbs})
+add_custom_target (ps2_package ALL DEPENDS "${_ps2_iso}" ${_ps2_dcbs} "${_ps2_dcb_dir}/hello.dcb")
 
 install (PROGRAMS "${_ps2_elf}" DESTINATION .)
 install (FILES "${_ps2_iso}" "${_ps2_assets}/SYSTEM.CNF" "${_ps2_assets}/key2joy.cfg"

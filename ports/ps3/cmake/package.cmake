@@ -75,7 +75,7 @@ add_custom_command (OUTPUT "${_ps3_pkg}"
   COMMAND "${_ps3_pkg_command}" --contentid "${_ps3_content_id}" "${_ps3_pkg_root}/" "${_ps3_pkg_tmp}"
   COMMAND "${CMAKE_COMMAND}" -E rename "${_ps3_pkg_tmp}" "${_ps3_pkg}"
   DEPENDS "${_ps3_eboot}" "${_ps3_sfo_xml}" "${_ps3_assets}/key2joy.cfg" ${_ps3_icon}
-    ${_ps3_dcbs} "${_ps3_manifest}" ${_ps3_sfo_command} ${_ps3_pkg_command}
+    ${_ps3_dcbs} "${_ps3_dcb_dir}/hello.dcb" "${_ps3_manifest}" ${_ps3_sfo_command} ${_ps3_pkg_command}
   COMMENT "Packaging bennugd64.pkg"
   VERBATIM
   COMMAND_EXPAND_LISTS

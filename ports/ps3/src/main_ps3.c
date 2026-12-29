@@ -168,6 +168,10 @@ static void ps3_missing_dcb( void )
     padInfo info;
     padData pad;
 
+#ifdef BGD_NATIVE
+    return;   /* a native game carries its program: there is no DCB to find */
+#endif
+
     fprintf( stderr, "bgdi: main.dcb not found\n" );
 
     if ( !SDL_WasInit( SDL_INIT_VIDEO ) )

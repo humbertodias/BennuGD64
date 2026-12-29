@@ -22,9 +22,11 @@ add_custom_command (OUTPUT "${_zeebo_mod}"
   DEPENDS bgdi "${_zeebo_prepare}" "${_zeebo_elf2mod}"
   VERBATIM
 )
-add_custom_target (zeebo_package ALL DEPENDS "${_zeebo_mod}" ${_zeebo_dcbs})
+add_custom_target (zeebo_package ALL DEPENDS "${_zeebo_mod}" ${_zeebo_dcbs} "${_zeebo_dcb_dir}/hello.dcb")
 
-install (FILES ${_zeebo_dcbs} DESTINATION .)
+if (_zeebo_dcbs)   # none for a native game (HostDemos.cmake)
+  install (FILES ${_zeebo_dcbs} DESTINATION .)
+endif ()
 install (FILES "${_zeebo_dcb_dir}/hello.dcb" DESTINATION . RENAME main.dcb)
 install (FILES "${_zeebo_dcb_dir}/hello.dcb" DESTINATION mod/bgdi RENAME main.dcb)
 install (FILES "${_zeebo_assets}/bgdi.mif" DESTINATION mif)

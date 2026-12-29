@@ -141,6 +141,10 @@ static void vita_missing_dcb( void )
     SDL_Event event;
     SceCtrlData pad;
 
+#ifdef BGD_NATIVE
+    return;   /* a native game carries its program: there is no DCB to find */
+#endif
+
     fprintf( stderr, "bgdi: main.dcb not found\n" );
 
     if ( !SDL_WasInit( SDL_INIT_VIDEO ) )

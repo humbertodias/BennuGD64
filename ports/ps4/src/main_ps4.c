@@ -158,6 +158,10 @@ static void ps4_missing_dcb( void )
     SDL_Surface * surface;
     int x, y;
 
+#ifdef BGD_NATIVE
+    return;   /* a native game carries its program: there is no DCB to find */
+#endif
+
     fprintf( stderr, "bgdi: main.dcb not found\n" );
 
     gr_video_ps4_module_initialize();

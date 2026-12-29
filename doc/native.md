@@ -74,6 +74,44 @@ Wii, Xbox and Xbox 360 show a "main.dcb not found" screen and stop when there
 is none; in a native build they skip it (`BGD_NATIVE` in `ports/*/src`), so
 that `main.dcb` can go once a package has run on its target without it.
 
+## Running on a target
+
+`tests/emulator/selftest.prg` checks a port on its target or an emulator. It
+shows its results (integer, dword and float arithmetic, bgdcore's strings and
+math, `RAND`'s range, processes with `FRAME`) on screen and writes them to a
+file, with a hash of all of them. `bgdi` on the host gives the expected lines:
+
+```shell
+build-static/core/bgdc/src/bgdc tests/emulator/selftest.prg
+SDL_VIDEO_DRIVER=dummy build-static/core/bgdi/src/bgdi tests/emulator/selftest.dcb   # ends with "hash 711155"
+cmake -P scripts/native.cmake psp tests/emulator/selftest.prg
+```
+
+RetroArch can run a package for some frames, save a screenshot and quit:
+
+```shell
+RetroArch -L <core> <package> --max-frames=900 --max-frames-ss --max-frames-ss-path=shot.png
+```
+
+| Port | Emulator | Native self test |
+|---|---|---|
+| PSP | PPSSPP (RetroArch core) | same as the host |
+| Dreamcast | Flycast (RetroArch core, no BIOS) | same as the host |
+| Wii | Dolphin (RetroArch core, `video_driver = "glcore"`) | same as the host |
+| Switch | Ryujinx (the file on its SD card) | same as the host |
+| PS3 | RPCS3 (`--no-gui bgdi.elf`, the file in `dev_hdd0/tmp`) | same as the host, after the fix below |
+| PS2 | PCSX2 (RetroArch core) | not seen: the core boots the disc but shows nothing, with the interpreter's package too |
+
+On PS3, every float parameter of a system function came out as 0 or NaN,
+with the interpreter as well: the modules read `params[k]` through a
+`float *`, which on a big-endian machine with 64-bit stack slots reads the
+high half of the slot. They now read it with `bgd_param_float` (`bgddl.h`),
+the low 32 bits, as the VM does; on little-endian and 32-bit machines that is
+the same value as before.
+
+PPSSPP loads `bgdi.elf` instead of `EBOOT.PBP` when both are in the folder;
+run `EBOOT.PBP` from a folder of its own.
+
 ## How it works
 
 1. `bgdc --native <name>.c -o <name>.dcb <file.prg>` compiles the program as usual
@@ -237,9 +275,10 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 
 - Ports: `scripts/native.cmake` has built `tests/native/time.prg` for Switch,
   PS2, PS3, PS4, PSP, Vita, Dreamcast, Wii, Xbox, Xbox 360, Android, Pandora,
-  Zeebo and Windows, and `BENNUGD_NATIVE_PRG` built a game for the web. Only
-  Linux arm64 (all of `tests/native`, in Docker) and macOS have run one; the
-  rest have only been built. PS5, iOS and tvOS have not been built native.
+  Zeebo and Windows, and `BENNUGD_NATIVE_PRG` built a game for the web.
+  Linux arm64 (all of `tests/native`, in Docker), macOS, and PSP, Dreamcast,
+  Wii, Switch and PS3 in emulators have run one ("Running on a target"); no
+  console has. PS5, iOS and tvOS have not been built native.
 - A port package still carries the DCB twice (in the executable and as
   `main.dcb`), is named `bennugd64.*` and has BennuGD64's title and icon.
 - The DCB goes in the C as one byte per `0x..` literal. A DCB with large
@@ -254,8 +293,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 
 ## Next steps
 
-1. Run the native packages on their targets (emulators first), then drop
-   `main.dcb` from them and give them the game's name and icon.
+1. Run the native packages on real consoles and on the ports no emulator
+   here runs (PS2, PS4, Vita, Xbox, Android...), then drop `main.dcb` from
+   them and give them the game's name and icon.
 2. A standalone C project (`--project`, as BennuGD3's `bgd3c` does) built
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the

@@ -47,7 +47,7 @@ static int mathi_float( float res )
     return bits ;
 }
 
-#define PARAM_F( k ) ( *( float * ) &params[( k )] )
+#define PARAM_F( k ) bgd_param_float( params[( k )] )
 
 static int math_abs( INSTANCE * my, intptr_t * params )        { return mathi_float( bgc_math_abs( PARAM_F( 0 ) ) ) ; }
 static int math_pow( INSTANCE * my, intptr_t * params )        { return mathi_float( bgc_math_pow( PARAM_F( 0 ), PARAM_F( 1 ) ) ) ; }

@@ -238,7 +238,7 @@ static int modblendop_grayscale( INSTANCE * my, intptr_t * params )
  */
 static int modblendop_translucency( INSTANCE * my, intptr_t * params )
 {
-    blend_translucency(( int16_t * )bgd_handle_get( params[0] ), *( float * )( &params[1] ) );
+    blend_translucency(( int16_t * )bgd_handle_get( params[0] ), bgd_param_float( params[1] ) );
     return 1;
 }
 
@@ -268,7 +268,7 @@ static int modblendop_translucency( INSTANCE * my, intptr_t * params )
  */
 static int modblendop_intensity( INSTANCE * my, intptr_t * params )
 {
-    blend_intensity(( int16_t * )bgd_handle_get( params[0] ), *( float * )( &params[1] ) );
+    blend_intensity(( int16_t * )bgd_handle_get( params[0] ), bgd_param_float( params[1] ) );
     return 1;
 }
 
@@ -330,7 +330,7 @@ static int modblendop_swap( INSTANCE * my, intptr_t * params )
  */
 static int modblendop_tint( INSTANCE * my, intptr_t * params )
 {
-    blend_tint(( int16_t * )bgd_handle_get( params[0] ), *( float * )( &params[1] ), ( uint8_t ) params[2], ( uint8_t ) params[3], ( uint8_t ) params[4] );
+    blend_tint(( int16_t * )bgd_handle_get( params[0] ), bgd_param_float( params[1] ), ( uint8_t ) params[2], ( uint8_t ) params[3], ( uint8_t ) params[4] );
     return 1;
 }
 

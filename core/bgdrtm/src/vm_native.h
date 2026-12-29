@@ -229,7 +229,7 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
  * k read as the glue reads params[k], after runs once the call is done (the
  * glue's string_discard of its string parameters: VMN_DISCARD), and the
  * result replaces the parameters. */
-#define VMN_ARG_F( k )      ( *( float * ) &r->stack_ptr[( k )] )
+#define VMN_ARG_F( k )      stack_get_f( r->stack_ptr[( k )] )   /* the low 32 bits, as the VM reads a float */
 #define VMN_ARG_I( k )      ( ( int32_t ) r->stack_ptr[( k )] )
 #define VMN_ARG_S( k )      string_get( r->stack_ptr[( k )] )
 #define VMN_DISCARD( k )    string_discard( r->stack_ptr[( k )] )

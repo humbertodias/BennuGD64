@@ -1850,7 +1850,7 @@ static int modsound_set_music_position( INSTANCE * my, intptr_t * params )
     Sint64 frames;
 
     if ( !audio_initialized || !music_track ) return -1;
-    seconds = *( float * ) &params[0];
+    seconds = bgd_param_float( params[0] );
     if ( seconds < 0.0f ) seconds = 0.0f;
     frames = MIX_TrackMSToFrames( music_track, ( Sint64 )( seconds * 1000.0f ) );
     if ( frames < 0 ) return -1;

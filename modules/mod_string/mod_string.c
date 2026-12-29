@@ -195,7 +195,7 @@ static int modstring_itos( INSTANCE * my, intptr_t * params )
  */
 static int modstring_ftos( INSTANCE * my, intptr_t * params )
 {
-    int r = string_ftoa( *( float * ) & params[0] ) ;
+    int r = string_ftoa( bgd_param_float( params[0] ) ) ;
     string_use( r ) ;
     return r ;
 }
@@ -294,7 +294,7 @@ static int modstring_formatI( INSTANCE * my, intptr_t * params )
  */
 static int modstring_formatF( INSTANCE * my, intptr_t * params )
 {
-    int r = string_format( *( float * ) & params[0], -1, '.', ',' );
+    int r = string_format( bgd_param_float( params[0] ), -1, '.', ',' );
     string_use( r ) ;
     return r;
 }
@@ -307,7 +307,7 @@ static int modstring_formatF( INSTANCE * my, intptr_t * params )
  */
 static int modstring_formatFI( INSTANCE * my, intptr_t * params )
 {
-    int r = string_format( *( float * ) & params[0], params[1], '.', ',' );
+    int r = string_format( bgd_param_float( params[0] ), params[1], '.', ',' );
     string_use( r ) ;
     return r;
 }

@@ -45,7 +45,7 @@
  */
 static int math_abs( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_abs( *( float * ) &params[0] ) ;
+    float res = bgc_math_abs( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -58,7 +58,7 @@ static int math_abs( INSTANCE * my, intptr_t * params )
  */
 static int math_pow( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_pow( *( float * ) &params[0], *( float * ) &params[1] ) ;
+    float res = bgc_math_pow( bgd_param_float( params[0] ), bgd_param_float( params[1] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -70,7 +70,7 @@ static int math_pow( INSTANCE * my, intptr_t * params )
  */
 static int math_sqrt( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_sqrt( *( float * ) &params[0] ) ;
+    float res = bgc_math_sqrt( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -82,7 +82,7 @@ static int math_sqrt( INSTANCE * my, intptr_t * params )
  */
 static int math_cos( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_cos( *( float * ) &params[0] ) ;
+    float res = bgc_math_cos( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -94,7 +94,7 @@ static int math_cos( INSTANCE * my, intptr_t * params )
  */
 static int math_sin( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_sin( *( float * ) &params[0] ) ;
+    float res = bgc_math_sin( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -106,7 +106,7 @@ static int math_sin( INSTANCE * my, intptr_t * params )
  */
 static int math_tan( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_tan( *( float * ) &params[0] ) ;
+    float res = bgc_math_tan( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -119,7 +119,7 @@ static int math_tan( INSTANCE * my, intptr_t * params )
  */
 static int math_acos( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_acos( *( float * ) &params[0] ) ;
+    float res = bgc_math_acos( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -132,7 +132,7 @@ static int math_acos( INSTANCE * my, intptr_t * params )
  */
 static int math_asin( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_asin( *( float * ) &params[0] ) ;
+    float res = bgc_math_asin( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -145,7 +145,7 @@ static int math_asin( INSTANCE * my, intptr_t * params )
  */
 static int math_atan( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_atan( *( float * ) &params[0] ) ;
+    float res = bgc_math_atan( bgd_param_float( params[0] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -160,7 +160,7 @@ static int math_atan( INSTANCE * my, intptr_t * params )
  */
 static int math_atan2( INSTANCE * my, intptr_t * params )
 {
-    float res = bgc_math_atan2( *( float * ) &params[0], *( float * ) &params[1] ) ;
+    float res = bgc_math_atan2( bgd_param_float( params[0] ), bgd_param_float( params[1] ) ) ;
     return *(( int * )&res ) ;
 }
 
@@ -173,7 +173,7 @@ static int math_atan2( INSTANCE * my, intptr_t * params )
  */
 static int math_isinf( INSTANCE * my, intptr_t * params )
 {
-    return bgc_math_isinf( *( float * ) &params[0] ) ;
+    return bgc_math_isinf( bgd_param_float( params[0] ) ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -185,7 +185,7 @@ static int math_isinf( INSTANCE * my, intptr_t * params )
  */
 static int math_isnan( INSTANCE * my, intptr_t * params )
 {
-    return bgc_math_isnan( *( float * ) &params[0] ) ;
+    return bgc_math_isnan( bgd_param_float( params[0] ) ) ;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -197,7 +197,7 @@ static int math_isnan( INSTANCE * my, intptr_t * params )
  */
 static int math_finite( INSTANCE * my, intptr_t * params )
 {
-    return bgc_math_finite( *( float * ) &params[0] ) ;
+    return bgc_math_finite( bgd_param_float( params[0] ) ) ;
 }
 
 /* --------------------------------------------------------------------------- */

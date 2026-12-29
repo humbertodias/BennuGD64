@@ -490,9 +490,9 @@ static int modeffects_rgbscale( INSTANCE *my, intptr_t *params )
             if ( !r && !g && !b )continue;
             c = ( int )( 0.3 * r + 0.59 * g + 0.11 * b );
             c = gr_rgba_depth( map->format->depth,
-                               ( int )( c * *( float * )( &params[2] ) ),
-                               ( int )( c * *( float * )( &params[3] ) ),
-                               ( int )( c * *( float * )( &params[4] ) ),
+                               ( int )( c * bgd_param_float( params[2] ) ),
+                               ( int )( c * bgd_param_float( params[3] ) ),
+                               ( int )( c * bgd_param_float( params[4] ) ),
                                a );
             _put_pixel( map, j, i, c );
         }

@@ -58,6 +58,9 @@ private
     byte coded[15];
     byte back[15];
     int pointer ch;
+    int kernel[9] = 1, 2, 1, 2, 4, 2, 1, 2, 1, 16;
+    int sharpen[9] = 0, -1, 0, -1, 5, -1, 0, -1, 0, 0;
+    int mode;
 begin
     // Maps, colors and palettes.
     g32 = new_map(64, 48, 32);
@@ -126,9 +129,31 @@ begin
     map_xput(0, g16, txt, 20, 25, 180000, 100, b_translucent);
     say("blit16 " + map_sum(g16));
 
-    // Effects.
+    // Effects: each blur and filter on its own copy. The blurs go by number:
+    // BLUR_3x3, BLUR_5x5 and BLUR_5x5_MAP are exported with a lowercase x,
+    // which no script can write (the compiler reads names in uppercase).
+    for (mode = blur_normal; mode <= 3; mode++)
+        n = map_clone(0, g32);
+        blur(0, n, mode);
+        say("blur " + mode + " " + map_sum(n));
+        map_del(0, n);
+    end
+    n = map_clone(0, g32);
+    filter(0, n, &kernel);
+    say("filter " + map_sum(n));
+    filter(0, n, &sharpen);
+    say("sharpen " + map_sum(n));
+    map_del(0, n);
+    say("8-bit effects " + blur(0, g8, blur_normal) + grayscale(0, g8, gscale_rgb) + filter(0, g8, &kernel));
     blur(0, g32, blur_normal);
     say("blur " + map_sum(g32));
+    n = map_clone(0, spr);
+    for (mode = gscale_off; mode <= gscale_gb; mode++)
+        map_block_copy(0, n, 0, 0, spr, 0, 0, 12, 8, 0);
+        grayscale(0, n, mode);
+        say("gray " + mode + " " + map_sum(n));
+    end
+    map_del(0, n);
     grayscale(0, spr, gscale_rgb);
     say("gray " + map_sum(spr));
     rgbscale(0, txt, 0.5, 1.0, 0.25);
@@ -156,6 +181,17 @@ begin
     end
     say("steps " + n + " end " + px + "," + py);
     say("no diagonals " + path_find(0, g8, 0, 31, 31, 0, pf_nodiag));
+    n = 0;
+    while (path_getxy(&px, &py))
+        n++;
+    end
+    say("steps " + n);
+    say("reverse " + path_find(0, g8, 31, 31, 0, 0, pf_reverse));
+    path_getxy(&px, &py);
+    say("first " + px + "," + py);
+    path_wall(8);
+    say("wall 8 " + path_find(0, g8, 0, 0, 31, 31, 0));
+    path_wall(1);
     drawing_map(0, g8);
     drawing_color(5);
     draw_box(0, 10, 31, 12);

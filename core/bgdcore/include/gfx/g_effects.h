@@ -26,8 +26,10 @@
  *
  */
 
-#ifndef __MOD_EFFECTS
-#define __MOD_EFFECTS
+#ifndef __G_EFFECTS_H
+#define __G_EFFECTS_H
+
+#include "libgrbase.h"
 
 /* --------------------------------------------------------------------------- */
 
@@ -46,5 +48,13 @@
 #define GSCALE_OFF     -1
 
 /* --------------------------------------------------------------------------- */
+
+/* The effects of mod_effects on a bitmap of 16 or 32 bits (src/gfx/g_effects.c):
+   1 when done, 0 for no bitmap or fewer bits. table: 9 weights and a divisor. */
+
+extern int gr_effect_filter( GRAPH * map, const int * table );
+extern int gr_effect_blur( GRAPH * map, int mode );
+extern int gr_effect_grayscale( GRAPH * map, int mode );
+extern int gr_effect_rgbscale( GRAPH * map, float r_scale, float g_scale, float b_scale );
 
 #endif

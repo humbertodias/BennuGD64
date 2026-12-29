@@ -33,11 +33,9 @@
 #include <math.h>
 #include <stdlib.h>
 
-#include "bgddl.h"
-
 #include "libgrbase.h"
 
-#include "mod_effects.h"
+#include "g_effects.h"
 
 /* --------------------------------------------------------------------------- */
 /*
@@ -122,19 +120,9 @@ static void _put_pixel( GRAPH * dest, int x, int y, int color )
 
 /* ----------------------------------------------------------------- */
 
-/**
- * @brief Applies a 3x3 convolution filter to a 16 or 32-bit map, keeping alpha.
- * Pixels of value 0 (transparent) are left alone; a transparent neighbor takes the color of the one before it in its row, or black.
- * Results are clamped to 0..255 per channel, and black results become 0 (transparent).
- * @param file Library of the map; 0 for the system library
- * @param graph Code of the map
- * @param kernel Array of 10 ints: 9 weights, row by row from the top left, then the divisor (0 is treated as 1)
- * @return 1, or 0 if the map does not exist, has fewer than 16 bits per pixel or there is not enough memory
- */
-static int modeffects_filter( INSTANCE *my, intptr_t *params )
-{ //fpg,map,tabla10
-    GRAPH * map = bitmap_get( params[0], params[1] ), * map2;
-    int *tabla = ( int* )params[2];
+int gr_effect_filter( GRAPH * map, const int * tabla )
+{
+    GRAPH * map2;
     int x, y, i, j;
     int r, g, b, a, r2, g2, b2, c;
     float r1, g1, b1;
@@ -219,16 +207,9 @@ static int modeffects_filter( INSTANCE *my, intptr_t *params )
     return 1 ;
 }
 
-/**
- * @brief Blurs a 16 or 32-bit map, keeping alpha. Pixels of value 0 (transparent) are left alone, but count as black neighbors.
- * @param file Library of the map; 0 for the system library
- * @param graph Code of the map
- * @param method BLUR_NORMAL (average with the left and upper pixels), BLUR_3x3 (3x3 average), BLUR_5x5 (5x5 average) or BLUR_5x5_MAP (5x5 average read from a copy, so blurred pixels do not feed into the next ones); other values do nothing
- * @return 1, or 0 if the map does not exist or has fewer than 16 bits per pixel
- */
-static int modeffects_blur( INSTANCE *my, intptr_t *params )
-{ // fpg,map,tipo
-    GRAPH * map = bitmap_get( params[0], params[1] ), *map2;
+int gr_effect_blur( GRAPH * map, int mode )
+{
+    GRAPH * map2;
 
     int x, y, i, j, c;
     int r, g, b, a, r2, g2, b2, a2;
@@ -237,7 +218,7 @@ static int modeffects_blur( INSTANCE *my, intptr_t *params )
     if ( !map ) return 0;
     if ( map->format->depth < 16 ) return 0;
 
-    switch ( params[2] )
+    switch ( mode )
     {
         case BLUR_NORMAL:
             //METODO 1 "RAPIDO" izq y arriba
@@ -400,17 +381,8 @@ static int modeffects_blur( INSTANCE *my, intptr_t *params )
     return 1 ;
 }
 
-/**
- * @brief Turns the colors of a 16 or 32-bit map into shades of gray, or of a color, keeping alpha.
- * The shade is 0.3 red + 0.59 green + 0.11 blue. Black pixels are left alone.
- * @param file Library of the map; 0 for the system library
- * @param graph Code of the map
- * @param method Channels that get the shade: GSCALE_RGB (gray), GSCALE_R, GSCALE_G, GSCALE_B, GSCALE_RG, GSCALE_RB or GSCALE_GB; GSCALE_OFF or any other value keeps the colors
- * @return 1, or 0 if the map does not exist or has fewer than 16 bits per pixel
- */
-static int modeffects_grayscale( INSTANCE *my, intptr_t *params )
-{ //fpg,map,tipo
-    GRAPH * map = bitmap_get( params[0], params[1] ) ;
+int gr_effect_grayscale( GRAPH * map, int mode )
+{
     uint32_t i, j, c;
     int r, g, b, a;
 
@@ -423,7 +395,7 @@ static int modeffects_grayscale( INSTANCE *my, intptr_t *params )
             gr_get_rgba_depth( map->format->depth, _get_pixel( map, j, i ), &r, &g, &b, &a );
             if ( !r && !g && !b )continue;
             c = ( int )( 0.3 * r + 0.59 * g + 0.11 * b );
-            switch ( params[2] )
+            switch ( mode )
             {
                 case GSCALE_RGB: // RGB
                     c = gr_rgba_depth( map->format->depth, c, c, c, a );
@@ -464,19 +436,8 @@ static int modeffects_grayscale( INSTANCE *my, intptr_t *params )
     return 1 ;
 }
 
-/**
- * @brief Turns the colors of a 16 or 32-bit map into shades of one color, keeping alpha.
- * Each channel gets the gray shade (0.3 red + 0.59 green + 0.11 blue) times its factor. Black pixels are left alone.
- * @param file Library of the map; 0 for the system library
- * @param graph Code of the map
- * @param r Factor for red, 0 to 1; results above 255 are not clamped
- * @param g Factor for green, 0 to 1; results above 255 are not clamped
- * @param b Factor for blue, 0 to 1; results above 255 are not clamped
- * @return 1, or 0 if the map does not exist or has fewer than 16 bits per pixel
- */
-static int modeffects_rgbscale( INSTANCE *my, intptr_t *params )
-{ //fpg, map, r, g, b
-    GRAPH * map = bitmap_get( params[0], params[1] ) ;
+int gr_effect_rgbscale( GRAPH * map, float r_scale, float g_scale, float b_scale )
+{
     uint32_t i, j, c;
     int r, g, b, a;
 
@@ -490,9 +451,9 @@ static int modeffects_rgbscale( INSTANCE *my, intptr_t *params )
             if ( !r && !g && !b )continue;
             c = ( int )( 0.3 * r + 0.59 * g + 0.11 * b );
             c = gr_rgba_depth( map->format->depth,
-                               ( int )( c * bgd_param_float( params[2] ) ),
-                               ( int )( c * bgd_param_float( params[3] ) ),
-                               ( int )( c * bgd_param_float( params[4] ) ),
+                               ( int )( c * r_scale ),
+                               ( int )( c * g_scale ),
+                               ( int )( c * b_scale ),
                                a );
             _put_pixel( map, j, i, c );
         }
@@ -500,10 +461,5 @@ static int modeffects_rgbscale( INSTANCE *my, intptr_t *params )
     return 1 ;
 }
 
-/* ----------------------------------------------------------------- */
-/* exports                                                           */
-/* ----------------------------------------------------------------- */
-
-#include "mod_effects_exports.h"
 
 /* ----------------------------------------------------------------- */

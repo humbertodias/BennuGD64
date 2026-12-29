@@ -7,12 +7,15 @@ add_library (bgdcore ${MODULES} src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src
   src/files.c src/strings.c ../common/xctype.c src/dirs.c src/bgd_handles.c
   src/gfx/g_base.c src/gfx/g_bitmap.c src/gfx/g_clear.c src/gfx/g_grlib.c src/gfx/g_pal.c
   src/gfx/g_blendop.c src/gfx/g_conversion.c src/gfx/g_blit.c src/gfx/g_pixel.c
-  src/gfx/libdraw.c src/gfx/libfont.c)
+  src/gfx/libdraw.c src/gfx/libfont.c src/gfx/g_effects.c src/gfx/g_path.c
+  ../common/b_crypt.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # Drawing in software (src/gfx): bitmaps, pixel formats, palettes and blend
 # tables (libgrbase.h), with the handles that modules give the scripts
 # (bgd_handles.c, core/include/bgd_handles.h); blits and pixels (libblit.h,
-# with g_blit_<platform>.c); primitives (libdraw.h) and fonts (libfont.h).
+# with g_blit_<platform>.c); primitives (libdraw.h) and fonts (libfont.h); the
+# effects of mod_effects (g_effects.h) and the path finding of mod_path
+# (g_path.h), whose modules keep the reading of their parameters.
 # The modules that were their libraries keep only their exports
 # (modules/libgrbase, modules/libblit, modules/libfont); libdraw had none.
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include/gfx")
@@ -32,6 +35,13 @@ include ("${CMAKE_SOURCE_DIR}/cmake/FilesNative.cmake")
 bennugd_files_native (bgdcore)
 target_link_libraries (bgdcore PRIVATE bennugd_headers)
 target_link_libraries (bgdcore PUBLIC ZLIB::ZLIB)
+# DES and triple DES (core/common/b_crypt.c, mod_crypt's engine; bgdc also
+# compiles it), over libdes or OpenSSL.
+if (USE_LIBDES)
+  target_link_libraries (bgdcore PUBLIC des)
+else ()
+  target_link_libraries (bgdcore PUBLIC OpenSSL::Crypto)
+endif ()
 if (BENNUGD_PLATFORM_ZEEBO)
   target_sources (bgdcore PRIVATE
     "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_dirent.c"

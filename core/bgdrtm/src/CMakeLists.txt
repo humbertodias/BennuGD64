@@ -13,7 +13,6 @@ add_library (
   varspace_file.c
   bgd_lowmem.c
   ../../common/debug.c
-  ../../common/b_crypt.c
 )
 target_compile_definitions (bgdrtm PRIVATE __BGDRTM__ DEBUG)
 # bgdcore holds the strings, the character tables, the files and folders
@@ -29,19 +28,8 @@ bennugd_platform_sources (bgdrtm misc bgd_lowmem frame_pace interpreter)
 # The file layer (files.c), its I/O backend and the Zeebo and Xbox C library
 # shims are in bgdcore (core/bgdcore/CMakeLists.txt).
 
-if (USE_LIBDES)
-  target_link_libraries (
-    bgdrtm
-    ZLIB::ZLIB
-    des  
-  )
-else ()
-  target_link_libraries (
-    bgdrtm
-    ZLIB::ZLIB
-    OpenSSL::Crypto
-  )
-endif ()
+# DES (b_crypt.c, mod_crypt's engine) is in bgdcore, with its library.
+target_link_libraries (bgdrtm ZLIB::ZLIB)
 
 if (UNIX OR (BENNUGD_CONSOLE AND NOT BENNUGD_PLATFORM_XBOX) OR BENNUGD_TARGET_PLATFORM MATCHES "^(ios|tvos)$")
   target_link_libraries ( bgdrtm m )

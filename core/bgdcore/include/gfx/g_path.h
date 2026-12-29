@@ -26,12 +26,23 @@
  *
  */
 
-#ifndef __MOD_PATH_H
-#define __MOD_PATH_H
+#ifndef __G_PATH_H
+#define __G_PATH_H
+
+#include "libgrbase.h"
 
 /* --------------------------------------------------------------------------- */
 
 #define PF_NODIAG       1
 #define PF_REVERSE      2
+
+/* Path finding on an 8-bit bitmap whose pixels at or above the wall value
+   block the way (src/gfx/g_path.c). gr_path_find: 1 when a path was found;
+   gr_path_get gives its points one by one; gr_path_wall sets the wall value
+   (1 and above) and returns it. */
+
+extern int gr_path_find( GRAPH * bitmap, int sx, int sy, int dx, int dy, int options );
+extern int gr_path_get( int * x, int * y );
+extern int gr_path_wall( int n );
 
 #endif

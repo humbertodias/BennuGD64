@@ -1465,10 +1465,12 @@ static inline intptr_t stack_from_u32( uint32_t v )
     if ( r->switchval == *--VM_SP ) r->cased = 2 ;    \
 } while ( 0 )
 
+/* Discards the string it took off; the one under it is not its own (it
+ * used to be discarded too: at the top of a statement, the stack's header,
+ * taken for a string id). */
 #define VMOP_CASE_STRING( A ) do { \
     if ( string_comp( r->switchval_string, *--VM_SP ) == 0 ) r->cased = 2 ;\
     string_discard( *VM_SP );                                         \
-    string_discard( VM_SP[-1] );                                      \
 } while ( 0 )
 
 #define VMOP_CASE_R( A ) do { \

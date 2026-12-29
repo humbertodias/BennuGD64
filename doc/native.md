@@ -220,9 +220,8 @@ L19: sp = vs + 1 ; VMN_RETURN( 19 ) ;
     process stays in P when bgdc can't work out the depths: it has `CALL`
     label (its return offsets go on the stack, and its code runs at any
     depth), a jump into an instruction, two paths that reach an instruction
-    with different depths, or an instruction that reads below its values,
-    as `CASE` on strings does at the top level (it discards the value under
-    the stack, as the interpreter does).
+    with different depths, or an instruction with fewer values than it
+    needs.
   `BGDC_NATIVE_MODE=P` in bgdc's environment writes every process in P, to
   compare the two.
 - The depths come from the stack effect of each instruction, the last two
@@ -321,12 +320,16 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   none of them ran a single interpreted instruction before mode L; with it,
   `stackdepth.prg` does on purpose (an `ONEXIT` entered in the middle of an
   expression).
+- `tests/native/strswitch.prg`: a string `switch` with 10000 strings alive.
+  `CASE` on strings also discarded the value under the stack, at the top of
+  a statement the stack's header (8192 on 64-bit hosts), taken for a string
+  id; the interpreter crashed on this program before the fix.
 - `tests/native/stackdepth.prg` covers what mode L does apart: calls that
   wait in a `FRAME` with values under them, the return value a child writes
   to its caller's stack, a process killed in the middle of an expression and
   one killed while it waits, `CLONE`, `switch` and nested calls. Every
-  program of `tests/native` passes with bgdc's default (28 of 30 processes in
-  L: the other two have `CALL` label and a top-level string `switch`) and
+  program of `tests/native` passes with bgdc's default (31 of 32 processes in
+  L: the other one has `CALL` label) and
   with `BGDC_NATIVE_MODE=P`, and the interpreter prints the same as before
   the change. The self-test program, built native in mode L for PS3, gave
   the host's output in RPCS3; for PSP it was built, not run.
@@ -394,8 +397,7 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   `SENTENCE` only records the line for error messages.
 - `bgdc --libmode` libraries (`.dcl`) are not translated.
 - A pointer store still converts addresses (`bgd_vm_ptr`) where the low arena
-  is used (64-bit macOS); processes with `CALL` label or a string `switch`
-  at the top level stay in mode P.
+  is used (64-bit macOS); processes with `CALL` label stay in mode P.
 
 ## Next steps
 

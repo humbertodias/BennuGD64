@@ -21,7 +21,10 @@ include ("${CMAKE_SOURCE_DIR}/cmake/FunctionDocs.cmake")
 add_custom_target (wasm_package ALL DEPENDS bgdi wasm_wasi_compiler function_docs)
 install (FILES "$<TARGET_FILE:bgdi>" DESTINATION . RENAME index.html)
 install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.js" "$<TARGET_FILE_DIR:bgdi>/bgdi.wasm"
-  "$<TARGET_FILE_DIR:bgdi>/bgdi.data" "${_wasi_bgdc}" DESTINATION .)
+  "${_wasi_bgdc}" DESTINATION .)
+# The preloaded demos (platform.cmake): none for a native game (HostDemos.cmake),
+# and then emcc writes no .data.
+install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.data" DESTINATION . OPTIONAL)
 install (FILES "$<TARGET_FILE_DIR:bgdi>/bgdi.js.map" "$<TARGET_FILE_DIR:bgdi>/bgdi.wasm.map" DESTINATION . OPTIONAL)
 install (DIRECTORY "${CMAKE_SOURCE_DIR}/ports/wasm/ide/" DESTINATION ide)
 # Parameter names and descriptions of module functions, for the IDE's hints.
@@ -31,5 +34,6 @@ if (TARGET bgdi-debug)
   # Hosts that drive --debug (doc/ide.md) load bgdi-debug.js instead of bgdi.js.
   add_dependencies (wasm_package bgdi-debug)
   install (FILES "$<TARGET_FILE_DIR:bgdi-debug>/bgdi-debug.js" "$<TARGET_FILE_DIR:bgdi-debug>/bgdi-debug.wasm"
-    "$<TARGET_FILE_DIR:bgdi-debug>/bgdi-debug.data" DESTINATION .)
+    DESTINATION .)
+  install (FILES "$<TARGET_FILE_DIR:bgdi-debug>/bgdi-debug.data" DESTINATION . OPTIONAL)
 endif ()

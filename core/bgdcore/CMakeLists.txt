@@ -4,8 +4,15 @@
 # must share, and a static library would give each shared module a copy.
 add_library (bgdcore ${MODULES} src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src/bgc_rand.c src/bgc_regex.c
   src/bgc_sort.c src/bgc_string.c src/bgc_time.c src/regex.c
-  src/files.c src/strings.c ../common/xctype.c src/dirs.c)
+  src/files.c src/strings.c ../common/xctype.c src/dirs.c src/bgd_handles.c
+  src/gfx/g_base.c src/gfx/g_bitmap.c src/gfx/g_clear.c src/gfx/g_grlib.c src/gfx/g_pal.c
+  src/gfx/g_blendop.c src/gfx/g_conversion.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+# Drawing in software (src/gfx): bitmaps, pixel formats, palettes and blend
+# tables (libgrbase.h), with the handles that modules give the scripts
+# (bgd_handles.c, core/include/bgd_handles.h). The modules that were their
+# libraries keep only their exports (modules/libgrbase).
+target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include/gfx")
 
 # The runtime's strings (strings.c, core/include/xstrings.h): the table of
 # string slots with their usage counts that every module and bgdrtm use, and

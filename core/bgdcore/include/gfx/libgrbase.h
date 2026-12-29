@@ -26,15 +26,38 @@
  *
  */
 
-#ifndef __CONVERSION_H
-#define __CONVERSION_H
+#ifndef __LIBGRBASE_H
+#define __LIBGRBASE_H
 
-/* Rutinas de conversión entre formatos */
+/* --------------------------------------------------------------------------- */
 
-extern void gr_convert16_ScreenTo565( uint16_t * ptr, int len );
-extern void gr_convert16_565ToScreen( uint16_t * ptr, int len );
-extern void gr_fade16( GRAPH * graph, int r, int g, int b );
-extern uint16_t * gr_alpha16( int alpha );
-extern uint8_t * gr_alpha8( int alpha );
+#include <stdlib.h>
+#include <stdint.h>
+
+/* --------------------------------------------------------------------------- */
+
+#include "g_pal.h"
+#include "g_bitmap.h"
+#include "g_clear.h"
+#include "g_grlib.h"
+#include "g_region.h"
+#include "g_blendop.h"
+#include "g_conversion.h"
+
+/* --------------------------------------------------------------------------- */
+
+extern PIXEL_FORMAT * std_pixel_format8 ;
+extern PIXEL_FORMAT * std_pixel_format16 ;
+extern PIXEL_FORMAT * std_pixel_format32 ;
+
+extern PIXEL_FORMAT * sys_pixel_format ;
+
+extern GRAPH * background ;
+extern GRAPH * scrbitmap ;
+
+/* The pixel formats and the bitmaps library (core/bgdcore/src/gfx/g_base.c). */
+extern void gr_base_init( void ) ;
+
+/* --------------------------------------------------------------------------- */
 
 #endif

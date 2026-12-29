@@ -31,9 +31,6 @@
 #include <stdlib.h>
 #include "libgrbase.h"
 
-#include "bgddl.h"
-#include "dlvaracc.h"
-
 /* --------------------------------------------------------------------------- */
 
 /* Conversion tables - used by 16 bits conversions - 256K */
@@ -50,24 +47,15 @@ static int alpha16_tables_ok = 0 ;
 static int alpha8_tables_ok = 0 ;
 
 /* --------------------------------------------------------------------------- */
-/* used for variable access                                                    */
-/* --------------------------------------------------------------------------- */
+/* The steps of the alpha tables: the script's ALPHA_STEPS global, which the    */
+/* libgrbase module reads; 16, its default, without it.                         */
 
-enum {
-    ALPHA_STEPS = 0
-};
+int ( * gr_alpha_steps )( void ) = NULL;
 
-/* --------------------------------------------------------------------------- */
-/* Son las variables que se desea acceder.                                     */
-/* El interprete completa esta estructura, si la variable existe.              */
-/* (usada en tiempo de ejecución)                                              */
-
-DLVARFIXUP __bgdexport( libgrbase, globals_fixup )[] =
+static int alpha_steps( void )
 {
-    /* Nombre de variable global, puntero al dato, tamaño del elemento, cantidad de elementos */
-    { "alpha_steps" , NULL, -1, -1 },
-    { NULL , NULL, -1, -1 }
-};
+    return gr_alpha_steps ? gr_alpha_steps() : 16;
+}
 
 /* --------------------------------------------------------------------------- */
 /*
@@ -453,7 +441,7 @@ void gr_fade16( GRAPH * graph, int r, int g, int b )
 
 uint16_t * gr_alpha16( int alpha )
 {
-    if ( !alpha16_tables_ok ) init_alpha16_tables( GLODWORD( libgrbase, ALPHA_STEPS ) );
+    if ( !alpha16_tables_ok ) init_alpha16_tables( alpha_steps() );
     return alpha16[ alpha ];
 }
 
@@ -474,7 +462,7 @@ uint16_t * gr_alpha16( int alpha )
 
 uint8_t * gr_alpha8( int alpha )
 {
-    if ( !alpha8_tables_ok ) init_alpha8_tables( GLODWORD( libgrbase, ALPHA_STEPS ) );
+    if ( !alpha8_tables_ok ) init_alpha8_tables( alpha_steps() );
     return ( uint8_t * ) alpha8[ alpha ];
 }
 

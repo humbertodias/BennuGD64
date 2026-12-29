@@ -28,36 +28,43 @@
 
 /* --------------------------------------------------------------------------- */
 
+/* The libgrbase module: its exports and the script's ALPHA_STEPS global over
+   the bitmaps library in bgdcore (core/bgdcore/src/gfx). */
+
 #include "bgddl.h"
+#include "dlvaracc.h"
 
 #include "libgrbase.h"
 
 /* --------------------------------------------------------------------------- */
+/* The globals the module reads: the interpreter fills the table.              */
 
-PIXEL_FORMAT * std_pixel_format8  = NULL;
-PIXEL_FORMAT * std_pixel_format16 = NULL;
-PIXEL_FORMAT * std_pixel_format32 = NULL;
+enum {
+    ALPHA_STEPS = 0
+};
 
-PIXEL_FORMAT * sys_pixel_format = NULL;
+DLVARFIXUP __bgdexport( libgrbase, globals_fixup )[] =
+{
+    /* Nombre de variable global, puntero al dato, tamaño del elemento, cantidad de elementos */
+    { "alpha_steps" , NULL, -1, -1 },
+    { NULL , NULL, -1, -1 }
+};
 
-GRAPH * background = NULL ;
-GRAPH * scrbitmap = NULL ;
-
+/* The steps of the alpha tables, when bgdcore makes them (gr_alpha8, gr_alpha16). */
+static int libgrbase_alpha_steps( void )
+{
+    return GLODWORD( libgrbase, ALPHA_STEPS );
+}
 
 /* --------------------------------------------------------------------------- */
 /* Module initialization                                                       */
 
 void __bgdexport( libgrbase, module_initialize )()
 {
-    std_pixel_format8  = bitmap_create_format( 8 ) ;
-    std_pixel_format16 = bitmap_create_format( 16 ) ;
-    std_pixel_format32 = bitmap_create_format( 32 ) ;
-
-    grlib_init() ;
+    gr_alpha_steps = libgrbase_alpha_steps;
+    gr_base_init();
 }
 
-/* --------------------------------------------------------------------------- */
-/* exports                                                                     */
 /* --------------------------------------------------------------------------- */
 
 #include "libgrbase_exports.h"

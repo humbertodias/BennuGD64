@@ -324,6 +324,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   `CASE` on strings also discarded the value under the stack, at the top of
   a statement the stack's header (8192 on 64-bit hosts), taken for a string
   id; the interpreter crashed on this program before the fix.
+- `tests/native/reuse.prg`: instances that get a spare start with their
+  declared values, a child whose caller was killed while it waited doesn't
+  return to the instance that got its caller's memory, and `CLONE` copies.
 - `tests/native/stackdepth.prg` covers what mode L does apart: calls that
   wait in a `FRAME` with values under them, the return value a child writes
   to its caller's stack, a process killed in the middle of an expression and
@@ -364,6 +367,7 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   |---|---|---|---|
   | macOS, clang, `-O3` | 4.00 s | 1.01 s | 0.61 s |
   | Linux arm64 in Docker, GCC 11 | not timed | 0.95 s | 0.80 s |
+  | macOS, with spare instances | 3.83 s | not timed | 0.40 s |
 
   By part, on macOS (mode P, then L): the integer loop 0.49 s, 0.19 s; the
   float sum 0.15 s, 0.03 s; `fib(32)` 0.51 s, 0.50 s; the array
@@ -371,8 +375,11 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   loop is shorter and all in registers: on macOS every store through a
   pointer converts the address for the low arena (`bgd_lowmem.h`), and
   Linux, where it does not, has the array faster in L (0.08 s, against
-  0.12 s). Calls gain nothing: most of their time goes to creating the
-  instance. Before the status checks went after stores and calls only, the
+  0.12 s). Calls gained nothing from mode L: most of their time went to
+  allocating and freeing the instance. The runtime now keeps up to 8
+  destroyed instances of each process (64 in all) and gives them to the next
+  ones (`instance.c`): `fib(35)` alone went from 2.44 s to 0.73 s native, and
+  from 2.60 s to 1.17 s interpreted. Before the status checks went after stores and calls only, the
   whole program took 1.86 s native. The ratio will vary with the program:
   time spent in modules (drawing, sound) does not change.
 
@@ -407,9 +414,10 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the
    rest), which is why ports build in this tree for now.
-3. Cheaper code: cheaper calls between processes, which now take most of the
-   time of a call-heavy program (status checks after calls and writes only,
-   and the stack values in C locals, are done).
+3. Cheaper code: what is left of a call between processes (ids, lists by
+   id, type and priority, hooks) runs in the runtime, for native code and the
+   interpreter alike. Status checks after calls and writes only, the stack
+   values in C locals and spare instances are done.
 4. Move more modules into bgdcore. The modules that only compute
    (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
    and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps

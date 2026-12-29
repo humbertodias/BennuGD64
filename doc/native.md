@@ -149,17 +149,29 @@ So far bgdcore holds:
 |---|---|---|
 | `mod_math` | all 18 functions | all |
 | `mod_rand` | `RAND_SEED`, `RAND` | both |
-| `mod_string` | `LEN`/`STRLEN`, `ATOI`, `ATOF`, `ASC`, `FIND` (also the runtime's `string_find`) | all of these |
+| `mod_string` | all 22 functions, and the runtime's string functions they use (`string_itoa`, `string_ftoa`, `string_substr`, `string_ucase`, `string_format`...) | all |
 
 String arguments (`S` in the table) reach the C function as `const char *`;
-the native code discards them after the call, as the glue does. The string
-functions that return a string, and `STRCASECMP` (it uses the runtime's
-`TOUPPER` table), still live in the runtime. `mod_mathi` is left out: it is
+the native code discards them after the call, as the glue does. A string
+result is a `malloc`'d `char *` that the runtime adopts as a string
+(`string_adopt`). `UCASE`, `LCASE` and `STRCASECMP` take the runtime's
+character tables as an argument (`VMN_STR_UCASE` and the others in
+`vm_native.h`). Since the interpreter's own conversions (`INT2STR`,
+`FLOAT2STR`) go through `string_itoa` and `string_ftoa`, they run bgdcore too. `mod_mathi` is left out: it is
 only built with shared modules, which `tests/native` does not cover.
 
-Every module that moves gets a program in `tests/native` first, whose output
-with `bgdi` is recorded before the move and compared after it; the native
-build of the same program must then print the same as `bgdi`.
+Every module that moves gets a program in `tests/native` first. Its output
+with `bgdi` must not change with the move: keep a `bgdi` built before it and
+run `tests/native/compare_interpreters.cmake`, which compares two
+interpreters on every program of `tests/native`:
+
+```shell
+cmake -DBGDC=build-static/core/bgdc/src/bgdc -DOLD=/path/to/old/bgdi \
+      -DNEW=build-static/core/bgdi/src/bgdi -P tests/native/compare_interpreters.cmake
+```
+
+The native build of each program must then print the same as `bgdi`
+(`ctest -R native`).
 
 ## What is verified
 
@@ -175,6 +187,11 @@ build of the same program must then print the same as `bgdi`.
   (NaN, infinity, coordinates near the `int` limits). `bgdi` printed the same
   44 lines before and after the functions moved to bgdcore, and the native
   game, which calls them directly, prints the same as `bgdi`.
+- `tests/native/strfun.prg` covers the string functions that return strings
+  and `STRCASECMP` (negative positions, bytes above 127, numbers at the
+  limits). Every program of `tests/native` printed the same with the `bgdi`
+  from before bgdcore and the one after the move
+  (`compare_interpreters.cmake`).
 - `tests/native/rand.prg` (a seeded sequence, ranges in either order, a range
   wider than `RAND_MAX`) and `tests/native/strnum.prg` (empty strings, signs,
   bytes above 127, `FIND` from the end) printed the same with `bgdi` before
@@ -215,9 +232,8 @@ build of the same program must then print the same as `bgdi`.
    rest), which is why ports build in this tree for now.
 3. Cheaper code: check the instance status only after calls and writes, and
    keep stack values in C locals between instructions.
-4. Move more modules into bgdcore: the rest of `mod_string` (functions that
-   return strings, which need string results in the direct calls),
-   `mod_time`, and `mod_mathi` once a test runs with shared modules, leaving rendering and scroll for
+4. Move more modules into bgdcore: `mod_time`, and `mod_mathi` once a test
+   runs with shared modules, leaving rendering and scroll for
    last. A native game needs the DCB and the runtime until processes,
    `FRAME` and the module state live in bgdcore too: only then can a
    `--project` link bgdcore alone, as BennuGD3 does.

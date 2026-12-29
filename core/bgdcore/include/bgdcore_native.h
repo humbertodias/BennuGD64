@@ -7,12 +7,16 @@
  * name and parameter types are those the module exports (mod_*_exports.h):
  * I (int) and F (float) arguments, and S (string), which the C function gets
  * as a const char * and which is discarded after the call, as the glue does.
- * The result is F (float), I (int) or B (byte). bgdc --native
+ * The result is F (float), I (int), B (byte) or S (string: the C function
+ * returns a malloc'd char *, which the runtime adopts with string_adopt). bgdc --native
  * (core/bgdc/src/native_c.c) turns a SYSCALL of a function listed here into
  * VMN_BGC_F or VMN_BGC_I (core/bgdrtm/src/vm_native.h), which pass the
  * arguments as the module's glue does. Only functions without effects on the
  * instance or the VM: the glue and the direct call must give the same result.
  * State of their own, such as rand()'s, is fine: both go through the same C.
+ *
+ * The C function may be a macro of vm_native.h, for an argument the runtime
+ * supplies (VMN_STR_UCASE passes the character table).
  *
  * A function is matched by name and signature. mod_mathi exports some with
  * the same name and signature as mod_math (ABS "F", FGET_ANGLE "IIII"...):
@@ -50,6 +54,21 @@
     X( "ATOF",       "S",    F, bgc_str_atof        ) \
     X( "ASC",        "S",    B, bgc_str_asc         ) \
     X( "FIND",       "SS",   I, bgc_str_find0       ) \
-    X( "FIND",       "SSI",  I, bgc_str_find        )
+    X( "FIND",       "SSI",  I, bgc_str_find        ) \
+    X( "UCASE",      "S",    S, VMN_STR_UCASE       ) \
+    X( "LCASE",      "S",    S, VMN_STR_LCASE       ) \
+    X( "STRCASECMP", "SS",   I, VMN_STR_CASECMP     ) \
+    X( "SUBSTR",     "SII",  S, bgc_str_mid         ) \
+    X( "SUBSTR",     "SI",   S, bgc_str_from        ) \
+    X( "LPAD",       "SI",   S, bgc_str_lpad        ) \
+    X( "RPAD",       "SI",   S, bgc_str_rpad        ) \
+    X( "ITOA",       "I",    S, bgc_str_itoa        ) \
+    X( "FTOA",       "F",    S, bgc_str_ftoa        ) \
+    X( "CHR",        "I",    S, bgc_str_chr         ) \
+    X( "TRIM",       "S",    S, bgc_str_strip       ) \
+    X( "STRREV",     "S",    S, bgc_str_rev         ) \
+    X( "FORMAT",     "I",    S, bgc_str_format_i    ) \
+    X( "FORMAT",     "F",    S, bgc_str_format_f    ) \
+    X( "FORMAT",     "FI",   S, bgc_str_format_fi   )
 
 #endif

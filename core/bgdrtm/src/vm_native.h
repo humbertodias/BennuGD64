@@ -29,6 +29,7 @@
 #include "instance.h"
 #include "offsets.h"
 #include "xstrings.h"
+#include "xctype.h"
 #include "bgd_lowmem.h"
 #include "typedef_st.h"
 #include "debugger/mode.h"
@@ -244,6 +245,22 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
     }                                                                           \
     r->stack_ptr++ ;                                                            \
 } while ( 0 )
+
+#define VMN_BGC_S( n, call, after ) do {                                        \
+    r->stack_ptr -= ( n ) ;                                                     \
+    {                                                                           \
+        int vmn_res = string_adopt( ( call ) ) ;                                \
+        after                                                                   \
+        string_use( vmn_res ) ;                                                 \
+        *r->stack_ptr = ( intptr_t ) vmn_res ;                                  \
+    }                                                                           \
+    r->stack_ptr++ ;                                                            \
+} while ( 0 )
+
+/* bgdcore functions that take the runtime's character tables (xctype.h). */
+#define VMN_STR_UCASE( s )          bgc_str_map( ( s ), c_upper )
+#define VMN_STR_LCASE( s )          bgc_str_map( ( s ), c_lower )
+#define VMN_STR_CASECMP( a, b )     bgc_str_casecmp( ( a ), ( b ), c_upper )
 
 #define VMN_BGC_I( n, call, after ) do {                                        \
     r->stack_ptr -= ( n ) ;                                                     \

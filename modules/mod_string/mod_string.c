@@ -34,7 +34,7 @@
 
 #include "files.h"
 #include "xstrings.h"
-#include "bgc_string.h"   /* bgdcore: the functions that only read a string */
+#include "bgc_string.h"   /* bgdcore: the string functions, see core/bgdcore/src/bgc_string.c */
 
 /* STRINGS */
 
@@ -243,9 +243,7 @@ static int modstring_asc( INSTANCE * my, intptr_t * params )
  */
 static int modstring_chr( INSTANCE * my, intptr_t * params )
 {
-    unsigned char buffer[2] = " " ; int r ;
-    buffer[0] = ( unsigned char ) params[0] ;
-    r = string_new( ( char * ) buffer ) ;
+    int r = string_adopt( bgc_str_chr( params[0] ) ) ;
     string_use( r ) ;
     return r ;
 }
@@ -263,25 +261,6 @@ static int modstring_trim( INSTANCE * my, intptr_t * params )
     return r;
 }
 
-#if !defined(WIN32) || defined(TARGET_XBOX) || defined(__XBOX__) || defined(NXDK)
-static char * strrev( char * str )
-{
-    char *start = str;
-    char *left = str;
-    char ch;
-
-    while ( *str++ ); str -= 2;
-
-    while ( left < str )
-    {
-        ch = *left;
-        *left++ = *str;
-        *str-- = ch;
-    }
-
-    return( start );
-}
-#endif
 
 /**
  * @brief A string with its characters in reverse order.
@@ -290,10 +269,9 @@ static char * strrev( char * str )
  */
 static int modstring_strrev( INSTANCE * my, intptr_t * params )
 {
-    int r = string_new( string_get( params[0] ) );
+    int r = string_adopt( bgc_str_rev( string_get( params[0] ) ) ) ;
     string_discard( params[0] ) ;
     string_use( r ) ;
-    strrev(( char * ) string_get( r ) );
     return r;
 }
 

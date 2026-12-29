@@ -8,6 +8,7 @@ add_library (
   misc.c
   instance.c
   interpreter.c
+  scheduler.c
   native.c
   frame_pace.c
   varspace_file.c

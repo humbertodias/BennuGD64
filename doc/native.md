@@ -368,6 +368,12 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   none of them ran a single interpreted instruction before mode L; with it,
   `stackdepth.prg` does on purpose (an `ONEXIT` entered in the middle of an
   expression).
+- `tests/native/sched.prg`: the order processes run in each frame, priorities
+  changed on the way, `FRAME` with percentages, the family locals, signals to
+  one process, a tree, a type and all, `SIGNAL_ACTION`, states,
+  `LET_ME_ALONE`, `ONEXIT` and `EXIT` with a code. With the scheduler apart
+  from the interpreter, `bgdi` prints the same as before, static and shared,
+  all ports built it, and Zeebo prints in zeebx what it printed before.
 - `tests/native/gfx.prg`: drawing in maps of 8, 16 and 32 bits without a
   video mode (primitives, the system font, blits with angle, size, mirrors
   and translucency, every effect and blur, blend tables, paths, DES and
@@ -513,6 +519,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    strings the modules build on, drawing in software (bitmaps, blits,
    primitives, fonts, effects, paths) and DES. The rest reach further into the
    runtime: `mod_proc` and `mod_timers` (instances), and video, rendering,
-   scroll, sound and input (SDL). A native game needs the DCB and the runtime until processes,
+   scroll, sound and input (SDL). The scheduler (one frame of every process
+   by priority, with the modules' frame hooks) is already apart from the
+   interpreter, in `core/bgdrtm/src/scheduler.c`; the interpreter is one way
+   to run a process, as a native function is (`instance_go`). A native game needs the DCB and the runtime until processes,
    `FRAME` and the module state live in bgdcore too: only then can a
    `--project` link bgdcore alone, as BennuGD3 does.

@@ -5,7 +5,7 @@
 # cannot generate it.
 add_library (bgdcore STATIC src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src/bgc_rand.c src/bgc_regex.c
   src/bgc_sort.c src/bgc_string.c src/bgc_time.c src/regex.c
-  src/files.c src/strings.c ../common/xctype.c)
+  src/files.c src/strings.c ../common/xctype.c src/dirs.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 # The runtime's strings (strings.c, core/include/xstrings.h): the table of
@@ -33,6 +33,21 @@ if (BENNUGD_PLATFORM_ZEEBO)
 endif ()
 if (BENNUGD_PLATFORM_XBOX)
   target_sources (bgdcore PRIVATE "${CMAKE_SOURCE_DIR}/ports/xbox/src/xbox_compat.c")
+endif ()
+
+# The folders (dirs.c, core/include/dirs.h, mod_dir's engine): rmdir and the
+# working folder for the platform (dirs_native.c, or dirs_<platform>.c in
+# ports/<platform>/src, cmake/TargetPlatform.cmake), and glob(3) where the C
+# library has none.
+bennugd_platform_sources (bgdcore dirs)
+if (NOT BENNUGD_TARGET_PLATFORM MATCHES "^(wii|xbox360)$")
+  target_sources (bgdcore PRIVATE src/dirs_native.c)
+endif ()
+if (BENNUGD_TARGET_PLATFORM MATCHES "^(switch|dreamcast|wii|ps2|vita|ps3|ps4|ps5|zeebo)$")
+  target_sources (bgdcore PRIVATE src/nx_glob.c)
+endif ()
+if (BENNUGD_PLATFORM_XBOX360)
+  target_sources (bgdcore PRIVATE "${CMAKE_SOURCE_DIR}/ports/xbox360/src/xbox360_glob.c")
 endif ()
 # bgd_platform.h (macros only). The bundled regex.h stays in src: it would hide
 # the system one from whoever links bgdcore.

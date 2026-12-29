@@ -4,7 +4,6 @@ add_library (
   fmath.c
   dcbr.c
   sysprocs.c
-  dirs.c
   copy.c
   misc.c
   instance.c
@@ -17,24 +16,16 @@ add_library (
   ../../common/b_crypt.c
 )
 target_compile_definitions (bgdrtm PRIVATE __BGDRTM__ DEBUG)
-# bgdcore holds the strings, the character tables, the file layer and the
-# engine functions.
+# bgdcore holds the strings, the character tables, the files and folders
+# and the engine functions.
 target_link_libraries (bgdrtm bennugd_headers bgdcore)
 if (USE_LIBDES)
   target_include_directories (bgdrtm PRIVATE ../../3rdparty/des-4.04b)
 endif ()
 
-# misc_<platform>.c, dirs_<platform>.c… (cmake/TargetPlatform.cmake)
-bennugd_platform_sources (bgdrtm misc dirs bgd_lowmem frame_pace interpreter)
-if (NOT BENNUGD_TARGET_PLATFORM MATCHES "^(wii|xbox360)$")
-  target_sources (bgdrtm PRIVATE dirs_native.c)
-endif ()
-if (BENNUGD_TARGET_PLATFORM MATCHES "^(switch|dreamcast|wii|ps2|vita|ps3|ps4|ps5|zeebo)$")
-  target_sources (bgdrtm PRIVATE nx_glob.c)
-endif ()
-if (BENNUGD_PLATFORM_XBOX360)
-  target_sources (bgdrtm PRIVATE "${CMAKE_SOURCE_DIR}/ports/xbox360/src/xbox360_glob.c")
-endif ()
+# misc_<platform>.c, bgd_lowmem_<platform>.c… (cmake/TargetPlatform.cmake).
+# The folders (dirs.c, dirs_<platform>.c, the glob shims) are in bgdcore.
+bennugd_platform_sources (bgdrtm misc bgd_lowmem frame_pace interpreter)
 # The file layer (files.c), its I/O backend and the Zeebo and Xbox C library
 # shims are in bgdcore (core/bgdcore/CMakeLists.txt).
 

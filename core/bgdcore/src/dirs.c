@@ -34,10 +34,10 @@
  *
  */
 
-#include "bgdrtm.h"
+#include <commons_defs.h>
+#include "files.h"
 #include "dirs.h"
 #include "dirs_native.h"
-#include "xstrings.h"
 #include "bgd_platform.h"
 
 #ifdef TARGET_PS2

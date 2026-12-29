@@ -21,14 +21,14 @@ set (_vita_app "${CMAKE_CURRENT_BINARY_DIR}/vita-app")
 set (_vita_velf "${_vita_app}/bgdi.velf")
 set (_vita_eboot "${_vita_app}/eboot.bin")
 set (_vita_sfo "${_vita_app}/param.sfo")
-set (_vita_vpk "${_vita_app}/bennugd64.vpk")
-set (_vita_vpk_tmp "${_vita_app}/bennugd64.tmp.vpk")
+set (_vita_vpk "${_vita_app}/${BENNUGD_PKG_NAME}.vpk")
+set (_vita_vpk_tmp "${_vita_app}/${BENNUGD_PKG_NAME}.tmp.vpk")
 add_custom_command (OUTPUT "${_vita_vpk}"
   BYPRODUCTS "${_vita_velf}" "${_vita_eboot}" "${_vita_sfo}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${_vita_app}"
   COMMAND "${BENNUGD_VITA_ELF_CREATE}" "$<TARGET_FILE:bgdi>" "${_vita_velf}"
   COMMAND "${BENNUGD_VITA_MAKE_FSELF}" -u "${_vita_velf}" "${_vita_eboot}"
-  COMMAND "${BENNUGD_VITA_MKSFOEX}" -s TITLE_ID=BGDV00001
+  COMMAND "${BENNUGD_VITA_MKSFOEX}" -s TITLE_ID=BGDV${BENNUGD_PKG_ID}
     -d PARENTAL_LEVEL=1 -d ATTRIBUTE2=12 "${BENNUGD_TITLE}" "${_vita_sfo}"
   COMMAND "${CMAKE_COMMAND}" -E rm -f "${_vita_vpk_tmp}"
   COMMAND "${BENNUGD_VITA_PACK_VPK}" -s "${_vita_sfo}" -b "${_vita_eboot}"
@@ -38,7 +38,7 @@ add_custom_command (OUTPUT "${_vita_vpk}"
   DEPENDS bgdi ${_vita_dcbs_MAIN} "${_vita_assets}/key2joy.cfg"
     "${BENNUGD_VITA_ELF_CREATE}" "${BENNUGD_VITA_MAKE_FSELF}"
     "${BENNUGD_VITA_MKSFOEX}" "${BENNUGD_VITA_PACK_VPK}"
-  COMMENT "Packaging bennugd64.vpk"
+  COMMENT "Packaging ${BENNUGD_PKG_NAME}.vpk"
   VERBATIM
 )
 add_custom_target (vita_package ALL DEPENDS "${_vita_vpk}" ${_vita_dcbs} ${_vita_dcbs_MAIN})

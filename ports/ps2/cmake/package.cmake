@@ -34,7 +34,7 @@ add_custom_command (OUTPUT "${_ps2_elf}"
 )
 
 set (_ps2_disc "${CMAKE_CURRENT_BINARY_DIR}/disc")
-set (_ps2_iso "${_ps2_app}/bennugd64.iso")
+set (_ps2_iso "${_ps2_app}/${BENNUGD_PKG_NAME}.iso")
 set (_ps2_make_iso "${CMAKE_CURRENT_LIST_DIR}/make-iso.cmake")
 add_custom_command (OUTPUT "${_ps2_iso}"
   COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_ps2_disc}"
@@ -47,7 +47,7 @@ add_custom_command (OUTPUT "${_ps2_iso}"
     "-DISO_ROOT=${_ps2_disc}" "-DISO_OUTPUT=${_ps2_iso}" -P "${_ps2_make_iso}"
   DEPENDS "${_ps2_elf}" ${_ps2_dcbs_MAIN} "${_ps2_assets}/SYSTEM.CNF"
     "${_ps2_assets}/key2joy.cfg" "${_ps2_make_iso}" "${_ps2_iso_tool}"
-  COMMENT "Packaging bennugd64.iso"
+  COMMENT "Packaging ${BENNUGD_PKG_NAME}.iso"
   VERBATIM
 )
 add_custom_target (ps2_package ALL DEPENDS "${_ps2_iso}" ${_ps2_dcbs} ${_ps2_dcbs_MAIN})

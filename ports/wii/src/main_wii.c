@@ -15,6 +15,10 @@
 #include <wiiuse/wpad.h>
 
 #include "main_wii.h"
+
+#ifndef BGD_PACKAGE_DIR
+#define BGD_PACKAGE_DIR "bennugd64"   /* the package's name (CMakeLists.txt) */
+#endif
 #include "files.h"
 #include "dirs.h"
 
@@ -61,14 +65,14 @@ static int wii_file_readable( const char * path )
 static void wii_add_search_paths( void )
 {
     file_addp( "sd:/" );
-    file_addp( "sd:/apps/bennugd64" );
+    file_addp( "sd:/apps/" BGD_PACKAGE_DIR );
     file_addp( "." );
 }
 
 static char * wii_pick_dcb( void )
 {
     static const char * names[] = {
-        "sd:/apps/bennugd64/main.dcb",
+        "sd:/apps/" BGD_PACKAGE_DIR "/main.dcb",
         NULL
     };
     char line[ 96 ];

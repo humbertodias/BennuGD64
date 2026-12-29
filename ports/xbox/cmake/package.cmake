@@ -6,7 +6,7 @@ set (_xbox_dcb_dir "${CMAKE_CURRENT_BINARY_DIR}/xbox-demos")
 bennugd_compile_demos ("${_xbox_dcb_dir}" _xbox_dcbs)
 set (_xbox_assets "${CMAKE_CURRENT_LIST_DIR}/../assets")
 set (_xbox_tree "${CMAKE_CURRENT_BINARY_DIR}/xbox-disc")
-set (_xbox_iso "${CMAKE_CURRENT_BINARY_DIR}/bennugd64.iso")
+set (_xbox_iso "${CMAKE_CURRENT_BINARY_DIR}/${BENNUGD_PKG_NAME}.iso")
 set (_xbox_xbe "$<TARGET_FILE_DIR:bgdi>/default.xbe")
 add_custom_command (OUTPUT "${_xbox_iso}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${_xbox_tree}"

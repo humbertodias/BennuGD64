@@ -254,6 +254,31 @@ set (BENNUGD_TITLE "${BENNUGD_PACKAGE_TITLE}")
 if (BENNUGD_TITLE STREQUAL "")
   set (BENNUGD_TITLE BennuGD64)
 endif ()
+# The packages' file name, and the five digits of their title IDs (PS3 BGD3xxxxx,
+# PS4 BGDGxxxxx, Vita BGDVxxxxx, Android org.bennugd.gamexxxxx): two games with
+# different IDs install side by side. 00001 is BennuGD64's own.
+set (BENNUGD_PACKAGE_NAME "" CACHE STRING "File name of the port packages, without extension; empty is bennugd64")
+set (BENNUGD_PACKAGE_ID "" CACHE STRING "Five digits for the port packages' title IDs; empty is 00001")
+set (BENNUGD_PKG_NAME "${BENNUGD_PACKAGE_NAME}")
+if (BENNUGD_PKG_NAME STREQUAL "")
+  set (BENNUGD_PKG_NAME bennugd64)
+elseif (NOT BENNUGD_PKG_NAME MATCHES "^[a-z0-9][a-z0-9_-]*$")
+  message (FATAL_ERROR "BENNUGD_PACKAGE_NAME '${BENNUGD_PKG_NAME}': use lower-case letters, digits, '-' and '_'")
+endif ()
+set (BENNUGD_PKG_ID "${BENNUGD_PACKAGE_ID}")
+if (BENNUGD_PKG_ID STREQUAL "")
+  set (BENNUGD_PKG_ID 00001)
+elseif (NOT BENNUGD_PKG_ID MATCHES "^[0-9][0-9][0-9][0-9][0-9]$")
+  message (FATAL_ERROR "BENNUGD_PACKAGE_ID '${BENNUGD_PKG_ID}': give five digits")
+endif ()
+# The title for XML files (Wii meta.xml, Pandora PXML.xml).
+string (REPLACE "&" "&amp;" BENNUGD_TITLE_XML "${BENNUGD_TITLE}")
+string (REPLACE "<" "&lt;" BENNUGD_TITLE_XML "${BENNUGD_TITLE_XML}")
+string (REPLACE ">" "&gt;" BENNUGD_TITLE_XML "${BENNUGD_TITLE_XML}")
+# The Wii runs from sd:/apps/<package name>/: its C sources need the name.
+if (BENNUGD_PLATFORM_WII)
+  add_compile_definitions ("BGD_PACKAGE_DIR=\"${BENNUGD_PKG_NAME}\"")
+endif ()
 
 if (USE_LIBDES)
   add_subdirectory (3rdparty)

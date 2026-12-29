@@ -14,7 +14,7 @@ set (_ps4_icon_script "${CMAKE_CURRENT_LIST_DIR}/../scripts/make-icon.py")
 set (_ps4_package_script "${CMAKE_CURRENT_LIST_DIR}/make-package.cmake")
 set (_ps4_app "${CMAKE_CURRENT_BINARY_DIR}/ps4-app")
 set (_ps4_pkg_root "${_ps4_app}/pkg")
-set (_ps4_pkg "${_ps4_app}/bennugd64.pkg")
+set (_ps4_pkg "${_ps4_app}/${BENNUGD_PKG_NAME}.pkg")
 set (_ps4_sdk_files)
 foreach (_sample IN ITEMS hello_world input)
   file (GLOB_RECURSE _sample_files CONFIGURE_DEPENDS LIST_DIRECTORIES false
@@ -38,6 +38,7 @@ add_custom_command (OUTPUT "${_ps4_pkg}"
     "-DPS4_ASSETS=${_ps4_assets}"
     "-DPS4_DEMOS=${_ps4_dcbs}"
     "-DPS4_HELLO=${_ps4_dcbs_MAIN}"
+    "-DPS4_TITLE=${BENNUGD_PACKAGE_TITLE}" "-DPS4_ID=${BENNUGD_PACKAGE_ID}"
     "-DPS4_PKG_ROOT=${_ps4_pkg_root}"
     "-DPS4_OUTPUT=${_ps4_pkg}"
     -P "${_ps4_package_script}"
@@ -45,7 +46,7 @@ add_custom_command (OUTPUT "${_ps4_pkg}"
     "${_ps4_assets}/pkg.env" "${_ps4_assets}/key2joy.cfg"
     "${_ps4_package_script}" "${_ps4_icon_script}"
     "${BENNUGD_PS4_CREATE_FSELF}" "${BENNUGD_PS4_PKGTOOL}" "${BENNUGD_PS4_CREATE_GP4}"
-  COMMENT "Packaging bennugd64.pkg for PS4"
+  COMMENT "Packaging ${BENNUGD_PKG_NAME}.pkg for PS4"
   VERBATIM
 )
 add_custom_target (ps4_package ALL DEPENDS "${_ps4_pkg}")

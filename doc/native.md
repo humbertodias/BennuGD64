@@ -20,20 +20,31 @@ uses it for every program in that folder.
 packaged for a port, in `out/<preset>` next to it:
 
 ```shell
-cmake -P scripts/native.cmake switch mygame.prg                  # out/switch-package/bennugd64.nro
+cmake -P scripts/native.cmake switch mygame.prg                  # out/switch-package/mygame.nro
 cmake -P scripts/native.cmake windows-static mygame.prg          # out/windows-static/mygame.exe
 cmake -P scripts/native.cmake static mygame.prg --local --files data.txt
 cmake -P scripts/native.cmake psp mygame.prg --title "My Game"
+cmake -P scripts/native.cmake vita mygame.prg --name my-game --id 12345   # my-game.vpk, BGDV12345
 ```
 
 - A port alone builds `<port>-package`, as in `scripts/build.cmake`; Libretro
   presets are refused (a core runs DCBs).
 - Static desktop presets (`static`, `windows-static`, `macos-*-static`) give
   only the game, named after the program, and the licenses; the others give
-  the port's package, still named `bennugd64.*`, with the game alone (below).
-- `--title` is the title the package shows (Dreamcast, PS3, PSP, Switch and
-  Vita); it defaults to the program's name. `BENNUGD_PACKAGE_TITLE` is the
-  same for any build; empty, it is BennuGD64.
+  the port's package with the game alone (below).
+- `--title` is the title the package shows; it defaults to the program's name.
+  Dreamcast, PS3, PS4, PSP, Switch, Vita, Android, Wii (`meta.xml`) and
+  Pandora (`PXML.xml`) show it.
+- `--name` is the package's file name (`mygame.nro`, `mygame.vpk`,
+  `apps/mygame/` on Wii, the `.pnd`'s and its data folder's id on Pandora);
+  it defaults to the program's name in lower case, other characters as `_`.
+- `--id` gives the five digits of the title IDs: PS3 `BGD3xxxxx`, PS4
+  `BGDGxxxxx`, Vita `BGDVxxxxx`, Android `org.bennugd.gamexxxxx`. It defaults
+  to a number from 10000 to 99999 made from the name, so games with other
+  names install next to each other and next to BennuGD64 (`00001`). Two names
+  can give the same number: `--id` then tells them apart.
+- `BENNUGD_PACKAGE_TITLE`, `BENNUGD_PACKAGE_NAME` and `BENNUGD_PACKAGE_ID` do
+  the same for any build; empty, they are BennuGD64, `bennugd64` and `00001`.
 - `--local` builds with this machine's toolchain instead of Docker.
   `--out <dir>` changes the output folder. `--files` embeds files in the DCB.
 - It builds in trees of its own, `build-docker/native/` (or `build-native/`
@@ -286,10 +297,13 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   Linux arm64 (all of `tests/native`, in Docker), macOS, and PSP, Dreamcast,
   Wii, Switch, PS3 and Vita in emulators have run one ("Running on a target"); no
   console has. PS5, iOS and tvOS have not been built native.
-- A port package is still named `bennugd64.*` and has BennuGD64's icon and
-  title ID (PS3 `BGD300001`, Vita `BGDV00001`...), so two native games
-  replace each other when installed. Wii (`meta.xml`), Pandora (`PXML.xml`),
-  Android and PS4 still show BennuGD64 as the title.
+- Packages have BennuGD64's icon.
+- The folders a port reads and writes at run time keep the name `bennugd64`
+  (Vita `ux0:/data/bennugd64`, PS3 `/dev_usb000/bennugd64`, Switch
+  `sdmc:/switch/bennugd64`, Xbox `E:\bennugd64`...); only the Wii's follows
+  `--name`. Two native games share those folders.
+- Xbox (`default.xbe`), Xbox 360, Zeebo and PS2 have no title in their
+  package.
 - The DCB goes in the C as one byte per `0x..` literal. A DCB with large
   embedded assets makes a large C file that is slow to compile; it has only
   been tried with the test programs (up to 67 KB).
@@ -303,9 +317,8 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 ## Next steps
 
 1. Run the native packages on real consoles and on the ports no emulator
-   here runs (PS2, PS4, Vita, Xbox, Android...), and give the packages the
-   game's file name, icon and title ID, and its title on the rest of the
-   ports.
+   here runs (PS2, PS4, Xbox, Android...); give the packages the game's icon,
+   and the run-time folders the package's name.
 2. A standalone C project (`--project`, as BennuGD3's `bgd3c` does) built
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the

@@ -1,16 +1,20 @@
 cmake_minimum_required (VERSION 3.19)
 
 # Builds a BennuGD program as a native game, packaged for a port (doc/native.md).
-#   cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--files <file>...]
+#   cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--files <file>...]
 #
 # <preset|port>  as in scripts/build.cmake: a port alone builds <port>-package.
 # --local        build with this machine's toolchain (cmake --preset), not in Docker.
 # --out <dir>    where the package goes; default out/<preset> next to the program.
 #                A static desktop preset (static, windows-static, macos-*-static) gives
 #                only the game: <game>, <game>.exe or <game>.app. Other presets give
-#                the port's package (for example bennugd64.nro).
+#                the port's package (for example mygame.nro).
 # --title        the title the port's package shows; default the program's name.
-#                Dreamcast, PS3, PSP, Switch and Vita show it; the file names stay bennugd64.*.
+# --name         the package's file name (mygame.nro, apps/mygame/ on Wii...); default
+#                the program's name in lower case.
+# --id           five digits for the title IDs (PS3 BGD3xxxxx, PS4 BGDGxxxxx, Vita
+#                BGDVxxxxx, Android org.bennugd.gamexxxxx); default from the name.
+#                Games with different IDs install side by side.
 # --files        files to embed in the DCB (bgdc -f), relative to the program's folder.
 #
 # The build uses trees of its own (build-docker/native/, or build-native/ with --local),
@@ -32,12 +36,14 @@ while (_index LESS CMAKE_ARGC)
   math (EXPR _index "${_index} + 1")
 endwhile ()
 
-set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--files <file>...]")
+set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--files <file>...]")
 set (_name "")
 set (_prg "")
 set (_local OFF)
 set (_out "")
 set (_title "")
+set (_pkg_name "")
+set (_pkg_id "")
 set (_files)
 set (_mode "")
 foreach (_arg IN LISTS _args)
@@ -50,11 +56,21 @@ foreach (_arg IN LISTS _args)
     set (_mode files)
   elseif (_arg STREQUAL "--title")
     set (_mode title)
+  elseif (_arg STREQUAL "--name")
+    set (_mode name)
+  elseif (_arg STREQUAL "--id")
+    set (_mode id)
   elseif (_mode STREQUAL "out")
     set (_out "${_arg}")
     set (_mode "")
   elseif (_mode STREQUAL "title")
     set (_title "${_arg}")
+    set (_mode "")
+  elseif (_mode STREQUAL "name")
+    set (_pkg_name "${_arg}")
+    set (_mode "")
+  elseif (_mode STREQUAL "id")
+    set (_pkg_id "${_arg}")
     set (_mode "")
   elseif (_mode STREQUAL "files")
     list (APPEND _files "${_arg}")
@@ -102,6 +118,31 @@ if (_title STREQUAL "")
   get_filename_component (_title "${_prg}" NAME_WE)
 endif ()
 set (ENV{BENNUGD_PACKAGE_TITLE} "${_title}")
+# The package's file name: the program's name in lower case, other characters as '_'.
+if (_pkg_name STREQUAL "")
+  string (TOLOWER "${_game}" _pkg_name)
+  string (REGEX REPLACE "[^a-z0-9_-]" "_" _pkg_name "${_pkg_name}")
+  string (REGEX REPLACE "^[_-]+" "" _pkg_name "${_pkg_name}")
+  if (_pkg_name STREQUAL "")
+    set (_pkg_name game)
+  endif ()
+endif ()
+if (NOT _pkg_name MATCHES "^[a-z0-9][a-z0-9_-]*$")
+  message (FATAL_ERROR "--name ${_pkg_name}: use lower-case letters, digits, '-' and '_'")
+endif ()
+# The title IDs' digits: from the name, 10000 to 99999, so that BennuGD64 (00001)
+# and games with other names install side by side. --id picks them.
+if (_pkg_id STREQUAL "")
+  string (MD5 _hash "${_pkg_name}")
+  string (SUBSTRING "${_hash}" 0 7 _hash)
+  math (EXPR _pkg_id "0x${_hash} % 90000 + 10000")
+endif ()
+if (NOT _pkg_id MATCHES "^[0-9][0-9][0-9][0-9][0-9]$")
+  message (FATAL_ERROR "--id ${_pkg_id}: give five digits")
+endif ()
+set (ENV{BENNUGD_PACKAGE_NAME} "${_pkg_name}")
+set (ENV{BENNUGD_PACKAGE_ID} "${_pkg_id}")
+message (STATUS "Package ${_pkg_name}, title \"${_title}\", ID ${_pkg_id}")
 if (_local)
   set (ENV{BENNUGD_NATIVE_PRG} "${_prg}")
   set (ENV{BENNUGD_BUILD_PREFIX} "build-native/")

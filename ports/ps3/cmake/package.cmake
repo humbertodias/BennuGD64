@@ -28,7 +28,7 @@ set (_ps3_elf "${_ps3_app}/bgdi.elf")
 set (_ps3_stripped "${_ps3_app}/bgdi.stripped.elf")
 set (_ps3_strip_script "${CMAKE_CURRENT_LIST_DIR}/strip-elf.cmake")
 set (_ps3_eboot "${_ps3_app}/EBOOT.BIN")
-set (_ps3_title_id BGD300001)
+set (_ps3_title_id BGD3${BENNUGD_PKG_ID})
 set (_ps3_content_id "UP0000-${_ps3_title_id}_00-0000000000000000")
 add_custom_command (OUTPUT "${_ps3_elf}" "${_ps3_eboot}"
   BYPRODUCTS "${_ps3_stripped}"
@@ -60,8 +60,8 @@ endif ()
 set (_ps3_manifest "${CMAKE_CURRENT_BINARY_DIR}/ps3-package-manifest.txt")
 file (GENERATE OUTPUT "${_ps3_manifest}" CONTENT "${_ps3_dcbs}\n${_ps3_icon}\n")
 set (_ps3_usrdir "${_ps3_pkg_root}/USRDIR")
-set (_ps3_pkg "${_ps3_app}/bennugd64.pkg")
-set (_ps3_pkg_tmp "${_ps3_app}/bennugd64.tmp.pkg")
+set (_ps3_pkg "${_ps3_app}/${BENNUGD_PKG_NAME}.pkg")
+set (_ps3_pkg_tmp "${_ps3_app}/${BENNUGD_PKG_NAME}.tmp.pkg")
 add_custom_command (OUTPUT "${_ps3_pkg}"
   COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_ps3_pkg_root}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${_ps3_usrdir}"
@@ -76,7 +76,7 @@ add_custom_command (OUTPUT "${_ps3_pkg}"
   COMMAND "${CMAKE_COMMAND}" -E rename "${_ps3_pkg_tmp}" "${_ps3_pkg}"
   DEPENDS "${_ps3_eboot}" "${_ps3_sfo_xml}" "${_ps3_assets}/key2joy.cfg" ${_ps3_icon}
     ${_ps3_dcbs} ${_ps3_dcbs_MAIN} "${_ps3_manifest}" ${_ps3_sfo_command} ${_ps3_pkg_command}
-  COMMENT "Packaging bennugd64.pkg"
+  COMMENT "Packaging ${BENNUGD_PKG_NAME}.pkg"
   VERBATIM
   COMMAND_EXPAND_LISTS
 )

@@ -13,7 +13,10 @@
 #include "files_native.h"
 #include "files_st.h"
 
-#define WII_ROOT  "sd:/apps/bennugd64/"
+#ifndef BGD_PACKAGE_DIR
+#define BGD_PACKAGE_DIR "bennugd64"   /* the package's name (CMakeLists.txt) */
+#endif
+#define WII_ROOT  "sd:/apps/" BGD_PACKAGE_DIR "/"
 
 static int has_device( const char * path )
 {

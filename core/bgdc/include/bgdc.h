@@ -148,6 +148,10 @@ extern void core_init() ;
 /* --native (native_c.c) */
 extern int native_c_write( const char * filename, const char * source, const char * dcbname ) ;
 
+/* --project (native_project.c) */
+extern int native_project_mkdir( const char * path ) ;
+extern int native_project_write( const char * dir, const char * name, const char * source, const char * checkout ) ;
+
 #include "offsets.h"
 #include "pslang.h"
 

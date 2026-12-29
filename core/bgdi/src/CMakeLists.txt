@@ -61,14 +61,12 @@ endif ()
 
 # BENNUGD_NATIVE_PRG: bgdi is that program, built native (doc/native.md), and
 # every port packages it as it packages bgdi. A bgdc that runs on the build
-# machine writes the C (cmake/HostBgdc.cmake). Added after bgdi-debug, which
-# stays the interpreter.
-set (BENNUGD_NATIVE_PRG "" CACHE FILEPATH "Build bgdi as this program, native (doc/native.md)")
+# machine writes the C (cmake/HostBgdc.cmake); a .c is that C already, as
+# bgdc --native or --project wrote it, with its DCB inside. Added after
+# bgdi-debug, which stays the interpreter.
+set (BENNUGD_NATIVE_PRG "" CACHE FILEPATH "Build bgdi as this program (.prg, or the .c bgdc --native wrote), native (doc/native.md)")
 set (BENNUGD_NATIVE_FILES "" CACHE STRING "Files to embed in the native program's DCB (bgdc -f), relative to its folder")
 if (BENNUGD_NATIVE_PRG)
-  if (INTERPRETER_ONLY AND NOT CMAKE_CROSSCOMPILING)
-    message (FATAL_ERROR "BENNUGD_NATIVE_PRG needs bgdc (INTERPRETER_ONLY is set)")
-  endif ()
   get_filename_component (_native_prg "${BENNUGD_NATIVE_PRG}" ABSOLUTE)
   if (NOT EXISTS "${_native_prg}")
     message (FATAL_ERROR "BENNUGD_NATIVE_PRG: ${_native_prg} does not exist")
@@ -78,30 +76,43 @@ if (BENNUGD_NATIVE_PRG)
   set (_native_dir "${CMAKE_CURRENT_BINARY_DIR}/native")
   set (_native_c "${_native_dir}/${_native_name}.c")
   set (_native_dcb "${_native_dir}/${_native_name}.dcb")
-
-  set (_native_files_args)
-  set (_native_files_deps)
-  foreach (_file IN LISTS BENNUGD_NATIVE_FILES)
-    list (APPEND _native_files_args "${_file}")
-    list (APPEND _native_files_deps "${_native_prg_dir}/${_file}")
-  endforeach ()
-  if (_native_files_args)
-    list (PREPEND _native_files_args -f)   # -f takes every argument after it: keep it last
+  get_filename_component (_native_ext "${_native_prg}" LAST_EXT)
+  string (TOLOWER "${_native_ext}" _native_ext)
+  if (_native_ext STREQUAL ".c")
+    if (BENNUGD_NATIVE_FILES)
+      message (FATAL_ERROR "BENNUGD_NATIVE_FILES: the DCB is already in ${_native_prg}; embed files when writing it (bgdc -f)")
+    endif ()
+    set (_native_c "${_native_prg}")
+  elseif (INTERPRETER_ONLY AND NOT CMAKE_CROSSCOMPILING)
+    message (FATAL_ERROR "BENNUGD_NATIVE_PRG needs bgdc (INTERPRETER_ONLY is set)")
   endif ()
 
-  include ("${CMAKE_SOURCE_DIR}/cmake/HostBgdc.cmake")
-  bennugd_host_bgdc (_native_bgdc)
-  add_custom_command (
-    OUTPUT "${_native_c}" "${_native_dcb}"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${_native_dir}"
-    COMMAND "${_native_bgdc}" --native "${_native_c}" -o "${_native_dcb}" "${_native_prg}" ${_native_files_args}
-    WORKING_DIRECTORY "${_native_prg_dir}"
-    # The bgdc file too: the target alone orders the steps, and a new bgdc
-    # would not write the C again.
-    DEPENDS bennugd_host_bgdc_target "${_native_bgdc}" "${_native_prg}" ${_native_files_deps}
-    COMMENT "bgdc --native ${_native_name}"
-    VERBATIM
-  )
+  # A .prg: the bgdc of the build machine writes its C, embedding the files.
+  if (NOT _native_ext STREQUAL ".c")
+    set (_native_files_args)
+    set (_native_files_deps)
+    foreach (_file IN LISTS BENNUGD_NATIVE_FILES)
+      list (APPEND _native_files_args "${_file}")
+      list (APPEND _native_files_deps "${_native_prg_dir}/${_file}")
+    endforeach ()
+    if (_native_files_args)
+      list (PREPEND _native_files_args -f)   # -f takes every argument after it: keep it last
+    endif ()
+
+    include ("${CMAKE_SOURCE_DIR}/cmake/HostBgdc.cmake")
+    bennugd_host_bgdc (_native_bgdc)
+    add_custom_command (
+      OUTPUT "${_native_c}" "${_native_dcb}"
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${_native_dir}"
+      COMMAND "${_native_bgdc}" --native "${_native_c}" -o "${_native_dcb}" "${_native_prg}" ${_native_files_args}
+      WORKING_DIRECTORY "${_native_prg_dir}"
+      # The bgdc file too: the target alone orders the steps, and a new bgdc
+      # would not write the C again.
+      DEPENDS bennugd_host_bgdc_target "${_native_bgdc}" "${_native_prg}" ${_native_files_deps}
+      COMMENT "bgdc --native ${_native_name}"
+      VERBATIM
+    )
+  endif ()
   # bgdi, and the executables a port makes from bgdi's sources before this
   # point (the PS5 title's, ports/ps5/cmake/native-title.cmake).
   foreach (_native_target IN ITEMS bgdi bgdi_ps5_native_pie)

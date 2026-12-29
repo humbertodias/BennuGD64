@@ -17,6 +17,13 @@
 #ifndef __VM_NATIVE_H
 #define __VM_NATIVE_H
 
+/* The form of the C that bgdc --native writes for these macros: the C checks
+ * it, so that a C written by another version (a bgdc --project kept apart
+ * from its checkout) stops the build instead of building wrong. Raise it when
+ * the generated C or the macros it uses change in a way the other side can't
+ * take. */
+#define VMN_FORMAT 1
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

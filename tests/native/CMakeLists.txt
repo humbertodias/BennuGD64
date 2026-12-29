@@ -26,6 +26,30 @@ foreach (_prg IN LISTS _native_programs)
   set_tests_properties (native.${_name} PROPERTIES TIMEOUT 60)
 endforeach ()
 
+# bgdc --project: the C of a project builds and prints what bgdi prints, and
+# the project's CMakeLists.txt configures with this checkout.
+bennugd_add_native_game (native_project_time "${CMAKE_CURRENT_SOURCE_DIR}/time.prg" PROJECT)
+get_target_property (_exe native_project_time BENNUGD_NATIVE_GAME)
+get_target_property (_dcb native_project_time BENNUGD_NATIVE_DCB)
+get_target_property (_project native_project_time BENNUGD_NATIVE_PROJECT)
+add_test (
+  NAME native.project
+  COMMAND "${CMAKE_COMMAND}"
+    -DBGDI=$<TARGET_FILE:bgdi>
+    -DDCB=${_dcb}
+    -DNATIVE=${_exe}
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake"
+)
+add_test (
+  NAME native.project_files
+  COMMAND "${CMAKE_COMMAND}"
+    -DPROJECT=${_project}
+    -DNAME=time
+    -DSOURCE=${CMAKE_SOURCE_DIR}
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/project_files.cmake"
+)
+set_tests_properties (native.project native.project_files PROPERTIES TIMEOUT 60)
+
 # The stack effects that the native backend reads from vm_optable.h.
 add_test (
   NAME native.optable_effects

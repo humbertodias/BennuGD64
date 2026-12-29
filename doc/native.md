@@ -79,7 +79,11 @@ It is a front end to `BENNUGD_NATIVE_PRG`, below.
 `BENNUGD_NATIVE_PRG` builds `bgdi` as that program, native, in any preset. The
 port then packages it as it packages `bgdi` (`.nro`, `.pkg`, `EBOOT.PBP`, web
 page...). `BENNUGD_NATIVE_FILES` lists files to embed in its DCB (`bgdc -f`),
-relative to the program's folder.
+relative to the program's folder. It can also name a `.c` that
+`bgdc --native` or `bgdc --project` wrote: that C, which holds the DCB, is
+built as it is, without running `bgdc` (and without `BENNUGD_NATIVE_FILES`:
+the files went in when it was written). `scripts/native.cmake` takes such a
+`.c` in place of the `.prg` too.
 
 ```shell
 cmake --preset static -B build-mygame -DBENNUGD_NATIVE_PRG=/path/to/mygame.prg
@@ -105,6 +109,40 @@ demos or a `main.dcb` (`ports/shared/cmake/HostDemos.cmake`): the program is
 in the executable. The startups of PS2, PS3, PS4, PS5, Vita, Wii, Xbox and
 Xbox 360 show a "main.dcb not found" screen and stop when there is none; in
 a native build they skip it (`BGD_NATIVE` in `ports/*/src`).
+
+## A C project
+
+`bgdc --project <dir>` writes the program as a C project, as BennuGD3's
+`bgd3c --project` does when it points at a build folder: the C is built with
+the runtime of a BennuGD64 checkout, by default the one this `bgdc` was built
+from (`--bennugd <dir>` names another).
+
+```shell
+bgdc --project mygame mygame.prg          # also -f data.txt, -D, -i... as usual
+cmake -S mygame -B mygame/build && cmake --build mygame/build    # mygame/build/game/
+cmake -P mygame/build.cmake switch --title "My Game"            # mygame/out/switch/
+```
+
+| File | |
+|---|---|
+| `src/<name>.c` | the processes as C and the DCB (`bgdc --native`); writing the project again replaces it |
+| `<name>.dcb` | the same DCB, for `bgdi` or `bgdi-debug` (`-o` puts it elsewhere) |
+| `CMakeLists.txt` | builds this machine's game: `scripts/native.cmake <BENNUGD64_PRESET> src/<name>.c`, `--local` unless `BENNUGD64_LOCAL` is off; `GAME_TITLE`, `GAME_NAME`, `GAME_ID` are its `--title`, `--name`, `--id` |
+| `build.cmake` | `cmake -P build.cmake <preset or port> [options]`: the same for any port, with `scripts/native.cmake`'s options; the package goes to `out/<preset or port>` |
+| `README.md`, `.gitignore` | how to build it; `build/` and `out/` |
+
+`BENNUGD64_SOURCE` (a cache variable of the CMakeLists, an environment
+variable of `build.cmake`) names the checkout; a folder that is not one is
+refused. The project and the checkout must be the same version: the C checks
+`VMN_FORMAT` (`vm_native.h`) and stops the build with "This C was written by
+another BennuGD64's bgdc" when it differs, and a process whose code differs
+from the DCB's runs interpreted (the runtime warns). To move a project to
+another version, write it again with that version's `bgdc --project`.
+
+Unlike BennuGD3's, the C still needs the DCB and this tree's runtime and
+modules (the engine is not all in bgdcore yet, see "Next steps"), so the
+project builds through the checkout's presets and ports rather than linking
+one installed library.
 
 ## Running on a target
 
@@ -332,6 +370,13 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 - `tests/native/reuse.prg`: instances that get a spare start with their
   declared values, a child whose caller was killed while it waited doesn't
   return to the instance that got its caller's memory, and `CLONE` copies.
+- `bgdc --project`: `native.project` builds the C of a project written from
+  `tests/native/time.prg` and compares it with `bgdi`; `native.project_files`
+  checks its files and configures its `CMakeLists.txt` (and that it refuses a
+  folder that is not a checkout). By hand: the project's CMakeLists built the
+  macOS game (`--local`), `build.cmake` built the PSP and Zeebo packages in
+  Docker, the Zeebo one ran in zeebx as the interpreter's does, and a C with
+  another `VMN_FORMAT` stopped the compiler with its message.
 - `tests/native/stackdepth.prg` covers what mode L does apart: calls that
   wait in a `FRAME` with values under them, the return value a child writes
   to its caller's stack, a process killed in the middle of an expression and
@@ -424,10 +469,10 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 
 1. Run the native packages on real consoles and on the ports no emulator
    here runs (PS2, PS4, Xbox, Android...).
-2. A standalone C project (`--project`, as BennuGD3's `bgd3c` does) built
-   against an installed runtime instead of this source tree. Each platform
-   would need its whole static library set installed with it (SDL and the
-   rest), which is why ports build in this tree for now.
+2. A C project that links an installed runtime instead of building through a
+   checkout (`bgdc --project` builds through one, "A C project"). Each
+   platform would need its whole static library set installed with it (SDL
+   and the rest); it gets simpler once the engine lives in bgdcore (item 4).
 3. Cheaper code: what is left of a call between processes (ids, lists by
    id, type and priority, hooks) runs in the runtime, for native code and the
    interpreter alike. Status checks after calls and writes only, the stack

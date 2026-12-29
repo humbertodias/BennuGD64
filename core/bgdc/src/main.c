@@ -89,6 +89,11 @@ int main( int argc, char *argv[] )
     char dcbname[__MAX_PATH] = "";
     char stubname[__MAX_PATH] = "";
     const char * nativename = NULL;   /* --native: write the processes as C */
+    const char * projectdir = NULL;   /* --project: a C project of the program (native_project.c) */
+    const char * checkoutdir = NULL;  /* --bennugd: the checkout that project builds with */
+    char projectc[__MAX_PATH] = "";
+    char projectname[__MAX_PATH] = "";
+    int output_given = 0;
     char importname[__MAX_PATH] = "";
     char compilerimport[__MAX_PATH] = "";
     int i, j;
@@ -270,6 +275,18 @@ int main( int argc, char *argv[] )
                 continue;
             }
 
+            if ( !strcmp( argv[i], "--project" ) || !strcmp( argv[i], "--bennugd" ) )
+            {
+                if ( i == argc - 1 )
+                {
+                    printf( "ERROR: %s needs a folder\n", argv[i] );
+                    exit( 1 );
+                }
+                if ( argv[i][2] == 'p' ) projectdir = argv[++i];
+                else checkoutdir = argv[++i];
+                continue;
+            }
+
             /* Read before this loop. */
             if ( !strcmp( argv[i], "--symbols" ) )
             {
@@ -300,6 +317,7 @@ int main( int argc, char *argv[] )
 
                 if ( argv[i][j] == 'o' )
                 {
+                    output_given = 1;
                     if ( argv[i][j + 1] )
                         strncpy( dcbname, &argv[i][j + 1], sizeof( dcbname ) );
                     else if ( argv[i + 1] && argv[i + 1][0] != '-' )
@@ -522,10 +540,34 @@ int main( int argc, char *argv[] )
         return 0;
     }
 
+    /* --project: the C goes to <dir>/src/<name>.c, the DCB to <dir>/<name>.dcb
+       unless -o says otherwise. */
+    if ( projectdir )
+    {
+        const char * base = basepathname + strlen( basepathname );
+
+        if ( nativename || libmode )
+        {
+            printf( "ERROR: --project can't be used with %s\n", nativename ? "--native" : "--libmode" );
+            return 1;
+        }
+        while ( base > basepathname && base[-1] != '/' && base[-1] != '\\' ) base--;
+        snprintf( projectname, sizeof( projectname ), "%s", base );
+        snprintf( projectc, sizeof( projectc ), "%s/src", projectdir );
+        if ( !native_project_mkdir( projectc ) )
+        {
+            printf( "ERROR: can't make %s\n", projectc );
+            return 1;
+        }
+        snprintf( projectc, sizeof( projectc ), "%s/src/%s.c", projectdir, projectname );
+        nativename = projectc;
+        if ( !output_given ) snprintf( dcbname, sizeof( dcbname ), "%s/%s.dcb", projectdir, projectname );
+    }
+
     /* --native embeds the DCB in the C, read back from the file dcb_save writes. */
     if ( nativename && stubname[0] != 0 )
     {
-        printf( "ERROR: --native can't be used with -s: the native game holds its DCB\n" );
+        printf( "ERROR: --%s can't be used with -s: the native game holds its DCB\n", projectdir ? "project" : "native" );
         return 1;
     }
 
@@ -589,6 +631,12 @@ int main( int argc, char *argv[] )
     }
 
     if ( nativename && !native_c_write( nativename, sourcefile, dcbname ) )
+    {
+        err_destroyErrorTable();
+        return 1;
+    }
+
+    if ( projectdir && !native_project_write( projectdir, projectname, sourcefile, checkoutdir ) )
     {
         err_destroyErrorTable();
         return 1;

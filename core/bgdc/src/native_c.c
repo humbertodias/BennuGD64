@@ -20,6 +20,9 @@
 #include "vm_optable.h"
 #include "bgdcore_native.h"
 
+/* The C this writes is for vm_native.h's VMN_FORMAT (core/bgdrtm/src). */
+#define VMN_FORMAT_WRITTEN 1
+
 extern PROCDEF ** procs ;
 extern SYSPROC sysprocs[] ;
 
@@ -531,8 +534,12 @@ int native_c_write( const char * filename, const char * source, const char * dcb
         return 0 ;
     }
 
-    fprintf( f, "/* Written by bgdc --native from %s. Do not edit: compile it again. */\n\n", source ? source : "?" ) ;
+    fprintf( f, "/* Written by bgdc --native from %s: compiling the program again replaces it. */\n\n", source ? source : "?" ) ;
     fprintf( f, "#include \"vm_native.h\"\n#include \"bgc.h\"\n\n" ) ;
+    /* VMN_FORMAT of the vm_native.h this bgdc was built with. */
+    fprintf( f, "#if !defined( VMN_FORMAT ) || VMN_FORMAT != %d\n"
+                "#error \"This C was written by another BennuGD64's bgdc: write it again with this one's\"\n"
+                "#endif\n\n", VMN_FORMAT_WRITTEN ) ;
     fprintf( f, "#if defined( __GNUC__ ) || defined( __clang__ )\n#pragma GCC diagnostic ignored \"-Wunused-label\"\n#endif\n\n" ) ;
 
     for ( n = 0; n < procdef_count; n++ )

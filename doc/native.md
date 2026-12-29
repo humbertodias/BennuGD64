@@ -226,7 +226,10 @@ So far bgdcore holds:
 |---|---|---|
 | `mod_math` | all 18 functions | all |
 | `mod_mathi` | all 18 functions (11 of them are `mod_math`'s) | the 11 it shares with `mod_math` |
+| `mod_mem` | the functions on memory (`MEMCMP`, `MEMSET`, `MEMSETW`, `MEMSETI`, `MEMCOPY`, `MEMMOVE`) and the memory sizes (`MEMORY_FREE`, `MEMORY_TOTAL`); `ALLOC` and the rest use the runtime's allocator and script addresses and stay | the memory sizes |
 | `mod_rand` | `RAND_SEED`, `RAND` | both |
+| `mod_regex` | the GNU regex engine and the matching, replacing, splitting and joining of `REGEX`, `REGEX_REPLACE`, `SPLIT` and `JOIN`; the module fills `REGEX_REG` and makes the strings | none: they write globals or arrays |
+| `mod_sort` | the sorting of `SORT`, `KSORT` and `QUICKSORT`; the module reads the elements' size and the key's type from the DCB | none: they take arrays |
 | `mod_string` | all 22 functions, and the runtime's string functions they use (`string_itoa`, `string_ftoa`, `string_substr`, `string_ucase`, `string_format`...) | all |
 | `mod_time` | `TIME`, `FTIME` (`GET_TIMER` reads SDL's or the console's clock and stays in the module) | both |
 
@@ -270,7 +273,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   and float arithmetic, strings and string `switch`, loops and `switch`,
   functions and recursion, arrays, structs and pointers, processes with
   `FRAME`, priorities, signals, `father`/`son`, remote locals, `ONEXIT`, `CLONE`,
-  `FRAME(n%)`, `get_id` and `CALL label`, and files embedded in the DCB.
+  `FRAME(n%)`, `get_id` and `CALL label`, files embedded in the DCB, and
+  bgdcore's modules (`math`, `rand`, `strfun`, `strnum`, `time`, `memsort`,
+  `regex`).
   Each one must print the same as `bgdi` and exit with the same code; the
   native game runs in an empty folder, so it cannot find a DCB on disk. With `instance_go_interpret` under a debugger,
   none of them runs a single interpreted instruction.
@@ -334,9 +339,10 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 3. Cheaper code: check the instance status only after calls and writes, and
    keep stack values in C locals between instructions.
 4. Move more modules into bgdcore. The modules that only compute
-   (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there.
-   The rest reach into the runtime: `mod_mem`, `mod_sort` and `mod_regex`
-   (DCB data and globals), `mod_file` and `mod_dir` (the `files.c` layer),
+   (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
+   and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps
+   the DCB data, globals and allocator. The rest reach further into the
+   runtime: `mod_file` and `mod_dir` (the `files.c` layer),
    `mod_proc` and `mod_timers` (instances), and drawing, sound and input
    (SDL), with rendering and scroll last. A native game needs the DCB and the runtime until processes,
    `FRAME` and the module state live in bgdcore too: only then can a

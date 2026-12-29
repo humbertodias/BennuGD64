@@ -73,6 +73,10 @@
     X( "FORMAT",     "F",    S, bgc_str_format_f    ) \
     X( "FORMAT",     "FI",   S, bgc_str_format_fi   ) \
     X( "TIME",       "",     I, bgc_time_now        ) \
-    X( "FTIME",      "SI",   S, bgc_time_ftime      )
+    X( "FTIME",      "SI",   S, bgc_time_ftime      ) \
+    X( "MEM_AVAILABLE", "",  I, bgc_mem_available   ) \
+    X( "MEMORY_FREE",   "",  I, bgc_mem_available   ) \
+    X( "MEM_TOTAL",     "",  I, bgc_mem_total       ) \
+    X( "MEMORY_TOTAL",  "",  I, bgc_mem_total       )
 
 #endif

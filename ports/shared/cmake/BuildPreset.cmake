@@ -10,6 +10,10 @@ endif ()
 preset_paths ("${PRESET}" _build_dir _install_dir)
 set (_build_dir "${_source}/${_build_dir}")
 set (_install_dir "${_source}/${_install_dir}")
+# A native game installs in its build tree, not in the preset's dist/ folder.
+if (NOT "$ENV{BENNUGD_NATIVE_PRG}" STREQUAL "")
+  set (_install_dir "${_build_dir}/package")
+endif ()
 
 set (_options)
 # Pinned versions come from versions.env inside the configure; pass only per-build settings.

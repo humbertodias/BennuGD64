@@ -1,0 +1,151 @@
+cmake_minimum_required (VERSION 3.19)
+
+# Builds a BennuGD program as a native game, packaged for a port (doc/native.md).
+#   cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--files <file>...]
+#
+# <preset|port>  as in scripts/build.cmake: a port alone builds <port>-package.
+# --local        build with this machine's toolchain (cmake --preset), not in Docker.
+# --out <dir>    where the package goes; default out/<preset> next to the program.
+#                A static desktop preset (static, windows-static, macos-*-static) gives
+#                only the game: <game>, <game>.exe or <game>.app. Other presets give
+#                the port's package (for example bennugd64.nro).
+# --files        files to embed in the DCB (bgdc -f), relative to the program's folder.
+#
+# The build uses trees of its own (build-docker/native/, or build-native/ with --local),
+# so the preset's usual build and its package in dist/ do not change. A Docker build
+# only sees the checkout: the program's folder is copied to build-docker/native/games/.
+
+get_filename_component (_source "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+set (_cmake_dir "${_source}/ports/shared/cmake")
+
+# Arguments after the script file, as in scripts/build.cmake.
+set (_first 0)
+while (_first LESS CMAKE_ARGC AND NOT CMAKE_ARGV${_first} STREQUAL "-P")
+  math (EXPR _first "${_first} + 1")
+endwhile ()
+math (EXPR _index "${_first} + 2")
+set (_args)
+while (_index LESS CMAKE_ARGC)
+  list (APPEND _args "${CMAKE_ARGV${_index}}")
+  math (EXPR _index "${_index} + 1")
+endwhile ()
+
+set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--files <file>...]")
+set (_name "")
+set (_prg "")
+set (_local OFF)
+set (_out "")
+set (_files)
+set (_mode "")
+foreach (_arg IN LISTS _args)
+  if (_arg STREQUAL "--local")
+    set (_local ON)
+    set (_mode "")
+  elseif (_arg STREQUAL "--out")
+    set (_mode out)
+  elseif (_arg STREQUAL "--files")
+    set (_mode files)
+  elseif (_mode STREQUAL "out")
+    set (_out "${_arg}")
+    set (_mode "")
+  elseif (_mode STREQUAL "files")
+    list (APPEND _files "${_arg}")
+  elseif (_name STREQUAL "")
+    set (_name "${_arg}")
+  elseif (_prg STREQUAL "")
+    set (_prg "${_arg}")
+  else ()
+    message (FATAL_ERROR "${_usage}")
+  endif ()
+endforeach ()
+if (_name STREQUAL "" OR _prg STREQUAL "")
+  message (FATAL_ERROR "${_usage}")
+endif ()
+
+get_filename_component (_prg "${_prg}" ABSOLUTE)
+if (NOT EXISTS "${_prg}")
+  message (FATAL_ERROR "${_prg} does not exist")
+endif ()
+get_filename_component (_game_dir "${_prg}" DIRECTORY)
+get_filename_component (_game "${_prg}" NAME_WE)
+get_filename_component (_prg_file "${_prg}" NAME)
+foreach (_file IN LISTS _files)
+  if (NOT EXISTS "${_game_dir}/${_file}")
+    message (FATAL_ERROR "--files: ${_game_dir}/${_file} does not exist")
+  endif ()
+endforeach ()
+
+include ("${_cmake_dir}/PresetPaths.cmake")
+load_preset_index ("${_source}")
+find_configure_preset ("${_name}" _preset)
+if (_preset STREQUAL "")
+  find_configure_preset ("${_name}-package" _preset)
+  if (_preset STREQUAL "")
+    message (FATAL_ERROR "Unknown configure preset or port '${_name}'. Run cmake --list-presets.")
+  endif ()
+  set (_name "${_name}-package")
+endif ()
+if (_name MATCHES "libretro")
+  message (FATAL_ERROR "${_name}: a Libretro core runs DCBs; native games are not built for it")
+endif ()
+
+set (ENV{BENNUGD_NATIVE_FILES} "${_files}")
+if (_local)
+  set (ENV{BENNUGD_NATIVE_PRG} "${_prg}")
+  set (ENV{BENNUGD_BUILD_PREFIX} "build-native/")
+  execute_process (COMMAND "${CMAKE_COMMAND}" "-DPRESET=${_name}" -P "${_cmake_dir}/BuildPreset.cmake"
+    WORKING_DIRECTORY "${_source}" RESULT_VARIABLE _result)
+else ()
+  # The container mounts only the checkout: build a copy of the program's folder.
+  set (_stage "${_source}/build-docker/native/games/${_game}")
+  file (REMOVE_RECURSE "${_stage}")
+  file (MAKE_DIRECTORY "${_stage}")
+  file (GLOB _entries LIST_DIRECTORIES true "${_game_dir}/*")
+  foreach (_entry IN LISTS _entries)
+    get_filename_component (_entry_name "${_entry}" NAME)
+    if (NOT _entry_name STREQUAL "out")
+      file (COPY "${_entry}" DESTINATION "${_stage}")
+    endif ()
+  endforeach ()
+  set (ENV{BENNUGD_NATIVE_PRG} "${_stage}/${_prg_file}")
+  execute_process (COMMAND "${CMAKE_COMMAND}" -P "${_source}/scripts/build.cmake" "${_name}"
+    WORKING_DIRECTORY "${_source}" RESULT_VARIABLE _result)
+  set (ENV{BENNUGD_BUILD_PREFIX} "build-docker/native/")
+endif ()
+if (NOT _result EQUAL 0)
+  message (FATAL_ERROR "The native build of ${_game} for ${_name} failed (${_result})")
+endif ()
+
+preset_paths ("${_name}" _build_dir _install_dir)
+set (_package "${_source}/${_build_dir}/package")
+if (NOT IS_DIRECTORY "${_package}")
+  message (FATAL_ERROR "No package in ${_package}")
+endif ()
+if (_out STREQUAL "")
+  set (_out "${_game_dir}/out/${_name}")
+endif ()
+get_filename_component (_out "${_out}" ABSOLUTE)
+file (REMOVE_RECURSE "${_out}")
+file (MAKE_DIRECTORY "${_out}")
+if (_name MATCHES "^(static|windows-static|macos-.*-static)$")
+  # Static desktop builds: the game is bgdi, which needs nothing else installed.
+  if (IS_DIRECTORY "${_package}/bgdi.app")
+    file (COPY "${_package}/bgdi.app/" DESTINATION "${_out}/${_game}.app")
+  elseif (EXISTS "${_package}/bgdi.exe")
+    execute_process (COMMAND "${CMAKE_COMMAND}" -E copy "${_package}/bgdi.exe" "${_out}/${_game}.exe"
+      COMMAND_ERROR_IS_FATAL ANY)
+  elseif (EXISTS "${_package}/bgdi")
+    execute_process (COMMAND "${CMAKE_COMMAND}" -E copy "${_package}/bgdi" "${_out}/${_game}"
+      COMMAND_ERROR_IS_FATAL ANY)
+  else ()
+    message (FATAL_ERROR "No bgdi in ${_package}")
+  endif ()
+  file (GLOB _licenses "${_package}/LICENSE*")
+  if (_licenses)
+    file (COPY ${_licenses} DESTINATION "${_out}")
+  endif ()
+else ()
+  file (GLOB _built LIST_DIRECTORIES true "${_package}/*")
+  file (COPY ${_built} DESTINATION "${_out}")
+endif ()
+message (STATUS "${_game} for ${_name}: ${_out}")

@@ -21,6 +21,7 @@
 | `cmake/IdeVariant.cmake` | Sources compiled a second time for `bgdi-debug` ([details](doc/bgdi-debug.md)) |
 | `cmake/NativeGame.cmake` | `bennugd_add_native_game`: a program built as native code ([details](doc/native.md)) |
 | `cmake/HostBgdc.cmake` | A `bgdc` that runs on the build machine, for the port demos and `BENNUGD_NATIVE_PRG` ([details](doc/native.md#a-port-with-a-native-game)) |
+| `scripts/native.cmake` | A program built as a native game, packaged for a port ([details](doc/native.md#a-port-with-a-native-game)) |
 
 ## Docker
 

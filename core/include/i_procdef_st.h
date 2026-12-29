@@ -64,6 +64,10 @@ typedef struct _procdef
 
 	/* C translation of the code (native backend, doc/native.md), or NULL */
 	int ( * native )( INSTANCE * ) ;
+
+	/* Instances of it that instance_destroy kept to use again (instance.c) */
+	INSTANCE * spare ;
+	int spare_count ;
 }
 PROCDEF ;
 

@@ -17,6 +17,7 @@ add_executable (
   c_symbols.c
   dcbw.c
   native_c.c
+  native_project.c
   error.c
   sysstub.c
   typedef.c
@@ -27,6 +28,8 @@ add_executable (
 )
 
 target_compile_definitions (bgdc PRIVATE __BGDC__)
+# The checkout a C project (bgdc --project) builds with, by default.
+set_property (SOURCE native_project.c APPEND PROPERTY COMPILE_DEFINITIONS "BGDC_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
 target_include_directories (bgdc PRIVATE ../include ../../include)
 # bgdc --native reads the table of the functions it calls in bgdcore (headers only).
 target_include_directories (bgdc PRIVATE ../../bgdcore/include)

@@ -15,6 +15,16 @@ function (bennugd_apple_bundle target)
   if (NOT BENNUGD_PACKAGE_VERSION)
     set (BENNUGD_PACKAGE_VERSION "dev")
   endif ()
+  # A game's title and ID (scripts/native.cmake) name the app and its bundle
+  # identifier, as on Android, unless BENNUGD_BUNDLE_NAME or
+  # BENNUGD_BUNDLE_IDENTIFIER were given.
+  if (NOT BENNUGD_PACKAGE_TITLE STREQUAL "" AND BENNUGD_BUNDLE_NAME STREQUAL "BennuGD64")
+    set (BENNUGD_BUNDLE_NAME "${BENNUGD_PACKAGE_TITLE}")
+  endif ()
+  if (NOT BENNUGD_PACKAGE_ID STREQUAL "" AND BENNUGD_BUNDLE_IDENTIFIER STREQUAL "org.bennugd64.player")
+    set (BENNUGD_BUNDLE_IDENTIFIER "org.bennugd.game${BENNUGD_PACKAGE_ID}")
+  endif ()
+  set (_display_name "${BENNUGD_BUNDLE_NAME}")
   if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
     set (BENNUGD_BUNDLE_SUPPORTED_PLATFORM "${_arg_SIMULATOR_PLATFORM}")
   else ()
@@ -23,6 +33,10 @@ function (bennugd_apple_bundle target)
   if (CMAKE_GENERATOR STREQUAL "Xcode")
     set (_plist "${_arg_ASSETS}/Info.plist")
   else ()
+    # The plist is XML: the name goes in escaped.
+    string (REPLACE "&" "&amp;" BENNUGD_BUNDLE_NAME "${BENNUGD_BUNDLE_NAME}")
+    string (REPLACE "<" "&lt;" BENNUGD_BUNDLE_NAME "${BENNUGD_BUNDLE_NAME}")
+    string (REPLACE ">" "&gt;" BENNUGD_BUNDLE_NAME "${BENNUGD_BUNDLE_NAME}")
     configure_file ("${_arg_ASSETS}/Info.plist.in" "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
     set (_plist "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
   endif ()
@@ -33,7 +47,7 @@ function (bennugd_apple_bundle target)
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${BENNUGD_PACKAGE_VERSION}"
     MACOSX_BUNDLE_INFO_PLIST "${_plist}"
     XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${BENNUGD_BUNDLE_IDENTIFIER}"
-    XCODE_ATTRIBUTE_BENNUGD_BUNDLE_DISPLAY_NAME "${BENNUGD_BUNDLE_NAME}"
+    XCODE_ATTRIBUTE_BENNUGD_BUNDLE_DISPLAY_NAME "${_display_name}"
     XCODE_ATTRIBUTE_MARKETING_VERSION "${BENNUGD_PACKAGE_VERSION}"
     XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION "1"
     XCODE_ATTRIBUTE_SKIP_INSTALL "NO"

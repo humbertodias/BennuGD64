@@ -1,6 +1,6 @@
 # Native builds of a BennuGD program (doc/native.md).
 #
-#   bennugd_add_native_game (<name> <file.prg> [OUTPUT_DIR <dir>] [FILES <file>...])
+#   bennugd_add_native_game (<name> <file.prg> [OUTPUT_DIR <dir>] [FILES <file>...] [PROJECT])
 #
 # FILES are embedded in the DCB (bgdc -f), named by their path relative to the
 # folder of <file.prg>, where bgdc runs.
@@ -10,11 +10,15 @@
 # 2. The executable <name> links that C with bgdi's own sources and libraries.
 #    It loads its DCB from memory: the game is that one file.
 #
+# With PROJECT, bgdc --project writes a C project in <dir>/project instead
+# (src/<program>.c, <program>.dcb, its CMake files), and the executable links
+# that project's C: the property BENNUGD_NATIVE_PROJECT names the folder.
+#
 # Only for builds whose bgdc runs on the build machine (not cross builds):
 # bgdc runs at build time.
 
 function (bennugd_add_native_game name prg)
-  cmake_parse_arguments (PARSE_ARGV 2 _arg "" "OUTPUT_DIR" "FILES")
+  cmake_parse_arguments (PARSE_ARGV 2 _arg "PROJECT" "OUTPUT_DIR" "FILES")
   if (NOT TARGET bgdc OR NOT TARGET bgdi)
     message (FATAL_ERROR "bennugd_add_native_game needs the bgdc and bgdi targets")
   endif ()
@@ -39,13 +43,23 @@ function (bennugd_add_native_game name prg)
     list (PREPEND _files_args -f)   # -f takes every argument after it: keep it last
   endif ()
 
+  set (_project "")
+  if (_arg_PROJECT)
+    get_filename_component (_prg_name "${prg}" NAME_WE)
+    set (_project "${_dir}/project")
+    set (_c "${_project}/src/${_prg_name}.c")
+    set (_dcb "${_project}/${_prg_name}.dcb")
+    set (_bgdc_args --project "${_project}" --bennugd "${CMAKE_SOURCE_DIR}")
+  else ()
+    set (_bgdc_args --native "${_c}" -o "${_dcb}")
+  endif ()
   add_custom_command (
     OUTPUT "${_c}" "${_dcb}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${_dir}"
-    COMMAND $<TARGET_FILE:bgdc> --native "${_c}" -o "${_dcb}" "${prg}" ${_files_args}
+    COMMAND $<TARGET_FILE:bgdc> ${_bgdc_args} "${prg}" ${_files_args}
     WORKING_DIRECTORY "${_prg_dir}"
     DEPENDS bgdc "${prg}" ${_files_deps}
-    COMMENT "bgdc --native ${name}"
+    COMMENT "bgdc ${_bgdc_args} ${name}"
     VERBATIM
   )
 
@@ -75,5 +89,6 @@ function (bennugd_add_native_game name prg)
     RUNTIME_OUTPUT_DIRECTORY "${_dir}"
     BENNUGD_NATIVE_GAME "$<TARGET_FILE:${name}>"
     BENNUGD_NATIVE_DCB "${_dcb}"
+    BENNUGD_NATIVE_PROJECT "${_project}"
   )
 endfunction ()

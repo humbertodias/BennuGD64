@@ -62,9 +62,9 @@
 
 /* One case per straight-line instruction (VMOP_TABLE). A one-word instruction
  * has no argument: its macro gets 0, so ptr[1] is never read past the code. */
-#define VM_INTERP_CASE( code, op, len ) \
+#define VM_INTERP_CASE( code, op, len, pop, push ) \
             case code: op( ( len ) == 2 ? ptr[1] : 0 ); ptr += ( len ); break;
-#define VM_INTERP_ALIAS( code, op, len ) case code:
+#define VM_INTERP_ALIAS( code, op, len, pop, push ) case code:
 
 /* ---------------------------------------------------------------------- */
 /* Interpreter's main module                                              */
@@ -99,7 +99,7 @@ static int stack_dump( INSTANCE * r )
             i = 0;
             printf( "\n" );
         }
-        printf( "%08X ", *ptr++ ) ;
+        printf( "%08X ", ( unsigned int )( uint32_t ) *ptr++ ) ;
         i++;
     }
 
@@ -306,8 +306,8 @@ int instance_go_interpret( INSTANCE * r )
     {
         printf( "\n>>> Instance:%s ProcID:%d StackUsed:%d/%d\n", r->proc->name,
                                                                  LOCDWORD( r, PROCESS_ID ),
-                                                                 ( r->stack_ptr - r->stack ) / sizeof( r->stack[0] ),
-                                                                 ( r->stack[0] & ~STACK_RETURN_VALUE )
+                                                                 ( int )( r->stack_ptr - r->stack ),
+                                                                 ( int )( r->stack[0] & ~STACK_RETURN_VALUE )
               ) ;
     }
 
@@ -347,9 +347,9 @@ int instance_go_interpret( INSTANCE * r )
             if ( debug > 2 )
             {
                 int c = 45 - stack_dump( r ) * 9;
-                if ( debug > 1 ) printf( "%*.*s[%4u] ", c, c, "", ( ptr - r->code ) ) ;
+                if ( debug > 1 ) printf( "%*.*s[%4u] ", c, c, "", ( unsigned int )( ptr - r->code ) ) ;
             }
-            else if ( debug > 1 ) printf( "[%4u] ", ( ptr - r->code ) ) ;
+            else if ( debug > 1 ) printf( "[%4u] ", ( unsigned int )( ptr - r->code ) ) ;
             mnemonic_dump( *ptr, ptr[1] ) ;
         }
 

@@ -22,7 +22,21 @@ add_custom_command (OUTPUT "${_zeebo_mod}"
   DEPENDS bgdi "${_zeebo_prepare}" "${_zeebo_elf2mod}"
   VERBATIM
 )
-add_custom_target (zeebo_package ALL DEPENDS "${_zeebo_mod}" ${_zeebo_dcbs} ${_zeebo_dcbs_MAIN})
+# The .mif names the applet: the package's title (a native game's), or
+# BennuGD64 as in the prebuilt one.
+set (_zeebo_mif "${_zeebo_assets}/bgdi.mif")
+if (NOT BENNUGD_PACKAGE_TITLE STREQUAL "")
+  set (_zeebo_mif_title "${CMAKE_CURRENT_LIST_DIR}/../scripts/zeebo-mif-title.py")
+  set (_zeebo_mif "${CMAKE_CURRENT_BINARY_DIR}/zeebo-mif/bgdi.mif")
+  add_custom_command (OUTPUT "${_zeebo_mif}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/zeebo-mif"
+    COMMAND "${Python3_EXECUTABLE}" "${_zeebo_mif_title}" "${_zeebo_assets}/bgdi.mif"
+      "${_zeebo_mif}" "${BENNUGD_PACKAGE_TITLE}"
+    DEPENDS "${_zeebo_mif_title}" "${_zeebo_assets}/bgdi.mif"
+    VERBATIM
+  )
+endif ()
+add_custom_target (zeebo_package ALL DEPENDS "${_zeebo_mod}" "${_zeebo_mif}" ${_zeebo_dcbs} ${_zeebo_dcbs_MAIN})
 
 if (_zeebo_dcbs)   # none for a native game (HostDemos.cmake)
   install (FILES ${_zeebo_dcbs} DESTINATION .)
@@ -33,6 +47,6 @@ endif ()
 if (_zeebo_dcbs_MAIN)   # none for a native game (HostDemos.cmake)
   install (FILES "${_zeebo_dcbs_MAIN}" DESTINATION mod/bgdi RENAME main.dcb)
 endif ()
-install (FILES "${_zeebo_assets}/bgdi.mif" DESTINATION mif)
+install (FILES "${_zeebo_mif}" DESTINATION mif)
 install (FILES "${_zeebo_mod}" "${_zeebo_assets}/key2joy.cfg" DESTINATION mod/bgdi)
 install (DIRECTORY DESTINATION mod/bgdi/udata)

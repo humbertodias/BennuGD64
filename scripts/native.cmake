@@ -1,7 +1,7 @@
 cmake_minimum_required (VERSION 3.19)
 
 # Builds a BennuGD program as a native game, packaged for a port (doc/native.md).
-#   cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--icon <png>] [--files <file>...]
+#   cmake -P scripts/native.cmake <preset|port> <game.prg|game.c> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--icon <png>] [--files <file>...]
 #
 # <preset|port>  as in scripts/build.cmake: a port alone builds <port>-package.
 # --local        build with this machine's toolchain (cmake --preset), not in Docker.
@@ -18,6 +18,9 @@ cmake_minimum_required (VERSION 3.19)
 # --icon         a PNG for the packages' icons, converted for each port by
 #                scripts/package-icons.py (needs python3 on this machine).
 # --files        files to embed in the DCB (bgdc -f), relative to the program's folder.
+#
+# <game.c> is the C that bgdc --native or --project wrote (the program and its DCB):
+# it is built as it is, with the files embedded when it was written.
 #
 # The build uses trees of its own (build-docker/native/, or build-native/ with --local),
 # so the preset's usual build and its package in dist/ do not change. A Docker build
@@ -38,7 +41,7 @@ while (_index LESS CMAKE_ARGC)
   math (EXPR _index "${_index} + 1")
 endwhile ()
 
-set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--icon <png>] [--files <file>...]")
+set (_usage "usage: cmake -P scripts/native.cmake <preset|port> <game.prg|game.c> [--local] [--out <dir>] [--title <title>] [--name <name>] [--id <digits>] [--icon <png>] [--files <file>...]")
 set (_name "")
 set (_prg "")
 set (_local OFF)
@@ -101,6 +104,11 @@ endif ()
 get_filename_component (_game_dir "${_prg}" DIRECTORY)
 get_filename_component (_game "${_prg}" NAME_WE)
 get_filename_component (_prg_file "${_prg}" NAME)
+get_filename_component (_prg_ext "${_prg}" LAST_EXT)
+string (TOLOWER "${_prg_ext}" _prg_ext)
+if (_prg_ext STREQUAL ".c" AND _files)
+  message (FATAL_ERROR "--files: the DCB is already in ${_prg_file}; give the files to bgdc (-f) when writing it")
+endif ()
 foreach (_file IN LISTS _files)
   if (NOT EXISTS "${_game_dir}/${_file}")
     message (FATAL_ERROR "--files: ${_game_dir}/${_file} does not exist")

@@ -69,6 +69,59 @@ INSTANCE ** hashed_by_priority = NULL;
 
 INSTANCE * first_instance = NULL ;
 
+/* Spare instances: instance_destroy keeps up to INSTANCE_SPARES instances of
+ * each process (INSTANCE_SPARES_TOTAL in all, about 9 KB each on 64-bit
+ * hosts), with their data and stack, and instance_new and
+ * instance_duplicate take them again instead of allocating: otherwise most
+ * of the time of a call between processes goes to malloc and free. */
+#define INSTANCE_SPARES         8
+#define INSTANCE_SPARES_TOTAL   64
+
+static int instance_spare_total = 0 ;
+#define INSTANCE_STACK_BYTES ( ( STACK_SIZE / sizeof( int32_t ) ) * sizeof( intptr_t ) )
+
+/* A spare instance of proc, zeroed as calloc would give it but for its
+ * buffers, or NULL. */
+static INSTANCE * instance_take_spare( PROCDEF * proc )
+{
+    INSTANCE * r = proc ? proc->spare : NULL ;
+    int * pridata, * pubdata, * locdata ;
+    intptr_t * stack ;
+
+    if ( !r ) return NULL ;
+    proc->spare = r->next ;
+    proc->spare_count-- ;
+    instance_spare_total-- ;
+
+    pridata = r->pridata ;
+    pubdata = r->pubdata ;
+    locdata = r->locdata ;
+    stack   = r->stack ;
+    memset( r, 0, sizeof( *r ) ) ;
+    r->pridata = pridata ;
+    r->pubdata = pubdata ;
+    r->locdata = locdata ;
+    r->stack   = stack ;
+    return r ;
+}
+
+/* Keeps a destroyed instance as a spare of its process; 0 if it doesn't. */
+static int instance_keep_spare( INSTANCE * r )
+{
+    PROCDEF * proc = r->proc ;
+
+    if ( !proc || proc->spare_count >= INSTANCE_SPARES || instance_spare_total >= INSTANCE_SPARES_TOTAL ) return 0 ;
+    if ( r->private_size != proc->private_size || r->public_size != proc->public_size ) return 0 ;
+    if ( !r->pridata || !r->pubdata || !r->locdata || !r->stack ) return 0 ;
+    if ( ( size_t )( r->stack[0] & STACK_SIZE_MASK ) < INSTANCE_STACK_BYTES ) return 0 ;
+
+    r->next = proc->spare ;
+    proc->spare = r ;
+    proc->spare_count++ ;
+    instance_spare_total++ ;
+    return 1 ;
+}
+
 /* Free an instance whose allocations are not yet linked into any list. */
 
 static void instance_free_unlinked( INSTANCE * r )
@@ -338,18 +391,25 @@ INSTANCE * instance_duplicate( INSTANCE * father )
 
     if ( ( pid = instance_getid() ) == -1 ) return NULL;
 
-    r = ( INSTANCE * ) calloc( 1, sizeof( INSTANCE ) ) ;
-    if ( !r ) return NULL ;
-
-    r->pridata          = ( int * ) bgd_low_malloc( father->private_size + 4 ) ;
-    r->pubdata          = ( int * ) bgd_low_malloc( father->public_size + 4 ) ;
-    r->locdata          = ( int * ) bgd_low_malloc( local_size + 4 ) ;
-    /* Same capacity as the father's stack (stack[0] holds its size in bytes). */
-    r->stack            = malloc( ( size_t ) father->stack[0] ) ;
-    if ( !r->pridata || !r->pubdata || !r->locdata || !r->stack )
+    /* A spare of the same process has the same sizes, and its stack holds
+       the used part of the father's (all that is copied). */
+    r = father->private_size == father->proc->private_size && father->public_size == father->proc->public_size ?
+        instance_take_spare( father->proc ) : NULL ;
+    if ( !r )
     {
-        instance_free_unlinked( r ) ;
-        return NULL ;
+        r = ( INSTANCE * ) calloc( 1, sizeof( INSTANCE ) ) ;
+        if ( !r ) return NULL ;
+
+        r->pridata          = ( int * ) bgd_low_malloc( father->private_size + 4 ) ;
+        r->pubdata          = ( int * ) bgd_low_malloc( father->public_size + 4 ) ;
+        r->locdata          = ( int * ) bgd_low_malloc( local_size + 4 ) ;
+        /* Same capacity as the father's stack (stack[0] holds its size in bytes). */
+        r->stack            = malloc( ( size_t ) father->stack[0] ) ;
+        if ( !r->pridata || !r->pubdata || !r->locdata || !r->stack )
+        {
+            instance_free_unlinked( r ) ;
+            return NULL ;
+        }
     }
 
     r->code             = father->code ;
@@ -455,18 +515,22 @@ INSTANCE * instance_new( PROCDEF * proc, INSTANCE * father )
 
     if ( ( pid = instance_getid() ) == -1 ) return NULL;
 
-    r = ( INSTANCE * ) calloc( 1, sizeof( INSTANCE ) ) ;
-    if ( !r ) return NULL ;
-
-    r->pridata          = ( int * ) bgd_low_malloc( proc->private_size + 4 ) ;
-    r->pubdata          = ( int * ) bgd_low_malloc( proc->public_size + 4 ) ;
-    r->locdata          = ( int * ) bgd_low_malloc( local_size + 4 ) ;
-    /* STACK_SIZE is historically a byte budget for int slots; keep the same slot count. */
-    r->stack            = malloc( ( STACK_SIZE / sizeof( int32_t ) ) * sizeof( intptr_t ) ) ;
-    if ( !r->pridata || !r->pubdata || !r->locdata || !r->stack )
+    r = instance_take_spare( proc ) ;
+    if ( !r )
     {
-        instance_free_unlinked( r ) ;
-        return NULL ;
+        r = ( INSTANCE * ) calloc( 1, sizeof( INSTANCE ) ) ;
+        if ( !r ) return NULL ;
+
+        r->pridata          = ( int * ) bgd_low_malloc( proc->private_size + 4 ) ;
+        r->pubdata          = ( int * ) bgd_low_malloc( proc->public_size + 4 ) ;
+        r->locdata          = ( int * ) bgd_low_malloc( local_size + 4 ) ;
+        /* STACK_SIZE is historically a byte budget for int slots; keep the same slot count. */
+        r->stack            = malloc( INSTANCE_STACK_BYTES ) ;
+        if ( !r->pridata || !r->pubdata || !r->locdata || !r->stack )
+        {
+            instance_free_unlinked( r ) ;
+            return NULL ;
+        }
     }
 
     r->code             = proc->code ;
@@ -540,7 +604,7 @@ INSTANCE * instance_new( PROCDEF * proc, INSTANCE * father )
     r->called_by = NULL;
 
     r->stack_ptr = &r->stack[1];
-    r->stack[0] = ( STACK_SIZE / sizeof( int32_t ) ) * sizeof( intptr_t );
+    r->stack[0] = INSTANCE_STACK_BYTES;
 
     /* Initialize list pointers */
 
@@ -629,7 +693,7 @@ void instance_destroy_all( INSTANCE * except )
 
 void instance_destroy( INSTANCE * r )
 {
-    INSTANCE * father, * bigbro, * smallbro;
+    INSTANCE * father, * bigbro, * smallbro, * child;
     int n ;
 
     LOCDWORD( r, STATUS ) = STATUS_RUNNING;
@@ -643,6 +707,12 @@ void instance_destroy( INSTANCE * r )
     for ( n = 0 ; n < r->proc->string_count ; n++ ) string_discard( PRIDWORD( r, r->proc->strings[n] ) ) ; /* Strings privadas */
     for ( n = 0 ; n < r->proc->pubstring_count ; n++ ) string_discard( PUBDWORD( r, r->proc->pubstrings[n] ) ) ; /* Strings publicas */
     for ( n = 0 ; n < local_strings ; n++ ) string_discard( LOCDWORD( r, localstr[n] ) ) ; /* Strings locales */
+
+    /* A child that this instance called, and that it still waited for, points
+       to it in called_by: another instance may get this memory (a spare, or
+       malloc's), and the child would take it for its caller. */
+    for ( child = instance_get( LOCDWORD( r, SON ) ) ; child ; child = instance_get( LOCDWORD( child, BIGBRO ) ) )
+        if ( child->called_by == r ) child->called_by = NULL ;
 
     /* Actualiza árbol de jerarquías */
 
@@ -668,6 +738,8 @@ void instance_destroy( INSTANCE * r )
     instance_remove_from_list_by_instance( r );
     instance_remove_from_list_by_type( r, LOCDWORD( r, PROCESS_TYPE ) );
     instance_remove_from_list_by_priority( r );
+
+    if ( instance_keep_spare( r ) ) return ;
 
     if ( r->stack ) free( r->stack ) ;
 

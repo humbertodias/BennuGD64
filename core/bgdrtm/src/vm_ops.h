@@ -46,13 +46,22 @@
 #ifndef __VM_OPS_H
 #define __VM_OPS_H
 
-/* The instance's stack pointer, and what makes r->stack_ptr up to date
- * around a system function. The interpreter works on r->stack_ptr itself;
- * a native build keeps it in a C local (vm_native.h). */
+/* The instance's stack pointer, and what makes r->stack and r->stack_ptr
+ * up to date around a system function. The interpreter works on
+ * r->stack_ptr itself; a native build keeps the pointer, or the values too,
+ * in C locals (vm_native.h says what each one does). */
 #ifndef VM_SP
 #define VM_SP           r->stack_ptr
 #define VM_SYNC_OUT     ( ( void ) 0 )
+#define VM_SYNC_SP      ( ( void ) 0 )
 #define VM_SYNC_IN      ( ( void ) 0 )
+#define VM_SYNC_TOP     ( ( void ) 0 )
+#endif
+
+/* The number of parameters of a system function, p->params: mode L of a
+ * native build has it as a constant (vm_native.h). */
+#ifndef VM_NPARAMS
+#define VM_NPARAMS( n ) ( n )
 #endif
 
 #include <stdint.h>
@@ -148,9 +157,10 @@ static inline intptr_t stack_from_u32( uint32_t v )
         exit( 0 );                                                           \
     }                                                                        \
                                                                              \
-    VM_SP -= p->params ;                                              \
-    vm_sysproc_params( p, VM_SP );                                    \
     VM_SYNC_OUT ;                                                            \
+    VM_SP -= VM_NPARAMS( p->params ) ;                                       \
+    VM_SYNC_SP ;                                                             \
+    vm_sysproc_params( p, r->stack_ptr );                                    \
     {                                                                        \
         int result = BGD_SYSCALL(r, p, ( A ));                               \
         VM_SYNC_IN ;                                                         \
@@ -173,9 +183,10 @@ static inline intptr_t stack_from_u32( uint32_t v )
         BGD_TRACE(editor_fault(r, "Unknown system process"));                \
         exit( 0 );                                                           \
     }                                                                        \
-    VM_SP -= p->params ;                                              \
-    vm_sysproc_params( p, VM_SP );                                    \
     VM_SYNC_OUT ;                                                            \
+    VM_SP -= VM_NPARAMS( p->params ) ;                                       \
+    VM_SYNC_SP ;                                                             \
+    vm_sysproc_params( p, r->stack_ptr );                                    \
     BGD_SYSCALL(r, p, ( A ));                                                \
     VM_SYNC_IN ;                                                             \
 } while ( 0 )
@@ -202,7 +213,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -214,7 +225,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -260,7 +271,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -272,7 +283,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -284,7 +295,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -296,7 +307,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -343,7 +354,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -356,7 +367,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] );                                    \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -413,7 +424,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -425,7 +436,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -437,7 +448,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -449,7 +460,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -503,7 +514,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -515,7 +526,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -527,7 +538,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -539,7 +550,7 @@ static inline intptr_t stack_from_u32( uint32_t v )
     i = instance_get( VM_SP[-1] ) ;                                   \
     if ( !i )                                                                \
     {                                                                        \
-        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), VM_SP[-1] ) ;\
+        fprintf( stderr, "ERROR: Runtime error in %s(%d) - Process %d not active\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), ( int ) VM_SP[-1] ) ;\
         BGD_TRACE(editor_fault(r, "Process not active"));                    \
         exit( 0 );                                                           \
     }                                                                        \
@@ -1454,10 +1465,12 @@ static inline intptr_t stack_from_u32( uint32_t v )
     if ( r->switchval == *--VM_SP ) r->cased = 2 ;    \
 } while ( 0 )
 
+/* Discards the string it took off; the one under it is not its own (it
+ * used to be discarded too: at the top of a statement, the stack's header,
+ * taken for a string id). */
 #define VMOP_CASE_STRING( A ) do { \
     if ( string_comp( r->switchval_string, *--VM_SP ) == 0 ) r->cased = 2 ;\
     string_discard( *VM_SP );                                         \
-    string_discard( VM_SP[-1] );                                      \
 } while ( 0 )
 
 #define VMOP_CASE_R( A ) do { \

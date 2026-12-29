@@ -42,10 +42,14 @@ if (NOT CMAKE_CROSSCOMPILING)
         "$<TARGET_FILE:bgdi-debug>")
       set_tests_properties (dap.attach PROPERTIES TIMEOUT 120)
     endif ()
-    add_test (NAME ide.modes COMMAND "${Python3_EXECUTABLE}"
-      "${PROJECT_SOURCE_DIR}/tests/ide_modes.py" "$<TARGET_FILE:bgdc>" "$<TARGET_FILE:bgdi>"
-      "$<TARGET_FILE:bgdi-debug>")
-    set_tests_properties (ide.modes PROPERTIES TIMEOUT 120)
+    # It runs bgdi as the interpreter; with BENNUGD_NATIVE_PRG, bgdi is that
+    # game (doc/native.md), which takes no DCB and no --debug.
+    if (NOT BENNUGD_NATIVE_PRG)
+      add_test (NAME ide.modes COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/ide_modes.py" "$<TARGET_FILE:bgdc>" "$<TARGET_FILE:bgdi>"
+        "$<TARGET_FILE:bgdi-debug>")
+      set_tests_properties (ide.modes PROPERTIES TIMEOUT 120)
+    endif ()
     add_test (NAME screen.colors COMMAND "${Python3_EXECUTABLE}"
       "${PROJECT_SOURCE_DIR}/tests/screen_colors.py" "$<TARGET_FILE:bgdc>" "$<TARGET_FILE:bgdi-debug>")
     set_tests_properties (screen.colors PROPERTIES TIMEOUT 120)

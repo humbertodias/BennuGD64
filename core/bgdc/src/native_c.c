@@ -74,11 +74,13 @@ typedef struct
     int          code ;
     const char * macro ;
     int          length ;
+    int          pop ;          /* vm_optable.h: values it needs, -1 A + 1, -2 the system function's parameters */
+    int          push ;         /* values it leaves, -1 A + 1 */
 }
 native_op ;
 
-#define NATIVE_OP_ENTRY( c, m, l ) { ( c ), #m, ( l ) },
-static const native_op native_ops[] = { VMOP_TABLE( NATIVE_OP_ENTRY, NATIVE_OP_ENTRY ) { -1, NULL, 0 } } ;
+#define NATIVE_OP_ENTRY( c, m, l, po, pu ) { ( c ), #m, ( l ), ( po ), ( pu ) },
+static const native_op native_ops[] = { VMOP_TABLE( NATIVE_OP_ENTRY, NATIVE_OP_ENTRY ) { -1, NULL, 0, 0, 0 } } ;
 
 static const native_op * native_op_find( int code )
 {
@@ -174,108 +176,318 @@ static void native_target( char * out, size_t len, const char * starts, int size
         snprintf( out, len, target < 0 ? "XM%d" : "X%d", target < 0 ? -target : target ) ;
 }
 
+/* The system function of a SYSCALL or SYSPROC, by its code. */
+static const SYSPROC * native_sysproc( int code )
+{
+    const SYSPROC * s ;
+    for ( s = sysprocs ; s->name && s->code != code ; s++ ) ;
+    return s->name ? s : NULL ;
+}
+
+/* Mode L (vm_native.h) keeps the stack values in a local array, so it needs
+   the depth of the stack before every instruction. */
+#define NATIVE_MAX_DEPTH    256
+
+static int native_reach( int * depth, const char * starts, int size, int * work, int * nwork, int target, int d )
+{
+    if ( target < 0 || target >= size || !starts[target] ) return 0 ;  /* off the code or into an instruction */
+    if ( depth[target] == -1 )
+    {
+        depth[target] = d ;
+        work[( *nwork )++] = target ;
+        return 1 ;
+    }
+    return depth[target] == d ;
+}
+
+/* Works out depth[k], the number of values on the stack before instruction
+   k, -1 where no path from an entry reaches it. The entries are the start,
+   ONEXIT and ON ERROR code, at depth 0; FRAME, CALL and CLONE resume at the
+   next instruction, which the paths reach. Returns the most values the
+   stack holds, or -1 when mode L can't be used: CALL label (its return
+   offsets go on the stack, and its code runs at any depth), a jump into
+   an instruction or off the code, code that runs off its end, two paths
+   that reach an instruction with different depths, or an instruction with
+   fewer values than it needs. */
+static int native_depths( PROCDEF * proc, const char * starts, int * depth, char * why, size_t whylen )
+{
+    const int * code = proc->code.data ;
+    int size = proc->code.current ;
+    int * work = malloc( ( size + 4 ) * sizeof( int ) ) ;
+    int nwork = 0, max = 0, ok = 1, k ;
+
+    for ( k = 0; k <= size; k++ ) depth[k] = -1 ;
+
+    snprintf( why, whylen, "an entry point" ) ;
+    ok = native_reach( depth, starts, size, work, &nwork, 0, 0 ) ;
+    if ( ok && proc->exitcode > 0 )  ok = native_reach( depth, starts, size, work, &nwork, proc->exitcode, 0 ) ;
+    if ( ok && proc->errorcode > 0 ) ok = native_reach( depth, starts, size, work, &nwork, proc->errorcode, 0 ) ;
+    for ( k = 0; ok && k < size; k += native_length( code[k] ) )
+        if ( ( code[k] == MN_EXITHNDLR || code[k] == MN_ERRHNDLR ) && k + 1 < size && code[k + 1] > 0 )
+            ok = native_reach( depth, starts, size, work, &nwork, code[k + 1], 0 ) ;
+
+    while ( ok && nwork )
+    {
+        int at = work[--nwork], d = depth[at], op = code[at], len = native_length( op ) ;
+        int arg = len == 2 && at + 1 < size ? code[at + 1] : 0 ;
+        int pop = 0, push = 0, next = 1, jump = 0, nd ;
+        const native_op * sop = native_op_find( op ) ;
+
+        snprintf( why, whylen, "instruction %d", at ) ;
+        if ( op == MN_SYSCALL || op == MN_SYSPROC )
+        {
+            const SYSPROC * s = native_sysproc( arg ) ;
+            if ( !s ) { snprintf( why, whylen, "unknown system function at %d", at ) ; ok = 0 ; break ; }
+            pop = s->params ;
+            push = op == MN_SYSCALL ;
+        }
+        else if ( sop && sop->length == len )
+        {
+            pop  = sop->pop  == -1 ? arg + 1 : sop->pop ;
+            push = sop->push == -1 ? arg + 1 : sop->push ;
+            if ( pop < 0 || push < 0 ) { ok = 0 ; break ; }
+        }
+        else
+        {
+            switch ( op )
+            {
+                case MN_JUMP:       next = 0 ; jump = 1 ; break ;
+                case MN_JTRUE:
+                case MN_JFALSE:     pop = 1 ; jump = 1 ; break ;
+                case MN_JTTRUE:
+                case MN_JTFALSE:    pop = push = 1 ; jump = 1 ; break ;
+                case MN_JNOCASE:    jump = 1 ; break ;
+                case MN_CLONE:      jump = 1 ; break ;     /* the copy goes on at the next instruction */
+                case MN_CALL:
+                case MN_PROC:
+                {
+                    PROCDEF * callee = procdef_get( arg ) ;
+                    if ( !callee ) { ok = 0 ; break ; }
+                    pop = callee->params ;
+                    push = op == MN_CALL ;
+                    break ;
+                }
+                case MN_TYPE:       push = 1 ; break ;
+                case MN_FRAME:      pop = 1 ; break ;      /* resumes at the next instruction */
+                case MN_END:        next = 0 ; break ;
+                case MN_RETURN:     pop = 1 ; next = 0 ; break ;
+                case MN_SENTENCE:   break ;
+                case MN_NCALL:      snprintf( why, whylen, "CALL label at %d", at ) ; ok = 0 ; break ;
+                default:            next = 0 ; break ;     /* VMN_FALLBACK: the interpreter goes on */
+            }
+            if ( !ok ) break ;
+        }
+
+        if ( d < pop ) { snprintf( why, whylen, "%d values before instruction %d, which needs %d", d, at, pop ) ; ok = 0 ; break ; }
+        nd = d - pop + push ;
+        if ( nd > max ) max = nd ;
+        if ( jump && !native_reach( depth, starts, size, work, &nwork, arg, nd ) )
+        {
+            snprintf( why, whylen, "jump at %d to %d with %d values (%d there)", at, arg, nd, arg >= 0 && arg < size ? depth[arg] : -1 ) ;
+            ok = 0 ; break ;
+        }
+        if ( next && !native_reach( depth, starts, size, work, &nwork, at + len, nd ) )
+        {
+            snprintf( why, whylen, "instruction %d goes on to %d with %d values (%d there)", at, at + len, nd, at + len < size ? depth[at + len] : -1 ) ;
+            ok = 0 ; break ;
+        }
+    }
+
+    free( work ) ;
+    if ( ok && max > NATIVE_MAX_DEPTH ) { snprintf( why, whylen, "%d values on the stack", max ) ; ok = 0 ; }
+    return ok ? max : -1 ;
+}
+
+/* One instruction, after its label. */
+static void native_write_instr( FILE * f, const int * code, int size, int k, const char * starts, int * stubs, int * nstubs )
+{
+    int op = code[k] ;
+    int arg = native_length( op ) == 2 && k + 1 < size ? code[k + 1] : 0 ;
+    const native_op * sop = native_op_find( op ) ;
+    const native_bgc * b = op == MN_SYSCALL ? native_bgc_find( arg ) : NULL ;
+    char label[32] ;
+
+    if ( b )
+    {
+        native_write_bgc( f, b ) ;
+        return ;
+    }
+
+    if ( sop && sop->length == native_length( op ) )
+    {
+        fprintf( f, "%s( %d ) ;\n", sop->macro, arg ) ;
+        return ;
+    }
+
+    switch ( op )
+    {
+        case MN_JUMP:
+        case MN_JTRUE:
+        case MN_JFALSE:
+        case MN_JTTRUE:
+        case MN_JTFALSE:
+        case MN_JNOCASE:
+        case MN_CLONE:
+        case MN_NCALL:
+        {
+            const char * name =
+                op == MN_JUMP    ? "VMN_JUMP"    : op == MN_JTRUE   ? "VMN_JTRUE"   :
+                op == MN_JFALSE  ? "VMN_JFALSE"  : op == MN_JTTRUE  ? "VMN_JTTRUE"  :
+                op == MN_JTFALSE ? "VMN_JTFALSE" : op == MN_JNOCASE ? "VMN_JNOCASE" :
+                op == MN_CLONE   ? "VMN_CLONE"   : "VMN_NCALL" ;
+            native_target( label, sizeof( label ), starts, size, arg ) ;
+            if ( label[0] == 'X' )
+            {
+                int s ;
+                for ( s = 0; s < *nstubs && stubs[s] != arg; s++ ) ;
+                if ( s == *nstubs ) stubs[( *nstubs )++] = arg ;
+            }
+            if ( op == MN_CLONE || op == MN_NCALL )
+                fprintf( f, "%s( %d, %s ) ;\n", name, k, label ) ;
+            else
+                fprintf( f, "%s( %s ) ;\n", name, label ) ;
+            break ;
+        }
+
+        case MN_CALL:     fprintf( f, "VMN_CALL( %d, 1, %d ) ;\n", k, arg ) ; break ;
+        case MN_PROC:     fprintf( f, "VMN_CALL( %d, 0, %d ) ;\n", k, arg ) ; break ;
+        case MN_TYPE:     fprintf( f, "VMN_TYPE( %d ) ;\n", arg ) ; break ;
+        case MN_FRAME:    fprintf( f, "VMN_FRAME( %d ) ;\n", k ) ; break ;
+        case MN_END:      fprintf( f, "VMN_END( %d ) ;\n", k ) ; break ;
+        case MN_RETURN:   fprintf( f, "VMN_RETURN( %d ) ;\n", k ) ; break ;
+        case MN_SENTENCE: fprintf( f, "VMN_SENTENCE( %d ) ;\n", arg ) ; break ;
+
+        default:
+            /* Not translated: the interpreter runs it (and reports it if unknown). */
+            fprintf( f, "VMN_FALLBACK( %d ) ; /* opcode 0x%X */\n", k, op ) ;
+            break ;
+    }
+}
+
+/* BGDC_NATIVE_MODE=P writes every process in mode P, to compare the modes. */
+static int native_mode_l_allowed( void )
+{
+    const char * mode = getenv( "BGDC_NATIVE_MODE" ) ;
+    return !mode || strcmp( mode, "P" ) ;
+}
+
 static void native_write_proc( FILE * f, PROCDEF * proc, int index )
 {
     const int * code = proc->code.data ;
     int size = proc->code.current ;
     char * starts = native_starts( code, size ) ;
+    char * steps = calloc( size + 1, 1 ) ;
+    char * resume = calloc( size + 1, 1 ) ;
+    int * depth = malloc( ( size + 1 ) * sizeof( int ) ) ;
     int * stubs = calloc( size + 1, sizeof( int ) ) ;
     int nstubs = 0 ;
-    char label[32] ;
-    int k, step = 0 ;
+    char label[32], why[96] = "BGDC_NATIVE_MODE=P" ;
+    int k, prev = -1, max, local ;
 
-    fprintf( f, "/* %s */\nstatic int bgdn_proc_%d( INSTANCE * r )\n{\n    VMN_LOCALS ;\n\n", identifier_name( proc->identifier ), index ) ;
-
-    /* Entered elsewhere than at an instruction: the interpreter runs it. */
-    fprintf( f, "    switch ( ptr - code )\n    {\n" ) ;
-    for ( k = 0; k < size; k++ )
-        if ( starts[k] ) fprintf( f, "        case %d:\n", k ) ;
-    fprintf( f, "            break ;\n        default:\n            VMN_FALLBACK( ptr - code ) ;\n    }\n\n" ) ;
-    fprintf( f, "    VMN_ENTER() ;\n\nvmn_dispatch:\n    VMN_STEP( ptr - code ) ;\n    switch ( ptr - code )\n    {\n" ) ;
-    for ( k = 0; k < size; k++ )
-        if ( starts[k] ) fprintf( f, "        case %d: goto L%d ;\n", k, k ) ;
-    fprintf( f, "        default: VMN_FALLBACK( ptr - code ) ;\n    }\n\n" ) ;
-
+    /* VMN_STEP goes before the instructions that follow one that changes
+       state; mode L can be entered at those, after FRAME, and at the start,
+       ONEXIT and ON ERROR code (where the instance's code pointer can be). */
     for ( k = 0; k < size; k += native_length( code[k] ) )
     {
-        int op = code[k] ;
-        int arg = native_length( op ) == 2 && k + 1 < size ? code[k + 1] : 0 ;
-        const native_op * sop = native_op_find( op ) ;
-        const native_bgc * b = op == MN_SYSCALL ? native_bgc_find( arg ) : NULL ;
-
-        if ( step ) fprintf( f, "L%d: VMN_STEP( %d ) ; ", k, k ) ;
-        else        fprintf( f, "L%d: ", k ) ;
-        step = native_changes_state( op, sop, b != NULL ) ;
-
-        if ( b )
+        if ( prev >= 0 )
         {
-            native_write_bgc( f, b ) ;
-            continue ;
+            int op = code[prev] ;
+            int arg = native_length( op ) == 2 && prev + 1 < size ? code[prev + 1] : 0 ;
+            const native_bgc * b = op == MN_SYSCALL ? native_bgc_find( arg ) : NULL ;
+            steps[k] = ( char ) native_changes_state( op, native_op_find( op ), b != NULL ) ;
+            resume[k] = steps[k] || op == MN_FRAME ;
         }
-
-        if ( sop && sop->length == native_length( op ) )
-        {
-            fprintf( f, "%s( %d ) ;\n", sop->macro, arg ) ;
-            continue ;
-        }
-
-        switch ( op )
-        {
-            case MN_JUMP:
-            case MN_JTRUE:
-            case MN_JFALSE:
-            case MN_JTTRUE:
-            case MN_JTFALSE:
-            case MN_JNOCASE:
-            case MN_CLONE:
-            case MN_NCALL:
-            {
-                const char * name =
-                    op == MN_JUMP    ? "VMN_JUMP"    : op == MN_JTRUE   ? "VMN_JTRUE"   :
-                    op == MN_JFALSE  ? "VMN_JFALSE"  : op == MN_JTTRUE  ? "VMN_JTTRUE"  :
-                    op == MN_JTFALSE ? "VMN_JTFALSE" : op == MN_JNOCASE ? "VMN_JNOCASE" :
-                    op == MN_CLONE   ? "VMN_CLONE"   : "VMN_NCALL" ;
-                native_target( label, sizeof( label ), starts, size, arg ) ;
-                if ( label[0] == 'X' )
-                {
-                    int s ;
-                    for ( s = 0; s < nstubs && stubs[s] != arg; s++ ) ;
-                    if ( s == nstubs ) stubs[nstubs++] = arg ;
-                }
-                if ( op == MN_CLONE || op == MN_NCALL )
-                    fprintf( f, "%s( %d, %s ) ;\n", name, k, label ) ;
-                else
-                    fprintf( f, "%s( %s ) ;\n", name, label ) ;
-                break ;
-            }
-
-            case MN_CALL:     fprintf( f, "VMN_CALL( %d, 1, %d ) ;\n", k, arg ) ; break ;
-            case MN_PROC:     fprintf( f, "VMN_CALL( %d, 0, %d ) ;\n", k, arg ) ; break ;
-            case MN_TYPE:     fprintf( f, "VMN_TYPE( %d ) ;\n", arg ) ; break ;
-            case MN_FRAME:    fprintf( f, "VMN_FRAME( %d ) ;\n", k ) ; break ;
-            case MN_END:      fprintf( f, "VMN_END( %d ) ;\n", k ) ; break ;
-            case MN_RETURN:   fprintf( f, "VMN_RETURN( %d ) ;\n", k ) ; break ;
-            case MN_SENTENCE: fprintf( f, "VMN_SENTENCE( %d ) ;\n", arg ) ; break ;
-
-            default:
-                /* Not translated: the interpreter runs it (and reports it if unknown). */
-                fprintf( f, "VMN_FALLBACK( %d ) ; /* opcode 0x%X */\n", k, op ) ;
-                break ;
-        }
+        prev = k ;
     }
+    resume[0] = 1 ;
+    if ( proc->exitcode > 0 && proc->exitcode < size )   resume[proc->exitcode] = 1 ;
+    if ( proc->errorcode > 0 && proc->errorcode < size ) resume[proc->errorcode] = 1 ;
+    for ( k = 0; k < size; k += native_length( code[k] ) )
+        if ( ( code[k] == MN_EXITHNDLR || code[k] == MN_ERRHNDLR ) && k + 1 < size && code[k + 1] > 0 && code[k + 1] < size )
+            resume[code[k + 1]] = 1 ;
 
-    /* Code that runs off its end: same as the interpreter, which reads on. */
-    fprintf( f, "    VMN_FALLBACK( %d ) ;\n", size ) ;
+    max = native_mode_l_allowed() ? native_depths( proc, starts, depth, why, sizeof( why ) ) : -1 ;
+    local = max >= 0 ;
 
-    for ( k = 0; k < nstubs; k++ )
+    if ( local )
     {
-        native_target( label, sizeof( label ), starts, size, stubs[k] ) ;
-        fprintf( f, "%s: ptr = code + %d ; goto vmn_dispatch ;\n", label, stubs[k] ) ;
+        /* vs[] holds one value more than the deepest point: CALL writes there. */
+        fprintf( f, "#undef VMN_MODE\n#define VMN_MODE L\n\n" ) ;
+        fprintf( f, "/* %s: mode L, at most %d values */\nstatic int bgdn_proc_%d( INSTANCE * r )\n{\n    VMN_LOCALS_L( %d ) ;\n\n",
+                 identifier_name( proc->identifier ), max, index, max + 1 ) ;
+
+        fprintf( f, "    switch ( ptr - code )\n    {\n" ) ;
+        for ( k = 0; k < size; k++ )
+            if ( starts[k] && resume[k] && depth[k] >= 0 ) fprintf( f, "        case %d: VMN_CHECK_DEPTH( %d, %d ) ; break ;\n", k, k, depth[k] ) ;
+        fprintf( f, "        default: VMN_FALLBACK_MEM( ptr - code ) ;\n    }\n\n" ) ;
+        fprintf( f, "    VMN_ENTER() ;\n    VMN_STEP_ENTRY( ptr - code ) ;\n    switch ( ptr - code )\n    {\n" ) ;
+        for ( k = 0; k < size; k++ )
+        {
+            int v ;
+            if ( !starts[k] || !resume[k] || depth[k] < 0 ) continue ;
+            fprintf( f, "        case %d: ", k ) ;
+            for ( v = 0; v < depth[k]; v++ ) fprintf( f, "VMN_LOAD( %d ) ; ", v ) ;
+            fprintf( f, "goto L%d ;\n", k ) ;
+        }
+        fprintf( f, "        default: VMN_FALLBACK_MEM( ptr - code ) ;\n    }\n\n" ) ;
+
+        /* Instructions no path reaches are left out. */
+        for ( k = 0; k < size; k += native_length( code[k] ) )
+        {
+            if ( depth[k] < 0 ) continue ;
+            int op = code[k], np = -1 ;
+            fprintf( f, "L%d: sp = vs + %d ; ", k, depth[k] ) ;
+            if ( steps[k] ) fprintf( f, "VMN_STEP( %d ) ; ", k ) ;
+            /* The parameters as a constant for VM_NPARAMS, as native_depths counted them. */
+            if ( ( op == MN_SYSCALL && !native_bgc_find( code[k + 1] ) ) || op == MN_SYSPROC )
+                np = native_sysproc( code[k + 1] )->params ;
+            else if ( op == MN_CALL || op == MN_PROC )
+                np = procdef_get( code[k + 1] )->params ;
+            if ( np >= 0 ) fprintf( f, "{ enum { vmn_np = %d } ; ", np ) ;
+            native_write_instr( f, code, size, k, starts, stubs, &nstubs ) ;
+            if ( np >= 0 ) fprintf( f, "    }\n" ) ;
+        }
+        fprintf( f, "    return 0 ; /* not reached: no path runs off the end */\n" ) ;
+    }
+    else
+    {
+        fprintf( f, "#undef VMN_MODE\n#define VMN_MODE P\n\n" ) ;
+        fprintf( f, "/* %s: mode P (%s) */\nstatic int bgdn_proc_%d( INSTANCE * r )\n{\n    VMN_LOCALS ;\n\n", identifier_name( proc->identifier ), why, index ) ;
+
+        /* Entered elsewhere than at an instruction: the interpreter runs it. */
+        fprintf( f, "    switch ( ptr - code )\n    {\n" ) ;
+        for ( k = 0; k < size; k++ )
+            if ( starts[k] ) fprintf( f, "        case %d:\n", k ) ;
+        fprintf( f, "            break ;\n        default:\n            VMN_FALLBACK( ptr - code ) ;\n    }\n\n" ) ;
+        fprintf( f, "    VMN_ENTER() ;\n\nvmn_dispatch:\n    VMN_STEP( ptr - code ) ;\n    switch ( ptr - code )\n    {\n" ) ;
+        for ( k = 0; k < size; k++ )
+            if ( starts[k] ) fprintf( f, "        case %d: goto L%d ;\n", k, k ) ;
+        fprintf( f, "        default: VMN_FALLBACK( ptr - code ) ;\n    }\n\n" ) ;
+
+        for ( k = 0; k < size; k += native_length( code[k] ) )
+        {
+            if ( steps[k] ) fprintf( f, "L%d: VMN_STEP( %d ) ; ", k, k ) ;
+            else            fprintf( f, "L%d: ", k ) ;
+            native_write_instr( f, code, size, k, starts, stubs, &nstubs ) ;
+        }
+
+        /* Code that runs off its end: same as the interpreter, which reads on. */
+        fprintf( f, "    VMN_FALLBACK( %d ) ;\n", size ) ;
+
+        for ( k = 0; k < nstubs; k++ )
+        {
+            native_target( label, sizeof( label ), starts, size, stubs[k] ) ;
+            fprintf( f, "%s: ptr = code + %d ; goto vmn_dispatch ;\n", label, stubs[k] ) ;
+        }
     }
 
-    fprintf( f, "\nvmn_leave:\n    VM_SYNC_OUT ;\n    return instance_go_leave( r, ptr, return_value ) ;\n}\n\n" ) ;
+    /* Every goto vmn_leave has copied the stack out (VM_SYNC_OUT) already. */
+    fprintf( f, "\nvmn_leave:\n    return instance_go_leave( r, ptr, return_value ) ;\n}\n\n" ) ;
 
     free( stubs ) ;
+    free( depth ) ;
+    free( resume ) ;
+    free( steps ) ;
     free( starts ) ;
 }
 

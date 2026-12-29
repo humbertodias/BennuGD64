@@ -62,9 +62,9 @@
 
 /* One case per straight-line instruction (VMOP_TABLE). A one-word instruction
  * has no argument: its macro gets 0, so ptr[1] is never read past the code. */
-#define VM_INTERP_CASE( code, op, len ) \
+#define VM_INTERP_CASE( code, op, len, pop, push ) \
             case code: op( ( len ) == 2 ? ptr[1] : 0 ); ptr += ( len ); break;
-#define VM_INTERP_ALIAS( code, op, len ) case code:
+#define VM_INTERP_ALIAS( code, op, len, pop, push ) case code:
 
 /* ---------------------------------------------------------------------- */
 /* Interpreter's main module                                              */

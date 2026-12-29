@@ -25,3 +25,9 @@ foreach (_prg IN LISTS _native_programs)
   )
   set_tests_properties (native.${_name} PROPERTIES TIMEOUT 60)
 endforeach ()
+
+# The stack effects that the native backend reads from vm_optable.h.
+add_test (
+  NAME native.optable_effects
+  COMMAND "${CMAKE_COMMAND}" -DSOURCE=${CMAKE_SOURCE_DIR} -P "${CMAKE_CURRENT_SOURCE_DIR}/optable_effects.cmake"
+)

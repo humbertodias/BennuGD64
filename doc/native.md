@@ -174,12 +174,13 @@ dispatch loop is unrolled: every instruction gets a label, `L<offset>`, where
 `<offset>` is its word offset in the process code.
 
 ```c
-L10: VMOP_GET_PRIV( 0 ) ;
-L12: VMOP_GET_PRIV( 0 ) ;
-L14: VMOP_INDEX( -1 ) ;
-L16: VMN_CALL( 16, 1, 1 ) ;
-L18: VMN_STEP( 18 ) ; VMOP_MUL_WORD( 0 ) ;
-L19: VMN_RETURN( 19 ) ;
+L10: sp = vs + 0 ; VMOP_GET_PRIV( 0 ) ;
+L12: sp = vs + 1 ; VMOP_GET_PRIV( 0 ) ;
+L14: sp = vs + 2 ; VMOP_INDEX( -1 ) ;
+L16: sp = vs + 2 ; { enum { vmn_np = 1 } ; VMN_CALL( 16, 1, 1 ) ;
+    }
+L18: sp = vs + 2 ; VMN_STEP( 18 ) ; VMOP_MUL_WORD( 0 ) ;
+L19: sp = vs + 1 ; VMN_RETURN( 19 ) ;
 ```
 
 - `VMOP_*` are the 223 straight-line instructions (341 opcodes with their type
@@ -197,11 +198,37 @@ L19: VMN_RETURN( 19 ) ;
   `VMN_STEP` comes after those instructions, and before the dispatch `switch`
   that `RETURN` from a jump-call goes through; a jump does not need one, as
   everything it can reach starts after a step.
-- The stack pointer is a C local, `sp`, instead of `r->stack_ptr`: the
-  instructions name it `VM_SP`, which `vm_ops.h` makes `r->stack_ptr` for the
-  interpreter and `vm_native.h` makes `sp`. `r->stack_ptr` is brought up to
-  date before a system function, `CALL`, `CLONE`, the interpreter or leaving,
-  and `sp` is read back after a system function.
+- The instructions name the stack pointer `VM_SP`, which `vm_ops.h` makes
+  `r->stack_ptr` for the interpreter and `vm_native.h` makes a C local, `sp`,
+  in one of two modes (the comment above each function says which, and why
+  not L):
+  - **L**, above: the stack values are in a local array, `vs[]`. bgdc works
+    out how many values are on the stack before every instruction, and sets
+    `sp = vs + <that many>` at its label, so every index into `vs[]` is a
+    constant and the C compiler keeps the values in registers. They go to
+    the instance's stack, `r->stack`, only where something outside the
+    function can read it: before a system function, `CALL`, `CLONE`, the
+    interpreter and leaving; after a `CALL`, the value on top is read back,
+    as the child writes its return value there. On entry the values come
+    from `r->stack`; if it does not hold as many as bgdc worked out for that
+    instruction (an `ONEXIT` entered in the middle of an expression, say),
+    the interpreter runs it. `vmn_np` is the number of parameters bgdc
+    compiled a call with, a constant for the same reason; the runtime stops
+    with an error if its own number is different.
+  - **P**: `sp` points into `r->stack`; it is kept up to date before the
+    same calls and leaving, and read back after a system function. A
+    process stays in P when bgdc can't work out the depths: it has `CALL`
+    label (its return offsets go on the stack, and its code runs at any
+    depth), a jump into an instruction, two paths that reach an instruction
+    with different depths, or an instruction that reads below its values,
+    as `CASE` on strings does at the top level (it discards the value under
+    the stack, as the interpreter does).
+  `BGDC_NATIVE_MODE=P` in bgdc's environment writes every process in P, to
+  compare the two.
+- The depths come from the stack effect of each instruction, the last two
+  columns of `vm_optable.h` (how many values it needs, how many it leaves);
+  the `native.optable_effects` test checks them against the code in
+  `vm_ops.h`.
 
 Instances keep `r->codeptr` as a position in the bytecode. A function starts
 with a `switch` on that offset, so a process resumes after `FRAME`, after a
@@ -291,7 +318,18 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   `regex`).
   Each one must print the same as `bgdi` and exit with the same code; the
   native game runs in an empty folder, so it cannot find a DCB on disk. With `instance_go_interpret` under a debugger,
-  none of them runs a single interpreted instruction.
+  none of them ran a single interpreted instruction before mode L; with it,
+  `stackdepth.prg` does on purpose (an `ONEXIT` entered in the middle of an
+  expression).
+- `tests/native/stackdepth.prg` covers what mode L does apart: calls that
+  wait in a `FRAME` with values under them, the return value a child writes
+  to its caller's stack, a process killed in the middle of an expression and
+  one killed while it waits, `CLONE`, `switch` and nested calls. Every
+  program of `tests/native` passes with bgdc's default (28 of 30 processes in
+  L: the other two have `CALL` label and a top-level string `switch`) and
+  with `BGDC_NATIVE_MODE=P`, and the interpreter prints the same as before
+  the change. The self-test program, built native in mode L for PS3, gave
+  the host's output in RPCS3; for PSP it was built, not run.
 - `tests/native/math.prg` calls every `mod_math` function, with edge cases
   (NaN, infinity, coordinates near the `int` limits). `bgdi` printed the same
   44 lines before and after the functions moved to bgdcore, and the native
@@ -317,13 +355,23 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   and these programs print the same as before the change.
 - A loop-heavy test program (100 million rounds of integer arithmetic, an
   array of 1000 updated 10000 times, 15 million `sqrt` in a float sum,
-  recursive `fib(31)`; not in the repository) ran in 1.01 s native against
-  4.00 s interpreted on an Apple Silicon Mac (macOS build, `-O3`). With
-  every instruction still checked and the stack pointer in memory it took
-  1.86 s native. Calls gain least (`fib(32)`: 0.51 s against 0.62 s): most of
-  their time goes to creating the instance, which both share. The ratio will
-  vary with the program: time spent in modules (drawing, sound) does not
-  change.
+  recursive `fib(31)`; not in the repository), on an Apple Silicon Mac:
+
+  | Build | Interpreted | Native, mode P | Native, mode L |
+  |---|---|---|---|
+  | macOS, clang, `-O3` | 4.00 s | 1.01 s | 0.61 s |
+  | Linux arm64 in Docker, GCC 11 | not timed | 0.95 s | 0.80 s |
+
+  By part, on macOS (mode P, then L): the integer loop 0.49 s, 0.19 s; the
+  float sum 0.15 s, 0.03 s; `fib(32)` 0.51 s, 0.50 s; the array
+  (30000 rounds) 0.17 s, 0.24 s. The array is slower in L there, though its
+  loop is shorter and all in registers: on macOS every store through a
+  pointer converts the address for the low arena (`bgd_lowmem.h`), and
+  Linux, where it does not, has the array faster in L (0.08 s, against
+  0.12 s). Calls gain nothing: most of their time goes to creating the
+  instance. Before the status checks went after stores and calls only, the
+  whole program took 1.86 s native. The ratio will vary with the program:
+  time spent in modules (drawing, sound) does not change.
 
 ## Limits
 
@@ -345,9 +393,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 - No debugger: `bgdi-debug`, `--debug` and breakpoints use the interpreter.
   `SENTENCE` only records the line for error messages.
 - `bgdc --libmode` libraries (`.dcl`) are not translated.
-- Values still go through the instance stack in memory (only its pointer is
-  a C local), and a pointer store still converts addresses (`bgd_vm_ptr`).
-  Keeping values in C locals needs each instruction's effect on the stack.
+- A pointer store still converts addresses (`bgd_vm_ptr`) where the low arena
+  is used (64-bit macOS); processes with `CALL` label or a string `switch`
+  at the top level stay in mode P.
 
 ## Next steps
 
@@ -357,9 +405,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the
    rest), which is why ports build in this tree for now.
-3. Cheaper code: keep stack values in C locals between instructions (the
-   status checks after calls and writes only, and the stack pointer in a C
-   local, are done), and cheaper calls between processes.
+3. Cheaper code: cheaper calls between processes, which now take most of the
+   time of a call-heavy program (status checks after calls and writes only,
+   and the stack values in C locals, are done).
 4. Move more modules into bgdcore. The modules that only compute
    (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
    and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps

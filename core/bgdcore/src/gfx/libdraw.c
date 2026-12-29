@@ -31,12 +31,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "bgdrtm.h"
 
-#include "bgddl.h"
 #include "libblit.h"
 #include "libdraw.h"
-#include "fmath.h"
+#include "fmath.h"      /* ABS, SGN */
 
 /* --------------------------------------------------------------------------- */
 

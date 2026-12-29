@@ -6,12 +6,15 @@ add_library (bgdcore ${MODULES} src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src
   src/bgc_sort.c src/bgc_string.c src/bgc_time.c src/regex.c
   src/files.c src/strings.c ../common/xctype.c src/dirs.c src/bgd_handles.c
   src/gfx/g_base.c src/gfx/g_bitmap.c src/gfx/g_clear.c src/gfx/g_grlib.c src/gfx/g_pal.c
-  src/gfx/g_blendop.c src/gfx/g_conversion.c)
+  src/gfx/g_blendop.c src/gfx/g_conversion.c src/gfx/g_blit.c src/gfx/g_pixel.c
+  src/gfx/libdraw.c src/gfx/libfont.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # Drawing in software (src/gfx): bitmaps, pixel formats, palettes and blend
 # tables (libgrbase.h), with the handles that modules give the scripts
-# (bgd_handles.c, core/include/bgd_handles.h). The modules that were their
-# libraries keep only their exports (modules/libgrbase).
+# (bgd_handles.c, core/include/bgd_handles.h); blits and pixels (libblit.h,
+# with g_blit_<platform>.c); primitives (libdraw.h) and fonts (libfont.h).
+# The modules that were their libraries keep only their exports
+# (modules/libgrbase, modules/libblit, modules/libfont); libdraw had none.
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include/gfx")
 
 # The runtime's strings (strings.c, core/include/xstrings.h): the table of
@@ -45,7 +48,7 @@ endif ()
 # working folder for the platform (dirs_native.c, or dirs_<platform>.c in
 # ports/<platform>/src, cmake/TargetPlatform.cmake), and glob(3) where the C
 # library has none.
-bennugd_platform_sources (bgdcore dirs)
+bennugd_platform_sources (bgdcore dirs g_blit)
 if (NOT BENNUGD_TARGET_PLATFORM MATCHES "^(wii|xbox360)$")
   target_sources (bgdcore PRIVATE src/dirs_native.c)
 endif ()

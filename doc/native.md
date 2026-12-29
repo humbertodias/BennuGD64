@@ -34,8 +34,10 @@ cmake -P scripts/native.cmake switch mygame.prg --icon icon.png
   only the game, named after the program, and the licenses; the others give
   the port's package with the game alone (below).
 - `--title` is the title the package shows; it defaults to the program's name.
-  Dreamcast, PS3, PS4, PSP, Switch, Vita, Android, Wii (`meta.xml`) and
-  Pandora (`PXML.xml`) show it.
+  Dreamcast, PS3, PS4, PSP, Switch, Vita, Android, Wii (`meta.xml`),
+  Pandora (`PXML.xml`) and Xbox (the `default.xbe` certificate, 40 ASCII
+  characters) show it; the PS2 disc takes it as its application ID and the
+  name as its volume ID.
 - `--name` is the package's file name (`mygame.nro`, `mygame.vpk`,
   `apps/mygame/` on Wii, the `.pnd`'s and its data folder's id on Pandora);
   it defaults to the program's name in lower case, other characters as `_`.
@@ -331,9 +333,12 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   Linux arm64 (all of `tests/native`, in Docker), macOS, and PSP, Dreamcast,
   Wii, Switch, PS3 and Vita in emulators have run one ("Running on a target"); no
   console has. PS5, iOS and tvOS have not been built native.
-- PS5, iOS and tvOS keep `bennugd64` as their run-time folder.
-- Xbox (`default.xbe`), Xbox 360, Zeebo and PS2 have no title in their
-  package.
+- PS5, iOS and tvOS keep `bennugd64` as their run-time folder (on iOS and
+  tvOS it is inside each app's own sandbox).
+- Xbox 360 (`xenon.elf` for XeLL) and Zeebo have no title in their package:
+  the first has nowhere to put one, and Zeebo's comes from the prebuilt
+  `bgdi.mif`. The Xbox title has been checked in the built `default.xbe`
+  and the PS2 IDs in the ISO, not on an emulator or console.
 - The DCB goes in the C as one byte per `0x..` literal. A DCB with large
   embedded assets makes a large C file that is slow to compile; it has only
   been tried with the test programs (up to 67 KB).

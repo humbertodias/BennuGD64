@@ -4,7 +4,13 @@ if (ISO_XORRISO)
 endif ()
 
 set (_temporary "${ISO_OUTPUT}.tmp")
-set (_options -o "${_temporary}" -iso-level 1 -sysid PLAYSTATION -V BENNUGD64 -A BennuGD64)
+if (NOT ISO_VOLUME)
+  set (ISO_VOLUME BENNUGD64)
+endif ()
+if (NOT ISO_APPLICATION)
+  set (ISO_APPLICATION BennuGD64)
+endif ()
+set (_options -o "${_temporary}" -iso-level 1 -sysid PLAYSTATION -V "${ISO_VOLUME}" -A "${ISO_APPLICATION}")
 file (REMOVE "${_temporary}")
 execute_process (
   COMMAND ${_command} ${_options} -xa "${ISO_ROOT}"

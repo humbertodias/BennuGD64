@@ -34,6 +34,7 @@
 
 #include "files.h"
 #include "xstrings.h"
+#include "bgc_string.h"   /* bgdcore: the functions that only read a string */
 
 /* STRINGS */
 
@@ -44,8 +45,7 @@
  */
 static int modstring_strlen( INSTANCE * my, intptr_t * params )
 {
-    const char * str = string_get( params[0] ) ;
-    int r = str ? strlen( str ) : 0 ;
+    int r = bgc_str_len( string_get( params[0] ) ) ;
     string_discard( params[0] ) ;
     return r ;
 }
@@ -207,8 +207,7 @@ static int modstring_ftos( INSTANCE * my, intptr_t * params )
  */
 static int modstring_stoi( INSTANCE * my, intptr_t * params )
 {
-    const char * str = string_get( params[0] ) ;
-    int r = str ? atoi( str ) : 0 ;
+    int r = bgc_str_atoi( string_get( params[0] ) ) ;
     string_discard( params[0] ) ;
     return r ;
 }
@@ -220,8 +219,7 @@ static int modstring_stoi( INSTANCE * my, intptr_t * params )
  */
 static int modstring_stof( INSTANCE * my, intptr_t * params )
 {
-    const char * str = string_get( params[0] ) ;
-    float res = ( float )( str ? atof( str ) : 0 );
+    float res = bgc_str_atof( string_get( params[0] ) ) ;
     string_discard( params[0] ) ;
     return *(( int * )&res ) ;
 }
@@ -233,8 +231,7 @@ static int modstring_stof( INSTANCE * my, intptr_t * params )
  */
 static int modstring_asc( INSTANCE * my, intptr_t * params )
 {
-    const unsigned char * str = ( unsigned char * ) string_get( params[0] ) ;
-    int r = str ? *str : '\0' ;
+    int r = bgc_str_asc( string_get( params[0] ) ) ;
     string_discard( params[0] ) ;
     return r ;
 }

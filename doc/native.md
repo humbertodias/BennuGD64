@@ -143,7 +143,23 @@ value. Only functions without effects on the instance or the VM go in the
 table. A function is matched by name and signature: a module that exports the
 same name and signature would be called as bgdcore's.
 
-So far bgdcore holds `mod_math` (18 functions).
+So far bgdcore holds:
+
+| Module | In bgdcore | Called directly |
+|---|---|---|
+| `mod_math` | all 18 functions | all |
+| `mod_rand` | `RAND_SEED`, `RAND` | both |
+| `mod_string` | `LEN`/`STRLEN`, `ATOI`, `ATOF`, `ASC`, `FIND` (also the runtime's `string_find`) | all of these |
+
+String arguments (`S` in the table) reach the C function as `const char *`;
+the native code discards them after the call, as the glue does. The string
+functions that return a string, and `STRCASECMP` (it uses the runtime's
+`TOUPPER` table), still live in the runtime. `mod_mathi` is left out: it is
+only built with shared modules, which `tests/native` does not cover.
+
+Every module that moves gets a program in `tests/native` first, whose output
+with `bgdi` is recorded before the move and compared after it; the native
+build of the same program must then print the same as `bgdi`.
 
 ## What is verified
 
@@ -159,6 +175,10 @@ So far bgdcore holds `mod_math` (18 functions).
   (NaN, infinity, coordinates near the `int` limits). `bgdi` printed the same
   44 lines before and after the functions moved to bgdcore, and the native
   game, which calls them directly, prints the same as `bgdi`.
+- `tests/native/rand.prg` (a seeded sequence, ranges in either order, a range
+  wider than `RAND_MAX`) and `tests/native/strnum.prg` (empty strings, signs,
+  bytes above 127, `FIND` from the end) printed the same with `bgdi` before
+  and after the move, and the native builds print the same as `bgdi`.
 - A loop of `sqrt`, `sin`, `cos`, `abs`, `fget_dist` and `get_distx`, 3 million
   times, ran in 0.16 s native and 0.32 s with `bgdi` on an Apple Silicon Mac.
 - Moving the instructions into `vm_ops.h` left `interpreter.o` the same size,
@@ -195,8 +215,9 @@ So far bgdcore holds `mod_math` (18 functions).
    rest), which is why ports build in this tree for now.
 3. Cheaper code: check the instance status only after calls and writes, and
    keep stack values in C locals between instructions.
-4. Move more modules into bgdcore, simple ones first (`mod_string`,
-   `mod_rand`, `mod_time`, `mod_mathi`), leaving rendering and scroll for
+4. Move more modules into bgdcore: the rest of `mod_string` (functions that
+   return strings, which need string results in the direct calls),
+   `mod_time`, and `mod_mathi` once a test runs with shared modules, leaving rendering and scroll for
    last. A native game needs the DCB and the runtime until processes,
    `FRAME` and the module state live in bgdcore too: only then can a
    `--project` link bgdcore alone, as BennuGD3 does.

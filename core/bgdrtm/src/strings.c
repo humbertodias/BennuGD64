@@ -46,6 +46,7 @@
 
 #include "files.h"
 #include "xctype.h"
+#include "bgc_string.h"
 
 /****************************************************************************/
 
@@ -747,43 +748,12 @@ int string_substr( int code, int first, int len )
 
 int string_find( int code1, int code2, int first )
 {
-    char * str1 = ( char * ) string_get( code1 ) ;
-    char * str2 = ( char * ) string_get( code2 ) ;
-    char * p = str1, * p1, * p2 ;
+    const char * str1 = string_get( code1 ) ;
+    const char * str2 = string_get( code2 ) ;
 
     assert( str1 && str2 ) ;
 
-    if ( first < 0 )
-    {
-        first += strlen( str1 ) ;
-        if ( first < 0 ) return -1;
-        str1 += first;
-    }
-    else
-    {
-        /* Avoid use strlen */
-        while ( first-- && *str1 ) str1++;
-        if ( !*str1 ) return -1;
-    }
-
-    while ( *str1 )
-    {
-        if ( *str1 == *str2 )
-        {
-            p1 = str1 + 1;
-            p2 = str2 + 1;
-
-            while ( *p1 && *p2 && *p1 == *p2 )
-            {
-                p1++;
-                p2++;
-            }
-            if ( !*p2 ) return str1 - p;
-        }
-        str1++;
-    }
-
-    return -1 ;
+    return bgc_str_find( str1, str2, first ) ;   /* core/bgdcore/src/bgc_string.c */
 }
 
 /*

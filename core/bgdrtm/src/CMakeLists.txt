@@ -20,7 +20,7 @@ add_library (
   ../../common/xctype.c
 )
 target_compile_definitions (bgdrtm PRIVATE __BGDRTM__ DEBUG)
-target_link_libraries (bgdrtm bennugd_headers)
+target_link_libraries (bgdrtm bennugd_headers bgdcore)   # strings.c uses bgdcore (string_find)
 if (USE_LIBDES)
   target_include_directories (bgdrtm PRIVATE ../../3rdparty/des-4.04b)
 endif ()

@@ -28,7 +28,7 @@ typedef struct
 {
     const char * name ;
     const char * paramtypes ;
-    char         result ;       /* 'F' or 'I' */
+    char         result ;       /* 'F', 'I' or 'B' */
     const char * func ;
 }
 native_bgc ;
@@ -47,21 +47,26 @@ static const native_bgc * native_bgc_find( int code )
     for ( b = native_bgcs ; b->name ; b++ )
     {
         if ( strcmp( b->name, s->name ) || strcmp( b->paramtypes, s->paramtypes ) ) continue ;
-        if ( ( b->result == 'F' && s->type == TYPE_FLOAT ) || ( b->result == 'I' && s->type == TYPE_INT ) )
+        if ( ( b->result == 'F' && s->type == TYPE_FLOAT ) || ( b->result == 'I' && s->type == TYPE_INT ) ||
+             ( b->result == 'B' && s->type == TYPE_BYTE ) )
             return b ;
     }
     return NULL ;
 }
 
-/* VMN_BGC_F( 2, bgc_math_pow( VMN_ARG_F( 0 ), VMN_ARG_F( 1 ) ) ) */
+/* VMN_BGC_F( 2, bgc_math_pow( VMN_ARG_F( 0 ), VMN_ARG_F( 1 ) ), )
+   VMN_BGC_I( 2, bgc_str_find0( VMN_ARG_S( 0 ), VMN_ARG_S( 1 ) ), VMN_DISCARD( 0 ) ; VMN_DISCARD( 1 ) ; ) */
 static void native_write_bgc( FILE * f, const native_bgc * b )
 {
     int n, count = ( int ) strlen( b->paramtypes ) ;
 
-    fprintf( f, "VMN_BGC_%c( %d, %s(", b->result, count, b->func ) ;
+    fprintf( f, "VMN_BGC_%c( %d, %s(", b->result == 'F' ? 'F' : 'I', count, b->func ) ;
     for ( n = 0; n < count; n++ )
         fprintf( f, "%s VMN_ARG_%c( %d )", n ? "," : "", b->paramtypes[n], n ) ;
-    fprintf( f, " ) ) ;\n" ) ;
+    fprintf( f, " )," ) ;
+    for ( n = 0; n < count; n++ )
+        if ( b->paramtypes[n] == 'S' ) fprintf( f, " VMN_DISCARD( %d ) ;", n ) ;
+    fprintf( f, " ) ;\n" ) ;
 }
 
 typedef struct

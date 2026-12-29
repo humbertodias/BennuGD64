@@ -224,26 +224,32 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
 
 /* A system function that bgdcore implements (bgdcore_native.h), called
  * directly. The arguments and the result go as VMOP_SYSCALL and the module's
- * glue pass them: n parameters leave the stack, VMN_ARG_F/I(k) is parameter k
- * read as the glue reads params[k], and the result replaces them. */
+ * glue pass them: n parameters leave the stack, VMN_ARG_F/I/S(k) is parameter
+ * k read as the glue reads params[k], after runs once the call is done (the
+ * glue's string_discard of its string parameters: VMN_DISCARD), and the
+ * result replaces the parameters. */
 #define VMN_ARG_F( k )      ( *( float * ) &r->stack_ptr[( k )] )
 #define VMN_ARG_I( k )      ( ( int32_t ) r->stack_ptr[( k )] )
+#define VMN_ARG_S( k )      string_get( r->stack_ptr[( k )] )
+#define VMN_DISCARD( k )    string_discard( r->stack_ptr[( k )] )
 
-#define VMN_BGC_F( n, call ) do {                                               \
+#define VMN_BGC_F( n, call, after ) do {                                        \
     r->stack_ptr -= ( n ) ;                                                     \
     {                                                                           \
         float vmn_res = ( call ) ;                                              \
         int32_t vmn_bits ;                                                      \
+        after                                                                   \
         memcpy( &vmn_bits, &vmn_res, sizeof( vmn_bits ) ) ;                     \
         *r->stack_ptr = ( intptr_t )( uint32_t ) vmn_bits ;                     \
     }                                                                           \
     r->stack_ptr++ ;                                                            \
 } while ( 0 )
 
-#define VMN_BGC_I( n, call ) do {                                               \
+#define VMN_BGC_I( n, call, after ) do {                                        \
     r->stack_ptr -= ( n ) ;                                                     \
     {                                                                           \
         int32_t vmn_res = ( call ) ;                                            \
+        after                                                                   \
         *r->stack_ptr = ( intptr_t ) vmn_res ;                                  \
     }                                                                           \
     r->stack_ptr++ ;                                                            \

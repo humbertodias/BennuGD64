@@ -12,5 +12,7 @@
 #define __BGC_H
 
 #include "bgc_math.h"
+#include "bgc_rand.h"
+#include "bgc_string.h"
 
 #endif

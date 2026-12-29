@@ -96,7 +96,9 @@ if (BENNUGD_NATIVE_PRG)
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${_native_dir}"
     COMMAND "${_native_bgdc}" --native "${_native_c}" -o "${_native_dcb}" "${_native_prg}" ${_native_files_args}
     WORKING_DIRECTORY "${_native_prg_dir}"
-    DEPENDS bennugd_host_bgdc_target "${_native_prg}" ${_native_files_deps}
+    # The bgdc file too: the target alone orders the steps, and a new bgdc
+    # would not write the C again.
+    DEPENDS bennugd_host_bgdc_target "${_native_bgdc}" "${_native_prg}" ${_native_files_deps}
     COMMENT "bgdc --native ${_native_name}"
     VERBATIM
   )

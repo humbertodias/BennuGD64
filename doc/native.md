@@ -134,7 +134,7 @@ RetroArch -L <core> <package> --max-frames=900 --max-frames-ss --max-frames-ss-p
 | PS3 | RPCS3 (`--no-gui bgdi.elf`, the file in `dev_hdd0/tmp`) | same as the host, after the fix below |
 | Vita | Vita3K (`Vita3K bennugd64.vpk` installs and runs it, the file in `ux0:data/bennugd64`) | same as the host |
 | PS2 | PCSX2 (RetroArch core) | not seen: the core boots the disc but shows nothing, with the interpreter's package too |
-| Zeebo | zeebx (`zeebx run mod/bgdi/bgdi.mod --seconds=6`, the `bennugd` branch of `humbertodias/zeebx-emu`; `say` goes to its semihosting log) | `tests/native/time.prg`: same as the interpreter's package in zeebx |
+| Zeebo | zeebx (`zeebx run mod/bgdi/bgdi.mod --seconds=6`, the `bennugd` branch of `humbertodias/zeebx-emu`; `say` goes to its semihosting log) | `tests/native` `time.prg`: same as the interpreter's package in zeebx (both differ from the host only in the clock and the time zone); `stackdepth.prg`, `reuse.prg`, `strswitch.prg`: same as the host |
 
 On PS3, every float parameter of a system function came out as 0 or NaN,
 with the interpreter as well: the modules read `params[k]` through a
@@ -394,12 +394,16 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   PS2, PS3, PS4, PSP, Vita, Dreamcast, Wii, Xbox, Xbox 360, Android, Pandora,
   Zeebo and Windows, and `BENNUGD_NATIVE_PRG` built a game for the web.
   Linux arm64 (all of `tests/native`, in Docker), macOS, and PSP, Dreamcast,
-  Wii, Switch, PS3 and Vita in emulators have run one ("Running on a target"); no
-  console has. iOS and tvOS have been built native (`ios`, `tvos`: an
-  unsigned `bgdi.app` for devices, in Docker), not run: this Mac has no
-  Xcode, so no simulator. PS5 has not been built native.
+  Wii, Switch, PS3, Vita and Zeebo in emulators have run one ("Running on a
+  target"); no console has. iOS, tvOS (`ios`, `tvos`: an unsigned `bgdi.app`
+  for devices) and PS5 (`ps5`: the title folder's zip and the payload
+  `bgdi.elf`, both the game) have been built native in Docker, not run: this
+  Mac has no Xcode, so no simulator, and there is no PS5 emulator here.
 - PS5, iOS and tvOS keep `bennugd64` as their run-time folder (on iOS and
-  tvOS it is inside each app's own sandbox).
+  tvOS it is inside each app's own sandbox). The PS5 title shows the game's
+  title (`param.json`), but keeps BennuGD64's title ID, `PPSA64001`, and its
+  folder: a native game installs over BennuGD64's title, and over another
+  native game's.
 - Xbox 360 (`xenon.elf` for XeLL) has no title in its package: it has
   nowhere to put one. Zeebo's `.mif` format is not public: the script that
   writes the title follows the layout zeebx reads (`zeebx-core`,

@@ -6,11 +6,15 @@ import sys
 import zlib
 from zipfile import ZIP_DEFLATED, ZipFile
 
-directory, archive_path, metadata = sys.argv[1:]
+# make-title.py <title dir> <archive> <pkg.env> [title]
+# An empty or missing title keeps pkg.env's.
+directory, archive_path, metadata = sys.argv[1:4]
 fields = {}
 for field in shlex.split(pathlib.Path(metadata).read_text(encoding="utf-8"), comments=True):
     name, value = field.split("=", 1)
     fields[name] = value
+if len(sys.argv) > 4 and sys.argv[4]:
+    fields["TITLE"] = sys.argv[4]
 
 title_id = fields["TITLE_ID"]
 folder_id = fields["FOLDER_TITLE_ID"]
@@ -67,4 +71,7 @@ with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
     for filename in ("eboot.bin", "sce_sys/icon0.png", "sce_module/libc.prx",
                      "sce_module/libc.prx.LICENSE.txt", "data/main.dcb",
                      "key2joy.cfg", "data/key2joy.cfg"):
+        # A native game has its program in eboot.bin and no main.dcb.
+        if filename == "data/main.dcb" and not (root / filename).exists():
+            continue
         archive.write(root / filename, f"{folder_id}/{filename}")

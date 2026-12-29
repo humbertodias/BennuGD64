@@ -102,12 +102,26 @@ if (BENNUGD_NATIVE_PRG)
     COMMENT "bgdc --native ${_native_name}"
     VERBATIM
   )
-  target_sources (bgdi PRIVATE "${_native_c}")
-  target_compile_definitions (bgdi PRIVATE BGD_NATIVE)
-  target_link_libraries (bgdi bgdcore)   # the C calls bgdcore directly (bgdcore_native.h)
-  target_include_directories (bgdi PRIVATE
-    "${CMAKE_SOURCE_DIR}/core/bgdrtm/src"
-    "${CMAKE_SOURCE_DIR}/core"
-  )
+  # bgdi, and the executables a port makes from bgdi's sources before this
+  # point (the PS5 title's, ports/ps5/cmake/native-title.cmake).
+  foreach (_native_target IN ITEMS bgdi bgdi_ps5_native_pie)
+    if (NOT TARGET ${_native_target})
+      continue ()
+    endif ()
+    target_sources (${_native_target} PRIVATE "${_native_c}")
+    target_compile_definitions (${_native_target} PRIVATE BGD_NATIVE)
+    # The C calls bgdcore directly (bgdcore_native.h). Each target keeps the
+    # signature of its other target_link_libraries: bgdi's plain, the PS5
+    # title's with PRIVATE.
+    if (_native_target STREQUAL "bgdi")
+      target_link_libraries (bgdi bgdcore)
+    else ()
+      target_link_libraries (${_native_target} PRIVATE bgdcore)
+    endif ()
+    target_include_directories (${_native_target} PRIVATE
+      "${CMAKE_SOURCE_DIR}/core/bgdrtm/src"
+      "${CMAKE_SOURCE_DIR}/core"
+    )
+  endforeach ()
   message (STATUS "bgdi is ${_native_prg}, native")
 endif ()

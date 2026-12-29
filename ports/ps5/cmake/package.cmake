@@ -6,6 +6,16 @@ bennugd_compile_demos ("${_ps5_dcb_dir}" _ps5_dcbs)
 
 # The native title needs different SDL settings from the standalone payload.
 set (_ps5_native_build "${CMAKE_CURRENT_BINARY_DIR}/native")
+# A native game (BENNUGD_NATIVE_PRG) is the title's eboot.bin too, with the
+# package's values.
+set (_ps5_native_args)
+foreach (_ps5_var IN ITEMS BENNUGD_NATIVE_PRG BENNUGD_NATIVE_FILES BENNUGD_PACKAGE_TITLE
+    BENNUGD_PACKAGE_NAME BENNUGD_PACKAGE_ID BENNUGD_PACKAGE_ICONS)
+  if (NOT "${${_ps5_var}}" STREQUAL "")
+    string (REPLACE ";" "$<SEMICOLON>" _ps5_value "${${_ps5_var}}")
+    list (APPEND _ps5_native_args "-D${_ps5_var}=${_ps5_value}")
+  endif ()
+endforeach ()
 set (_ps5_eboot "${_ps5_native_build}/core/bgdi/src/eboot.bin")
 ExternalProject_Add (ps5_native_title
   SOURCE_DIR "${CMAKE_SOURCE_DIR}" BINARY_DIR "${_ps5_native_build}"
@@ -18,6 +28,7 @@ ExternalProject_Add (ps5_native_title
     "-DFETCHCONTENT_SOURCE_DIR_SDL3=${sdl3_SOURCE_DIR}"
     "-DFETCHCONTENT_SOURCE_DIR_SDL3_MIXER=${sdl3_mixer_SOURCE_DIR}"
     "-DFETCHCONTENT_SOURCE_DIR_LIBXMP=${libxmp_SOURCE_DIR}"
+    ${_ps5_native_args}
   BUILD_COMMAND "${CMAKE_COMMAND}" --build "<BINARY_DIR>" --target bgdi_ps5_native
   BUILD_ALWAYS TRUE BUILD_BYPRODUCTS "${_ps5_eboot}"
   DEPENDS bgdi INSTALL_COMMAND ""
@@ -36,6 +47,7 @@ add_custom_command (OUTPUT "${_ps5_archive}"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_ps5_assets}/key2joy.cfg" "${_ps5_title}/data"
   COMMAND "${CMAKE_COMMAND}" -E copy "${_ps5_assets}/key2joy.cfg" "${_ps5_title}"
   COMMAND "${Python3_EXECUTABLE}" "${_ps5_make_title}" "${_ps5_title}" "${_ps5_archive}.tmp" "${_ps5_assets}/pkg.env"
+    "${BENNUGD_PACKAGE_TITLE}"
   COMMAND "${CMAKE_COMMAND}" -E rename "${_ps5_archive}.tmp" "${_ps5_archive}"
   DEPENDS ps5_native_title "${_ps5_eboot}" ${_ps5_dcbs_MAIN}
     "${_ps5_assets}/key2joy.cfg" "${_ps5_assets}/pkg.env" "${_ps5_make_title}"

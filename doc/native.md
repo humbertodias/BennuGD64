@@ -16,6 +16,32 @@ uses it for every program in that folder.
 
 ## A port with a native game
 
+`scripts/native.cmake` takes a program from any folder and leaves the game,
+packaged for a port, in `out/<preset>` next to it:
+
+```shell
+cmake -P scripts/native.cmake switch mygame.prg                  # out/switch-package/bennugd64.nro
+cmake -P scripts/native.cmake windows-static mygame.prg          # out/windows-static/mygame.exe
+cmake -P scripts/native.cmake static mygame.prg --local --files data.txt
+```
+
+- A port alone builds `<port>-package`, as in `scripts/build.cmake`; Libretro
+  presets are refused (a core runs DCBs).
+- Static desktop presets (`static`, `windows-static`, `macos-*-static`) give
+  only the game, named after the program, and the licenses; the others give
+  the port's package as it is (named `bennugd64.*`, with the demos).
+- `--local` builds with this machine's toolchain instead of Docker.
+  `--out <dir>` changes the output folder. `--files` embeds files in the DCB.
+- It builds in trees of its own, `build-docker/native/` (or `build-native/`
+  with `--local`), and installs in their `package` folder, so the preset's
+  usual build and `dist/` do not change. For Docker it copies the program's
+  folder (without `out/`) to `build-docker/native/games/`, because the
+  container only mounts the checkout.
+
+It is a front end to `BENNUGD_NATIVE_PRG`, below.
+
+### BENNUGD_NATIVE_PRG
+
 `BENNUGD_NATIVE_PRG` builds `bgdi` as that program, native, in any preset. The
 port then packages it as it packages `bgdi` (`.nro`, `.pkg`, `EBOOT.PBP`, web
 page...). `BENNUGD_NATIVE_FILES` lists files to embed in its DCB (`bgdc -f`),
@@ -30,9 +56,9 @@ BENNUGD_NATIVE_PRG=$PWD/games/mygame.prg cmake -P scripts/build.cmake switch
 
 The Docker launcher passes `BENNUGD_NATIVE_PRG` and `BENNUGD_NATIVE_FILES` from
 the environment. The program must be inside the checkout, which the container
-mounts at `/src`. The build uses the preset's usual build and install folders,
-so the package in `dist/` is the game until the next build without
-`BENNUGD_NATIVE_PRG`, which clears it.
+mounts at `/src`. With `BENNUGD_NATIVE_PRG` set, the launcher builds in
+`build-docker/native/` and installs in `<build>/package`, not in `dist/`
+(`BuildConfig.cmake`, `BuildPreset.cmake`).
 
 The C is written at build time by a `bgdc` that runs on the build machine:
 this build's own, or in a cross build one built with the `host` preset in
@@ -95,6 +121,30 @@ instruction the backend does not translate, runs the interpreter instead
 (`instance_go_interpret`). The epilogue shared by both is
 `instance_go_leave` in `interpreter.c`.
 
+## Engine library (bgdcore)
+
+`core/bgdcore` is the engine as plain C functions (`bgc_*`), without
+`INSTANCE`, `params[]` or a DCB. A module's system functions become glue over
+it: they unpack `params[]`, call `bgc_*` and pack the result. Its umbrella
+header is `bgc.h` (`core/include/bgdcore.h` is an older, unrelated header).
+
+`bgdcore_native.h` lists the functions that a native build calls directly:
+name and parameter types as the module exports them, the result type, and the
+C function. For a `SYSCALL` of one of them, `bgdc --native` writes
+
+```c
+L20: VMN_STEP( 20 ) ; VMN_BGC_F( 2, bgc_math_pow( VMN_ARG_F( 0 ), VMN_ARG_F( 1 ) ) ) ;
+```
+
+instead of `VMOP_SYSCALL`, which looks the function up and calls it through
+`params[]`. `VMN_ARG_*` read the arguments as the glue reads `params[]`, and
+`VMN_BGC_*` store the result as `VMOP_SYSCALL` does, so both give the same
+value. Only functions without effects on the instance or the VM go in the
+table. A function is matched by name and signature: a module that exports the
+same name and signature would be called as bgdcore's.
+
+So far bgdcore holds `mod_math` (18 functions).
+
 ## What is verified
 
 - `tests/native` has console programs that cover integer, unsigned, word, byte
@@ -105,6 +155,12 @@ instruction the backend does not translate, runs the interpreter instead
   Each one must print the same as `bgdi` and exit with the same code; the
   native game runs in an empty folder, so it cannot find a DCB on disk. With `instance_go_interpret` under a debugger,
   none of them runs a single interpreted instruction.
+- `tests/native/math.prg` calls every `mod_math` function, with edge cases
+  (NaN, infinity, coordinates near the `int` limits). `bgdi` printed the same
+  44 lines before and after the functions moved to bgdcore, and the native
+  game, which calls them directly, prints the same as `bgdi`.
+- A loop of `sqrt`, `sin`, `cos`, `abs`, `fget_dist` and `get_distx`, 3 million
+  times, ran in 0.16 s native and 0.32 s with `bgdi` on an Apple Silicon Mac.
 - Moving the instructions into `vm_ops.h` left `interpreter.o` the same size,
   and these programs print the same as before the change.
 - A loop-heavy test program (arithmetic, a float sum, recursive `fib(30)`) ran
@@ -132,12 +188,15 @@ instruction the backend does not translate, runs the interpreter instead
 ## Next steps
 
 1. Run the native packages on their targets (emulators first), and package
-   only the game: no demos, the game's name and icon.
+   only the game on every port: no demos, the game's name and icon.
 2. A standalone C project (`--project`, as BennuGD3's `bgd3c` does) built
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the
    rest), which is why ports build in this tree for now.
 3. Cheaper code: check the instance status only after calls and writes, and
    keep stack values in C locals between instructions.
-4. Move engine logic out of the `mod_*` glue into a C library that the
-   generated code can call without the interpreter's calling convention.
+4. Move more modules into bgdcore, simple ones first (`mod_string`,
+   `mod_rand`, `mod_time`, `mod_mathi`), leaving rendering and scroll for
+   last. A native game needs the DCB and the runtime until processes,
+   `FRAME` and the module state live in bgdcore too: only then can a
+   `--project` link bgdcore alone, as BennuGD3 does.

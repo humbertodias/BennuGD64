@@ -102,6 +102,7 @@ if (BENNUGD_NATIVE_PRG)
   )
   target_sources (bgdi PRIVATE "${_native_c}")
   target_compile_definitions (bgdi PRIVATE BGD_NATIVE)
+  target_link_libraries (bgdi bgdcore)   # the C calls bgdcore directly (bgdcore_native.h)
   target_include_directories (bgdi PRIVATE
     "${CMAKE_SOURCE_DIR}/core/bgdrtm/src"
     "${CMAKE_SOURCE_DIR}/core"

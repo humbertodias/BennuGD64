@@ -277,6 +277,8 @@ include (${CMAKE_SOURCE_DIR}/cmake/IdeVariant.cmake)
 include (${CMAKE_SOURCE_DIR}/cmake/BennuModule.cmake)
 include_directories ("${CMAKE_CURRENT_SOURCE_DIR}/core")
 if (NOT COMPILER_ONLY)
+  # Before the modules, which are glue over it (doc/native.md).
+  add_subdirectory (core/bgdcore)
   add_subdirectory (modules)
 endif ()
 string (TOUPPER "${BENNUGD_TARGET_PLATFORM}" _package_platform)

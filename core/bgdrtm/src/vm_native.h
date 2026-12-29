@@ -222,4 +222,31 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
 
 #define VMN_SENTENCE( A )   do { trace_sentence = ( A ); trace_instance = r; } while ( 0 )
 
+/* A system function that bgdcore implements (bgdcore_native.h), called
+ * directly. The arguments and the result go as VMOP_SYSCALL and the module's
+ * glue pass them: n parameters leave the stack, VMN_ARG_F/I(k) is parameter k
+ * read as the glue reads params[k], and the result replaces them. */
+#define VMN_ARG_F( k )      ( *( float * ) &r->stack_ptr[( k )] )
+#define VMN_ARG_I( k )      ( ( int32_t ) r->stack_ptr[( k )] )
+
+#define VMN_BGC_F( n, call ) do {                                               \
+    r->stack_ptr -= ( n ) ;                                                     \
+    {                                                                           \
+        float vmn_res = ( call ) ;                                              \
+        int32_t vmn_bits ;                                                      \
+        memcpy( &vmn_bits, &vmn_res, sizeof( vmn_bits ) ) ;                     \
+        *r->stack_ptr = ( intptr_t )( uint32_t ) vmn_bits ;                     \
+    }                                                                           \
+    r->stack_ptr++ ;                                                            \
+} while ( 0 )
+
+#define VMN_BGC_I( n, call ) do {                                               \
+    r->stack_ptr -= ( n ) ;                                                     \
+    {                                                                           \
+        int32_t vmn_res = ( call ) ;                                            \
+        *r->stack_ptr = ( intptr_t ) vmn_res ;                                  \
+    }                                                                           \
+    r->stack_ptr++ ;                                                            \
+} while ( 0 )
+
 #endif

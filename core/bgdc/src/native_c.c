@@ -18,8 +18,51 @@
 #include "bgdc.h"
 #include "pslang.h"
 #include "vm_optable.h"
+#include "bgdcore_native.h"
 
 extern PROCDEF ** procs ;
+extern SYSPROC sysprocs[] ;
+
+/* System functions that bgdcore implements: called directly (bgdcore_native.h). */
+typedef struct
+{
+    const char * name ;
+    const char * paramtypes ;
+    char         result ;       /* 'F' or 'I' */
+    const char * func ;
+}
+native_bgc ;
+
+#define NATIVE_BGC_ENTRY( n, p, r, f ) { n, p, #r[0], #f },
+static const native_bgc native_bgcs[] = { BGDCORE_NATIVE_TABLE( NATIVE_BGC_ENTRY ) { NULL, NULL, 0, NULL } } ;
+
+/* The direct call for a SYSCALL of code, or NULL to call it as the interpreter does. */
+static const native_bgc * native_bgc_find( int code )
+{
+    const SYSPROC * s ;
+    const native_bgc * b ;
+
+    for ( s = sysprocs ; s->name && s->code != code ; s++ ) ;
+    if ( !s->name ) return NULL ;
+    for ( b = native_bgcs ; b->name ; b++ )
+    {
+        if ( strcmp( b->name, s->name ) || strcmp( b->paramtypes, s->paramtypes ) ) continue ;
+        if ( ( b->result == 'F' && s->type == TYPE_FLOAT ) || ( b->result == 'I' && s->type == TYPE_INT ) )
+            return b ;
+    }
+    return NULL ;
+}
+
+/* VMN_BGC_F( 2, bgc_math_pow( VMN_ARG_F( 0 ), VMN_ARG_F( 1 ) ) ) */
+static void native_write_bgc( FILE * f, const native_bgc * b )
+{
+    int n, count = ( int ) strlen( b->paramtypes ) ;
+
+    fprintf( f, "VMN_BGC_%c( %d, %s(", b->result, count, b->func ) ;
+    for ( n = 0; n < count; n++ )
+        fprintf( f, "%s VMN_ARG_%c( %d )", n ? "," : "", b->paramtypes[n], n ) ;
+    fprintf( f, " ) ) ;\n" ) ;
+}
 
 typedef struct
 {
@@ -109,6 +152,16 @@ static void native_write_proc( FILE * f, PROCDEF * proc, int index )
         const native_op * sop = native_op_find( op ) ;
 
         fprintf( f, "L%d: VMN_STEP( %d ) ; ", k, k ) ;
+
+        if ( op == MN_SYSCALL )
+        {
+            const native_bgc * b = native_bgc_find( arg ) ;
+            if ( b )
+            {
+                native_write_bgc( f, b ) ;
+                continue ;
+            }
+        }
 
         if ( sop && sop->length == native_length( op ) )
         {
@@ -217,7 +270,7 @@ int native_c_write( const char * filename, const char * source, const char * dcb
     }
 
     fprintf( f, "/* Written by bgdc --native from %s. Do not edit: compile it again. */\n\n", source ? source : "?" ) ;
-    fprintf( f, "#include \"vm_native.h\"\n\n" ) ;
+    fprintf( f, "#include \"vm_native.h\"\n#include \"bgc.h\"\n\n" ) ;
     fprintf( f, "#if defined( __GNUC__ ) || defined( __clang__ )\n#pragma GCC diagnostic ignored \"-Wunused-label\"\n#endif\n\n" ) ;
 
     for ( n = 0; n < procdef_count; n++ )

@@ -70,7 +70,7 @@ function (bennugd_add_native_game name prg)
     "${CMAKE_SOURCE_DIR}/core/bgdrtm/src"
     "${CMAKE_SOURCE_DIR}/core"
   )
-  target_link_libraries (${name} PRIVATE ${_libraries})
+  target_link_libraries (${name} PRIVATE ${_libraries} bgdcore)   # direct calls (bgdcore_native.h)
   set_target_properties (${name} PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${_dir}"
     BENNUGD_NATIVE_GAME "$<TARGET_FILE:${name}>"

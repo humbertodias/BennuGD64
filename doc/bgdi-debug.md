@@ -54,7 +54,7 @@ the sources whose code depends on the definitions are compiled twice:
 | Owner | Sources |
 |-------|---------|
 | `bgdi` / `bgdi-debug` | `core/bgdi/src/main.c` |
-| `bgdrtm` | `interpreter.c`, `strings.c`, `core/bgdcore/src/files.c` (bgdcore's, compiled with bgdrtm's settings) |
+| `bgdrtm` | `interpreter.c`, `core/bgdcore/src/strings.c` and `core/bgdcore/src/files.c` (bgdcore's, compiled with bgdrtm's settings) |
 | `grbase` | `g_grlib.c`, `g_pal.c` |
 | `render` | `g_frame.c`, `g_instance.c` |
 | `video` | `g_video.c` |

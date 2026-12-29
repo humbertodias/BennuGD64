@@ -4,7 +4,6 @@ add_library (
   fmath.c
   dcbr.c
   sysprocs.c
-  strings.c
   dirs.c
   copy.c
   misc.c
@@ -16,10 +15,11 @@ add_library (
   bgd_lowmem.c
   ../../common/debug.c
   ../../common/b_crypt.c
-  ../../common/xctype.c
 )
 target_compile_definitions (bgdrtm PRIVATE __BGDRTM__ DEBUG)
-target_link_libraries (bgdrtm bennugd_headers bgdcore)   # strings.c uses bgdcore (string_find)
+# bgdcore holds the strings, the character tables, the file layer and the
+# engine functions.
+target_link_libraries (bgdrtm bennugd_headers bgdcore)
 if (USE_LIBDES)
   target_include_directories (bgdrtm PRIVATE ../../3rdparty/des-4.04b)
 endif ()
@@ -70,7 +70,8 @@ if (STATIC_MODULES)
   target_link_libraries (bgdrtm ${_bgdrtm_modules})
 endif ()
 
-# Compiled again with the IDE integrations for bgdi-debug. files.c is
-# bgdcore's: its IDE copy, compiled with bgdrtm's settings (__BGDRTM__), goes
-# in bgdi-debug before bgdcore's, which the linker then leaves out.
-bennugd_ide_sources (bgdrtm interpreter.c strings.c ../../bgdcore/src/files.c)
+# Compiled again with the IDE integrations for bgdi-debug. strings.c and
+# files.c are bgdcore's: their IDE copies, compiled with bgdrtm's settings
+# (__BGDRTM__), go in bgdi-debug before bgdcore's, which the linker then
+# leaves out.
+bennugd_ide_sources (bgdrtm interpreter.c ../../bgdcore/src/strings.c ../../bgdcore/src/files.c)

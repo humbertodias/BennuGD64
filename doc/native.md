@@ -315,6 +315,7 @@ So far bgdcore holds:
 | `mod_string` | all 22 functions, and the runtime's string functions they use (`string_itoa`, `string_ftoa`, `string_substr`, `string_ucase`, `string_format`...) | all |
 | `mod_time` | `TIME`, `FTIME` (`GET_TIMER` reads SDL's or the console's clock and stays in the module) | both |
 | the file layer | `files.c` (`core/include/files.h`: plain, compressed and DCB-embedded files, the search paths) with its I/O backend for the platform (`files_<platform>.c`, `cmake/FilesNative.cmake`) and the Zeebo and Xbox C library shims it calls; `mod_file`'s glue keeps the handles, strings and `SAVE`/`LOAD`'s DCB types. `dirs.c` stays in bgdrtm, tied to the platforms' `glob` shims there | none |
+| the strings | `strings.c` (`core/include/xstrings.h`): the table of string slots with their usage counts that bgdrtm and every module use, the DCB's literals, and the character tables of `UCASE` and `LCASE` (`core/common/xctype.c`, which bgdc also compiles) | none: they are the runtime's own |
 
 String arguments (`S` in the table) reach the C function as `const char *`;
 the native code discards them after the call, as the glue does. A string
@@ -364,6 +365,13 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   none of them ran a single interpreted instruction before mode L; with it,
   `stackdepth.prg` does on purpose (an `ONEXIT` entered in the middle of an
   expression).
+- `tests/native/strlife.prg`: the life of the strings. It reads the slot
+  numbers string variables hold to see that the table does not grow while
+  thousands of strings are made and let go (assignments, arrays and types,
+  parameters, returned values, processes that end or are killed); a program
+  that keeps 5000 strings alive fails the same check. With the strings moved
+  into bgdcore, `bgdi` prints the same as before on every program of
+  `tests/native`.
 - `tests/native/files.prg`: files and folders on disk (text, binary,
   `SAVE`/`LOAD`, compressed files, `GLOB`, `DIRREAD`). With the file layer
   moved into bgdcore, `bgdi` prints the same as before on every program of
@@ -487,7 +495,8 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 4. Move more modules into bgdcore. The modules that only compute
    (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
    and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps
-   the DCB data, globals and allocator. The rest reach further into the
+   the DCB data, globals and allocator, with the file layer and the strings
+   the modules build on. The rest reach further into the
    runtime: `mod_dir` (`dirs.c`, and the `glob` shims of nine consoles in
    bgdrtm), `mod_proc` and `mod_timers` (instances), and drawing, sound and input
    (SDL), with rendering and scroll last. A native game needs the DCB and the runtime until processes,

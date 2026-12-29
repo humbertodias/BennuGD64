@@ -5,9 +5,14 @@
 # cannot generate it.
 add_library (bgdcore STATIC src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src/bgc_rand.c src/bgc_regex.c
   src/bgc_sort.c src/bgc_string.c src/bgc_time.c src/regex.c
-  src/files.c)
+  src/files.c src/strings.c ../common/xctype.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
+# The runtime's strings (strings.c, core/include/xstrings.h): the table of
+# string slots with their usage counts that every module and bgdrtm use, and
+# that reads the DCB's literals through the file layer, with the character
+# tables of UCASE and LCASE (core/common/xctype.c, which bgdc also compiles).
+#
 # The file layer (files.c, core/include/files.h): its I/O backend for the
 # platform (cmake/FilesNative.cmake), zlib for the compressed files, and the
 # platform's C library shims it calls through (stat on Xbox, the newlib

@@ -34,6 +34,16 @@
 #include "typedef_st.h"
 #include "debugger/mode.h"
 
+/* The stack pointer lives in a C local, sp, which the C compiler can keep in
+ * a register: r->stack_ptr is a field in memory, which every store through a
+ * pointer might change. r->stack_ptr is brought up to date (VM_SYNC_OUT)
+ * before anything outside this function can read it: a system function,
+ * CALL, CLONE, the interpreter (VMN_FALLBACK) and leaving (vmn_leave); sp is
+ * read back (VM_SYNC_IN) after a system function. */
+#define VM_SP           sp
+#define VM_SYNC_OUT     ( r->stack_ptr = sp )
+#define VM_SYNC_IN      ( sp = r->stack_ptr )
+
 #include "vm_ops.h"
 
 /* One translated process, matched with the loaded one by index, code size and
@@ -55,6 +65,7 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
 #define VMN_LOCALS                                                              \
     int * const code = r->code ;                                                \
     int * ptr = r->codeptr ;                                                    \
+    intptr_t * sp = r->stack_ptr ;                                              \
     int n, status, return_value = LOCDWORD( r, PROCESS_ID ) ;                   \
     SYSPROC * p = NULL ;                                                        \
     INSTANCE * i = NULL ;                                                       \
@@ -62,7 +73,7 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
     char * str = NULL ;                                                         \
     int child_is_alive = 0 ;                                                    \
     ( void ) n ; ( void ) status ; ( void ) p ; ( void ) i ; ( void ) str ;     \
-    ( void ) buffer ; ( void ) child_is_alive
+    ( void ) buffer ; ( void ) child_is_alive ; ( void ) sp
 
 /* What instance_go does before the first instruction. */
 #define VMN_ENTER()                                                             \
@@ -75,14 +86,14 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
 
 /* Not an instruction start of this process: let the interpreter run it. */
 #define VMN_FALLBACK( off )                                                     \
-    do { r->codeptr = code + ( off ); return instance_go_interpret( r ); } while ( 0 )
+    do { VM_SYNC_OUT ; r->codeptr = code + ( off ); return instance_go_interpret( r ); } while ( 0 )
 
 /* The checks at the top of the interpreter loop, before instruction off. */
 #define VMN_STEP( off )                                                         \
     do {                                                                        \
-        if ( r->stack_ptr < r->stack )                                          \
+        if ( VM_SP < r->stack )                                          \
         {                                                                       \
-            fprintf( stderr, "ERROR: Runtime error in %s(%d) - Critical Stack Problem StackBase=%p StackPTR=%p\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), (void *)r->stack, (void *)r->stack_ptr ) ; \
+            fprintf( stderr, "ERROR: Runtime error in %s(%d) - Critical Stack Problem StackBase=%p StackPTR=%p\n", r->proc->name, LOCDWORD( r, PROCESS_ID ), (void *)r->stack, (void *)VM_SP ) ; \
             exit( 0 );                                                          \
         }                                                                       \
         if ( must_exit ) { ptr = code + ( off ); goto vmn_leave; }              \
@@ -97,22 +108,23 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
 
 /* Jumps */
 #define VMN_JUMP( L )       goto L
-#define VMN_JTRUE( L )      do { r->stack_ptr-- ; if ( *r->stack_ptr ) goto L ; } while ( 0 )
-#define VMN_JFALSE( L )     do { r->stack_ptr-- ; if ( !*r->stack_ptr ) goto L ; } while ( 0 )
-#define VMN_JTTRUE( L )     do { if ( r->stack_ptr[-1] ) goto L ; } while ( 0 )
-#define VMN_JTFALSE( L )    do { if ( !r->stack_ptr[-1] ) goto L ; } while ( 0 )
+#define VMN_JTRUE( L )      do { VM_SP-- ; if ( *VM_SP ) goto L ; } while ( 0 )
+#define VMN_JFALSE( L )     do { VM_SP-- ; if ( !*VM_SP ) goto L ; } while ( 0 )
+#define VMN_JTTRUE( L )     do { if ( VM_SP[-1] ) goto L ; } while ( 0 )
+#define VMN_JTFALSE( L )    do { if ( !VM_SP[-1] ) goto L ; } while ( 0 )
 #define VMN_JNOCASE( L )    do { if ( r->cased < 1 ) goto L ; } while ( 0 )
 
 /* CALL label: in-process subroutine, back through END/RETURN */
 #define VMN_NCALL( off, L )                                                     \
-    do { *r->stack_ptr++ = ( off ) + 2 ; r->call_level++ ; goto L ; } while ( 0 )
+    do { *VM_SP++ = ( off ) + 2 ; r->call_level++ ; goto L ; } while ( 0 )
 
 /* END and RETURN inside a CALL label: jump back to the pushed offset */
 #define VMN_SUBRETURN()                                                         \
-    do { ptr = code + *--r->stack_ptr ; r->call_level-- ; goto vmn_dispatch ; } while ( 0 )
+    do { ptr = code + *--VM_SP ; r->call_level-- ; goto vmn_dispatch ; } while ( 0 )
 
 #define VMN_CLONE( off, L )                                                     \
     do {                                                                        \
+        VM_SYNC_OUT ;                                                           \
         i = instance_duplicate( r ) ;                                           \
         if ( !i )                                                               \
         {                                                                       \
@@ -140,19 +152,21 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
             exit( 0 );                                                          \
         }                                                                       \
         for ( n = 0; n < proc->params; n++ )                                    \
-            PRIDWORD( i, 4 * n ) = r->stack_ptr[-proc->params+n] ;              \
-        r->stack_ptr -= proc->params ;                                          \
+            PRIDWORD( i, 4 * n ) = VM_SP[-proc->params+n] ;              \
+        VM_SP -= proc->params ;                                          \
         LOCDWORD( r, STATUS ) |= STATUS_WAITING_MASK;                           \
         i->called_by = r;                                                       \
         if ( is_call )                                                          \
         {                                                                       \
             r->stack[0] |= STACK_RETURN_VALUE;                                  \
-            r->stack_ptr++;                                                     \
-            *r->stack_ptr = instance_go( i );                                   \
+            VM_SP++;                                                     \
+            VM_SYNC_OUT ;                                                       \
+            *VM_SP = instance_go( i );                                   \
         }                                                                       \
         else                                                                    \
         {                                                                       \
             r->stack[0] &= ~STACK_RETURN_VALUE;                                 \
+            VM_SYNC_OUT ;                                                       \
             instance_go( i );                                                   \
         }                                                                       \
         child_is_alive = instance_exists( i );                                  \
@@ -182,13 +196,13 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
             fprintf( stderr, "ERROR: Runtime error in %s(%d) - Invalid type\n", r->proc->name, LOCDWORD( r, PROCESS_ID ) ) ; \
             exit( 0 );                                                          \
         }                                                                       \
-        *r->stack_ptr++ = proct->type ;                                         \
+        *VM_SP++ = proct->type ;                                         \
     } while ( 0 )
 
 #define VMN_FRAME( off )                                                        \
     do {                                                                        \
-        LOCINT32( r, FRAME_PERCENT ) += r->stack_ptr[-1];                       \
-        r->stack_ptr-- ;                                                        \
+        LOCINT32( r, FRAME_PERCENT ) += VM_SP[-1];                       \
+        VM_SP-- ;                                                        \
         r->codeptr = code + ( off ) + 1 ;                                       \
         return_value = LOCDWORD( r, PROCESS_ID );                               \
         if ( !( r->proc->flags & PROC_FUNCTION ) &&                             \
@@ -215,8 +229,8 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
     do {                                                                        \
         if ( r->call_level > 0 ) VMN_SUBRETURN();                               \
         if ( LOCDWORD( r, STATUS ) != STATUS_DEAD ) LOCDWORD( r, STATUS ) = STATUS_KILLED ; \
-        r->stack_ptr-- ;                                                        \
-        return_value = *r->stack_ptr ;                                          \
+        VM_SP-- ;                                                        \
+        return_value = *VM_SP ;                                          \
         ptr = code + ( off ) ;                                                  \
         goto vmn_leave ;                                                        \
     } while ( 0 )
@@ -229,32 +243,32 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
  * k read as the glue reads params[k], after runs once the call is done (the
  * glue's string_discard of its string parameters: VMN_DISCARD), and the
  * result replaces the parameters. */
-#define VMN_ARG_F( k )      stack_get_f( r->stack_ptr[( k )] )   /* the low 32 bits, as the VM reads a float */
-#define VMN_ARG_I( k )      ( ( int32_t ) r->stack_ptr[( k )] )
-#define VMN_ARG_S( k )      string_get( r->stack_ptr[( k )] )
-#define VMN_DISCARD( k )    string_discard( r->stack_ptr[( k )] )
+#define VMN_ARG_F( k )      stack_get_f( VM_SP[( k )] )   /* the low 32 bits, as the VM reads a float */
+#define VMN_ARG_I( k )      ( ( int32_t ) VM_SP[( k )] )
+#define VMN_ARG_S( k )      string_get( VM_SP[( k )] )
+#define VMN_DISCARD( k )    string_discard( VM_SP[( k )] )
 
 #define VMN_BGC_F( n, call, after ) do {                                        \
-    r->stack_ptr -= ( n ) ;                                                     \
+    VM_SP -= ( n ) ;                                                     \
     {                                                                           \
         float vmn_res = ( call ) ;                                              \
         int32_t vmn_bits ;                                                      \
         after                                                                   \
         memcpy( &vmn_bits, &vmn_res, sizeof( vmn_bits ) ) ;                     \
-        *r->stack_ptr = ( intptr_t )( uint32_t ) vmn_bits ;                     \
+        *VM_SP = ( intptr_t )( uint32_t ) vmn_bits ;                     \
     }                                                                           \
-    r->stack_ptr++ ;                                                            \
+    VM_SP++ ;                                                            \
 } while ( 0 )
 
 #define VMN_BGC_S( n, call, after ) do {                                        \
-    r->stack_ptr -= ( n ) ;                                                     \
+    VM_SP -= ( n ) ;                                                     \
     {                                                                           \
         int vmn_res = string_adopt( ( call ) ) ;                                \
         after                                                                   \
         string_use( vmn_res ) ;                                                 \
-        *r->stack_ptr = ( intptr_t ) vmn_res ;                                  \
+        *VM_SP = ( intptr_t ) vmn_res ;                                  \
     }                                                                           \
-    r->stack_ptr++ ;                                                            \
+    VM_SP++ ;                                                            \
 } while ( 0 )
 
 /* bgdcore functions that take the runtime's character tables (xctype.h). */
@@ -263,13 +277,13 @@ extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
 #define VMN_STR_CASECMP( a, b )     bgc_str_casecmp( ( a ), ( b ), c_upper )
 
 #define VMN_BGC_I( n, call, after ) do {                                        \
-    r->stack_ptr -= ( n ) ;                                                     \
+    VM_SP -= ( n ) ;                                                     \
     {                                                                           \
         int32_t vmn_res = ( call ) ;                                            \
         after                                                                   \
-        *r->stack_ptr = ( intptr_t ) vmn_res ;                                  \
+        *VM_SP = ( intptr_t ) vmn_res ;                                  \
     }                                                                           \
-    r->stack_ptr++ ;                                                            \
+    VM_SP++ ;                                                            \
 } while ( 0 )
 
 #endif

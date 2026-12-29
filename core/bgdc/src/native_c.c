@@ -119,6 +119,52 @@ static char * native_starts( const int * code, int size )
     return starts ;
 }
 
+/* Whether an instruction can change what VMN_STEP checks: the instance's
+   STATUS, must_exit or the stack. Within one instance only these can: system
+   functions (not bgdcore's direct calls, which compute only), running another
+   process (CALL, PROC, CLONE), and stores through a pointer, which may point
+   at STATUS.
+   VMN_STEP runs after them, and once on entering the code (vmn_dispatch);
+   other instructions go without it. Jumps need none: a loop of instructions
+   that change nothing cannot be killed in between, in the interpreter
+   either, as no other process runs meanwhile. */
+static int native_changes_state( int op, const native_op * sop, int direct )
+{
+    /* The instructions that store through a pointer, in every type variant:
+       VMOP_[BYTE_|WORD_|FLOAT_]<name>[_STRING|_UNSIGNED], name one of these
+       or VAR<operation> (VARADD, VARROL...). */
+    static const char * const writers[] = {
+        "LET", "LETNP", "INC", "DEC", "POSTINC", "POSTDEC", "STRACAT", "STR2A", "SYSCALL", "SYSPROC", NULL
+    } ;
+    static const char * const types[] = { "BYTE_", "WORD_", "FLOAT_", NULL } ;
+    static const char * const suffixes[] = { "_STRING", "_UNSIGNED", NULL } ;
+    char name[64] ;
+    const char * m ;
+    size_t len ;
+    int n ;
+
+    if ( direct ) return 0 ;
+    if ( op == MN_CALL || op == MN_PROC || op == MN_CLONE ) return 1 ;
+    if ( !sop || strncmp( sop->macro, "VMOP_", 5 ) ) return 0 ;
+
+    m = sop->macro + 5 ;
+    for ( n = 0; types[n]; n++ )
+        if ( !strncmp( m, types[n], strlen( types[n] ) ) ) { m += strlen( types[n] ) ; break ; }
+    if ( strlen( m ) >= sizeof( name ) ) return 1 ;
+    strcpy( name, m ) ;
+    len = strlen( name ) ;
+    for ( n = 0; suffixes[n]; n++ )
+    {
+        size_t sl = strlen( suffixes[n] ) ;
+        if ( len > sl && !strcmp( name + len - sl, suffixes[n] ) ) { name[len - sl] = 0 ; break ; }
+    }
+
+    if ( !strncmp( name, "VAR", 3 ) ) return 1 ;
+    for ( n = 0; writers[n]; n++ )
+        if ( !strcmp( name, writers[n] ) ) return 1 ;
+    return 0 ;
+}
+
 /* A jump target: its label, or a stub that dispatches at run time. */
 static void native_target( char * out, size_t len, const char * starts, int size, int target )
 {
@@ -136,7 +182,7 @@ static void native_write_proc( FILE * f, PROCDEF * proc, int index )
     int * stubs = calloc( size + 1, sizeof( int ) ) ;
     int nstubs = 0 ;
     char label[32] ;
-    int k ;
+    int k, step = 0 ;
 
     fprintf( f, "/* %s */\nstatic int bgdn_proc_%d( INSTANCE * r )\n{\n    VMN_LOCALS ;\n\n", identifier_name( proc->identifier ), index ) ;
 
@@ -145,7 +191,7 @@ static void native_write_proc( FILE * f, PROCDEF * proc, int index )
     for ( k = 0; k < size; k++ )
         if ( starts[k] ) fprintf( f, "        case %d:\n", k ) ;
     fprintf( f, "            break ;\n        default:\n            VMN_FALLBACK( ptr - code ) ;\n    }\n\n" ) ;
-    fprintf( f, "    VMN_ENTER() ;\n\nvmn_dispatch:\n    switch ( ptr - code )\n    {\n" ) ;
+    fprintf( f, "    VMN_ENTER() ;\n\nvmn_dispatch:\n    VMN_STEP( ptr - code ) ;\n    switch ( ptr - code )\n    {\n" ) ;
     for ( k = 0; k < size; k++ )
         if ( starts[k] ) fprintf( f, "        case %d: goto L%d ;\n", k, k ) ;
     fprintf( f, "        default: VMN_FALLBACK( ptr - code ) ;\n    }\n\n" ) ;
@@ -155,17 +201,16 @@ static void native_write_proc( FILE * f, PROCDEF * proc, int index )
         int op = code[k] ;
         int arg = native_length( op ) == 2 && k + 1 < size ? code[k + 1] : 0 ;
         const native_op * sop = native_op_find( op ) ;
+        const native_bgc * b = op == MN_SYSCALL ? native_bgc_find( arg ) : NULL ;
 
-        fprintf( f, "L%d: VMN_STEP( %d ) ; ", k, k ) ;
+        if ( step ) fprintf( f, "L%d: VMN_STEP( %d ) ; ", k, k ) ;
+        else        fprintf( f, "L%d: ", k ) ;
+        step = native_changes_state( op, sop, b != NULL ) ;
 
-        if ( op == MN_SYSCALL )
+        if ( b )
         {
-            const native_bgc * b = native_bgc_find( arg ) ;
-            if ( b )
-            {
-                native_write_bgc( f, b ) ;
-                continue ;
-            }
+            native_write_bgc( f, b ) ;
+            continue ;
         }
 
         if ( sop && sop->length == native_length( op ) )
@@ -228,7 +273,7 @@ static void native_write_proc( FILE * f, PROCDEF * proc, int index )
         fprintf( f, "%s: ptr = code + %d ; goto vmn_dispatch ;\n", label, stubs[k] ) ;
     }
 
-    fprintf( f, "\nvmn_leave:\n    return instance_go_leave( r, ptr, return_value ) ;\n}\n\n" ) ;
+    fprintf( f, "\nvmn_leave:\n    VM_SYNC_OUT ;\n    return instance_go_leave( r, ptr, return_value ) ;\n}\n\n" ) ;
 
     free( stubs ) ;
     free( starts ) ;

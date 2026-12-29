@@ -172,12 +172,12 @@ dispatch loop is unrolled: every instruction gets a label, `L<offset>`, where
 `<offset>` is its word offset in the process code.
 
 ```c
-L10: VMN_STEP( 10 ) ; VMOP_GET_PRIV( 0 ) ;
-L12: VMN_STEP( 12 ) ; VMOP_GET_PRIV( 0 ) ;
-L14: VMN_STEP( 14 ) ; VMOP_INDEX( -1 ) ;
-L16: VMN_STEP( 16 ) ; VMN_CALL( 16, 1, 1 ) ;
+L10: VMOP_GET_PRIV( 0 ) ;
+L12: VMOP_GET_PRIV( 0 ) ;
+L14: VMOP_INDEX( -1 ) ;
+L16: VMN_CALL( 16, 1, 1 ) ;
 L18: VMN_STEP( 18 ) ; VMOP_MUL_WORD( 0 ) ;
-L19: VMN_STEP( 19 ) ; VMN_RETURN( 19 ) ;
+L19: VMN_RETURN( 19 ) ;
 ```
 
 - `VMOP_*` are the 223 straight-line instructions (341 opcodes with their type
@@ -188,7 +188,18 @@ L19: VMN_STEP( 19 ) ; VMN_RETURN( 19 ) ;
   wait or leave: jumps become `goto`, and `CALL`, `CLONE`, `FRAME`, `END` and
   `RETURN` copy their case in `interpreter.c`.
 - `VMN_STEP` repeats the checks at the top of the interpreter loop: stack
-  underflow, `exit()`, and an instance that was killed or put to wait.
+  underflow, `exit()`, and an instance that was killed or put to wait. Only
+  an instruction that can change what they test needs them after it: a
+  system function, `CALL`, `PROC`, `CLONE`, or a store through a pointer
+  (`LET`, `INC`, `VARADD`... a script can point at its own `STATUS`). So
+  `VMN_STEP` comes after those instructions, and before the dispatch `switch`
+  that `RETURN` from a jump-call goes through; a jump does not need one, as
+  everything it can reach starts after a step.
+- The stack pointer is a C local, `sp`, instead of `r->stack_ptr`: the
+  instructions name it `VM_SP`, which `vm_ops.h` makes `r->stack_ptr` for the
+  interpreter and `vm_native.h` makes `sp`. `r->stack_ptr` is brought up to
+  date before a system function, `CALL`, `CLONE`, the interpreter or leaving,
+  and `sp` is read back after a system function.
 
 Instances keep `r->codeptr` as a position in the bytecode. A function starts
 with a `switch` on that offset, so a process resumes after `FRAME`, after a
@@ -302,10 +313,15 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   times, ran in 0.16 s native and 0.32 s with `bgdi` on an Apple Silicon Mac.
 - Moving the instructions into `vm_ops.h` left `interpreter.o` the same size,
   and these programs print the same as before the change.
-- A loop-heavy test program (arithmetic, a float sum, recursive `fib(30)`) ran
-  in 1.15 s native against 1.85 s interpreted on an Apple Silicon Mac. That
-  ratio will vary with the program: time spent in modules (drawing, sound)
-  does not change.
+- A loop-heavy test program (100 million rounds of integer arithmetic, an
+  array of 1000 updated 10000 times, 15 million `sqrt` in a float sum,
+  recursive `fib(31)`; not in the repository) ran in 1.01 s native against
+  4.00 s interpreted on an Apple Silicon Mac (macOS build, `-O3`). With
+  every instruction still checked and the stack pointer in memory it took
+  1.86 s native. Calls gain least (`fib(32)`: 0.51 s against 0.62 s): most of
+  their time goes to creating the instance, which both share. The ratio will
+  vary with the program: time spent in modules (drawing, sound) does not
+  change.
 
 ## Limits
 
@@ -324,9 +340,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 - No debugger: `bgdi-debug`, `--debug` and breakpoints use the interpreter.
   `SENTENCE` only records the line for error messages.
 - `bgdc --libmode` libraries (`.dcl`) are not translated.
-- Every instruction still does the interpreter's checks, and values still go
-  through the instance stack in memory. Keeping them in C locals is where the
-  rest of the speed is.
+- Values still go through the instance stack in memory (only its pointer is
+  a C local), and a pointer store still converts addresses (`bgd_vm_ptr`).
+  Keeping values in C locals needs each instruction's effect on the stack.
 
 ## Next steps
 
@@ -336,8 +352,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    against an installed runtime instead of this source tree. Each platform
    would need its whole static library set installed with it (SDL and the
    rest), which is why ports build in this tree for now.
-3. Cheaper code: check the instance status only after calls and writes, and
-   keep stack values in C locals between instructions.
+3. Cheaper code: keep stack values in C locals between instructions (the
+   status checks after calls and writes only, and the stack pointer in a C
+   local, are done), and cheaper calls between processes.
 4. Move more modules into bgdcore. The modules that only compute
    (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
    and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps

@@ -41,6 +41,7 @@
 #define F_XFILE  1
 #define F_FILE   2
 #define F_GZFILE 3
+#define F_MEMFILE 4  /* read-only, from a buffer in memory (file_open_mem) */
 
 #ifndef NO_ZLIB
 #include <zlib.h>
@@ -88,6 +89,8 @@ typedef struct
 	char	name[__MAX_PATH];
 	long    pos ;
 	int     eof ;
+	const unsigned char * mem ;   /* F_MEMFILE: the data, mem_size bytes; pos is the offset in it */
+	long    mem_size ;
 }
 file ;
 

@@ -43,6 +43,7 @@
  * ofrecer soporte transparente para ficheros PAK, etc. */
 
 extern file * file_open        (const char * filename, char * mode) ;
+extern file * file_open_mem    (const char * name, const void * data, long size) ;
 
 extern int    file_read        (file * fp, void * buffer, int len) ;
 

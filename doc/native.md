@@ -18,15 +18,20 @@ uses it for every program in that folder.
 
 1. `bgdc --native <name>.c -o <name>.dcb <file.prg>` compiles the program as usual
    and also writes every process as a C function (`core/bgdc/src/native_c.c`).
-2. `<name>-runtime` is `bgdi` (its `main.c`, runtime and static modules) built
-   with `BGD_NATIVE` and that C file. After loading the DCB, `main` calls
-   `bgd_native_install()`, which gives each loaded process its C function
-   (`core/bgdrtm/src/native.c`).
-3. `bgdc -s <name>-runtime` appends the DCB to the runtime, the same way
-   stubbed executables work, so the game is one file.
+   The same C file holds the DCB, as the array `bgd_native_dcb[]`. `--native`
+   can't be used with `-s`.
+2. `<name>` is `bgdi` (its `main.c`, runtime and static modules) built with
+   `BGD_NATIVE` and that C file. With `BGD_NATIVE`, `main` neither takes a DCB
+   from the command line nor looks for one on disk: it loads `bgd_native_dcb`
+   with `dcb_load_mem()`. Then it calls `bgd_native_install()`, which gives
+   each loaded process its C function (`core/bgdrtm/src/native.c`). The game
+   is that one executable.
 
 The DCB is still needed: the runtime takes globals, strings, types, imports and
 the process table from it, and instances keep pointing into the bytecode.
+Files embedded in the DCB (`bgdc -a`, `-f`; `FILES` in
+`bennugd_add_native_game`) are read from the same memory: `file_open_mem()`
+and the `F_MEMFILE` type in `core/common/files.c`.
 A process is replaced only if its loaded code has the size and hash
 (FNV-1a over the code words) recorded in the C; otherwise it runs interpreted
 and the runtime prints a warning on stderr.
@@ -70,8 +75,9 @@ instruction the backend does not translate, runs the interpreter instead
   and float arithmetic, strings and string `switch`, loops and `switch`,
   functions and recursion, arrays, structs and pointers, processes with
   `FRAME`, priorities, signals, `father`/`son`, remote locals, `ONEXIT`, `CLONE`,
-  `FRAME(n%)`, `get_id` and `CALL label`. Each one must print the same as `bgdi`
-  and exit with the same code. With `instance_go_interpret` under a debugger,
+  `FRAME(n%)`, `get_id` and `CALL label`, and files embedded in the DCB.
+  Each one must print the same as `bgdi` and exit with the same code; the
+  native game runs in an empty folder, so it cannot find a DCB on disk. With `instance_go_interpret` under a debugger,
   none of them runs a single interpreted instruction.
 - Moving the instructions into `vm_ops.h` left `interpreter.o` the same size,
   and these programs print the same as before the change.
@@ -85,9 +91,9 @@ instruction the backend does not translate, runs the interpreter instead
 - Desktop host builds only, for now: `bgdc` runs at build time, so cross builds
   would need the host compiler (as `ports/shared/cmake/HostDemos.cmake` does
   for the demos), and console packaging is not wired in.
-- The DCB is appended to the executable. macOS strict code-sign validation
-  rejects that layout (the game still runs). Embedding the DCB in the C, which
-  signing and consoles need, is the next step.
+- The DCB goes in the C as one byte per `0x..` literal. A DCB with large
+  embedded assets makes a large C file that is slow to compile; it has only
+  been tried with the test programs (up to 67 KB).
 - No debugger: `bgdi-debug`, `--debug` and breakpoints use the interpreter.
   `SENTENCE` only records the line for error messages.
 - `bgdc --libmode` libraries (`.dcl`) are not translated.
@@ -97,11 +103,10 @@ instruction the backend does not translate, runs the interpreter instead
 
 ## Next steps
 
-1. Embed the DCB as a C array, and load it from memory.
-2. Generate a standalone C project (`--project`, as BennuGD3's `bgd3c` does)
+1. Generate a standalone C project (`--project`, as BennuGD3's `bgd3c` does)
    with a CMake file and per-platform scripts, built against an installed
    runtime instead of this source tree; then cross builds in the port images.
-3. Cheaper code: check the instance status only after calls and writes, and
+2. Cheaper code: check the instance status only after calls and writes, and
    keep stack values in C locals between instructions.
-4. Move engine logic out of the `mod_*` glue into a C library that the
+3. Move engine logic out of the `mod_*` glue into a C library that the
    generated code can call without the interpreter's calling convention.

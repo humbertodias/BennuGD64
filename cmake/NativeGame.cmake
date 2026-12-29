@@ -1,24 +1,22 @@
 # Native builds of a BennuGD program (doc/native.md).
 #
-#   bennugd_add_native_game (<name> <file.prg> [OUTPUT_DIR <dir>])
+#   bennugd_add_native_game (<name> <file.prg> [OUTPUT_DIR <dir>] [FILES <file>...])
 #
-# 1. bgdc --native writes <name>.c (the processes as C) and <name>.dcb.
-# 2. <name>-runtime links that C with bgdi's own sources and libraries.
-# 3. bgdc -s appends the DCB to the runtime: <name> is the game, one file.
+# FILES are embedded in the DCB (bgdc -f), named by their path relative to the
+# folder of <file.prg>, where bgdc runs.
 #
-# The target <name> builds all three. Only for builds whose bgdc runs on the
-# build machine (not cross builds): bgdc runs at build time.
-
-set (_bennugd_native_dir "${CMAKE_CURRENT_LIST_DIR}")
+# 1. bgdc --native writes <name>.c (the processes as C, and the DCB as an
+#    array) and <name>.dcb (the same DCB, for bgdi).
+# 2. The executable <name> links that C with bgdi's own sources and libraries.
+#    It loads its DCB from memory: the game is that one file.
+#
+# Only for builds whose bgdc runs on the build machine (not cross builds):
+# bgdc runs at build time.
 
 function (bennugd_add_native_game name prg)
-  cmake_parse_arguments (PARSE_ARGV 2 _arg "" "OUTPUT_DIR" "")
+  cmake_parse_arguments (PARSE_ARGV 2 _arg "" "OUTPUT_DIR" "FILES")
   if (NOT TARGET bgdc OR NOT TARGET bgdi)
     message (FATAL_ERROR "bennugd_add_native_game needs the bgdc and bgdi targets")
-  endif ()
-  if (name MATCHES "^bgdi")
-    # bgdi's main treats an executable named bgdi* as the interpreter.
-    message (FATAL_ERROR "bennugd_add_native_game: ${name} must not start with bgdi")
   endif ()
 
   get_filename_component (prg "${prg}" ABSOLUTE)
@@ -28,13 +26,25 @@ function (bennugd_add_native_game name prg)
   endif ()
   set (_c "${_dir}/${name}.c")
   set (_dcb "${_dir}/${name}.dcb")
-  set (_game "${_dir}/${name}${CMAKE_EXECUTABLE_SUFFIX}")
+  get_filename_component (_prg_dir "${prg}" DIRECTORY)
+  set (_files_args)
+  set (_files_deps)
+  foreach (_file IN LISTS _arg_FILES)
+    get_filename_component (_abs "${_file}" ABSOLUTE BASE_DIR "${_prg_dir}")
+    file (RELATIVE_PATH _rel "${_prg_dir}" "${_abs}")
+    list (APPEND _files_args "${_rel}")
+    list (APPEND _files_deps "${_abs}")
+  endforeach ()
+  if (_files_args)
+    list (PREPEND _files_args -f)   # -f takes every argument after it: keep it last
+  endif ()
 
   add_custom_command (
     OUTPUT "${_c}" "${_dcb}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${_dir}"
-    COMMAND $<TARGET_FILE:bgdc> --native "${_c}" -o "${_dcb}" "${prg}"
-    DEPENDS bgdc "${prg}"
+    COMMAND $<TARGET_FILE:bgdc> --native "${_c}" -o "${_dcb}" "${prg}" ${_files_args}
+    WORKING_DIRECTORY "${_prg_dir}"
+    DEPENDS bgdc "${prg}" ${_files_deps}
     COMMENT "bgdc --native ${name}"
     VERBATIM
   )
@@ -51,34 +61,19 @@ function (bennugd_add_native_game name prg)
   endforeach ()
   get_target_property (_libraries bgdi LINK_LIBRARIES)
 
-  set (_runtime "${name}-runtime")
-  add_executable (${_runtime} ${_runtime_sources} "${_c}")
-  add_dependencies (${_runtime} bennugd_git_header)
-  target_compile_definitions (${_runtime} PRIVATE __BGDI__ DEBUG BGD_NATIVE)
-  target_include_directories (${_runtime} PRIVATE
+  add_executable (${name} ${_runtime_sources} "${_c}")
+  add_dependencies (${name} bennugd_git_header)
+  target_compile_definitions (${name} PRIVATE __BGDI__ DEBUG BGD_NATIVE)
+  target_include_directories (${name} PRIVATE
     "${CMAKE_SOURCE_DIR}/core/bgdi/include"
     "${CMAKE_SOURCE_DIR}/core/bgdi/src"
     "${CMAKE_SOURCE_DIR}/core/bgdrtm/src"
     "${CMAKE_SOURCE_DIR}/core"
   )
-  target_link_libraries (${_runtime} PRIVATE ${_libraries})
-  set_target_properties (${_runtime} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_dir}")
-
-  add_custom_command (
-    OUTPUT "${_game}"
-    COMMAND "${CMAKE_COMMAND}"
-      -DBGDC=$<TARGET_FILE:bgdc>
-      -DRUNTIME=$<TARGET_FILE:${_runtime}>
-      -DPRG=${prg}
-      -DOUT=${_game}
-      -P "${_bennugd_native_dir}/native_pack.cmake"
-    DEPENDS bgdc ${_runtime} "${prg}" "${_bennugd_native_dir}/native_pack.cmake"
-    COMMENT "Packing ${name}"
-    VERBATIM
-  )
-  add_custom_target (${name} ALL DEPENDS "${_game}")
+  target_link_libraries (${name} PRIVATE ${_libraries})
   set_target_properties (${name} PROPERTIES
-    BENNUGD_NATIVE_GAME "${_game}"
+    RUNTIME_OUTPUT_DIRECTORY "${_dir}"
+    BENNUGD_NATIVE_GAME "$<TARGET_FILE:${name}>"
     BENNUGD_NATIVE_DCB "${_dcb}"
   )
 endfunction ()

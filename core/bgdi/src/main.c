@@ -121,6 +121,8 @@ int bgdi_embedded;
 #ifdef BGD_NATIVE
 /* Written by bgdc --native with the program (doc/native.md). */
 extern void bgd_native_install( void );
+extern const unsigned char bgd_native_dcb[];
+extern const int bgd_native_dcb_size;
 #endif
 #ifdef TARGET_LIBRETRO
 #define SDL_MAIN_HANDLED
@@ -446,7 +448,9 @@ int main( int argc, char *argv[] )
     appexepath = calloc( 1, (size_t)( ptr - appexefullpath ) + 1 );
     strncpy( appexepath, appexefullpath, ptr - appexefullpath );
 
-#if defined(BGD_STANDALONE_INTERPRETER) || defined(BENNUGD_PS5_NATIVE_TITLE)
+#if defined(BGD_NATIVE)
+    standalone = 0 ;   /* the game is the executable, whatever its name */
+#elif defined(BGD_STANDALONE_INTERPRETER) || defined(BENNUGD_PS5_NATIVE_TITLE)
     standalone = 1 ;
 #else
     standalone = ( strncmpi( appexename, "bgdi", 4 ) == 0 ) ;
@@ -455,6 +459,10 @@ int main( int argc, char *argv[] )
     /* add binary path */
     file_addp( appexepath );
 
+#ifdef BGD_NATIVE
+    /* Native build: the DCB is in the program (bgd_native_dcb), not at EOF. */
+    filename = appexefullpath;
+#else
     if ( !standalone )
     {
         /* Hand-made interpreter: search for DCB at EOF */
@@ -473,6 +481,7 @@ int main( int argc, char *argv[] )
 
         filename = appexefullpath;
     }
+#endif
 
     if ( standalone )
     {
@@ -672,6 +681,13 @@ printf( "dcbname        %s\n", dcbname);
 fflush(stdout);
 #endif
 
+#ifdef BGD_NATIVE
+    if ( !dcb_load_mem( bgd_native_dcb, bgd_native_dcb_size, dcbname ) )
+    {
+        fprintf( stderr, "%s: the embedded DCB isn't version %d DCB compatible\n", appname, DCB_VERSION >> 8 ) ;
+        return -1 ;
+    }
+#else
     if ( !embedded )
     {
         /* First try to load directly (we expect myfile.dcb) */
@@ -745,6 +761,7 @@ fflush(stdout);
     {
         dcb_load_from( fp, dcbname, dcb_signature.dcb_offset );
     }
+#endif
 
 #ifdef BGD_NATIVE
     /* Native build: the processes translated to C replace their bytecode. */

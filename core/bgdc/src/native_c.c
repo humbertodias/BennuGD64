@@ -5,8 +5,9 @@
  * loop unrolled: one C label per instruction (L<offset>), the straight-line
  * instructions as the VMOP_* macros that the interpreter also expands
  * (vm_optable.h, core/bgdrtm/src/vm_ops.h) and the rest as the VMN_* macros of
- * core/bgdrtm/src/vm_native.h. The C needs the DCB at run time: it uses its
- * data, strings and process table, and checks that the code is the same.
+ * core/bgdrtm/src/vm_native.h. The DCB goes in the C too, as bgd_native_dcb[]:
+ * the runtime loads it from memory and still uses its data, strings and
+ * process table, and checks that the code is the same.
  */
 
 #include <stdio.h>
@@ -175,7 +176,36 @@ static void native_write_proc( FILE * f, PROCDEF * proc, int index )
     free( starts ) ;
 }
 
-int native_c_write( const char * filename, const char * source )
+/* Writes the DCB file as bgd_native_dcb[], which the native runtime loads
+   from memory (dcb_load_mem). */
+static int native_write_dcb( FILE * f, const char * dcbname )
+{
+    FILE * in = fopen( dcbname, "rb" ) ;
+    unsigned char chunk[4096] ;
+    size_t got, k ;
+    long total = 0 ;
+
+    if ( !in )
+    {
+        fprintf( stdout, "ERROR: can't read %s to embed it\n", dcbname ) ;
+        return 0 ;
+    }
+
+    fprintf( f, "/* The DCB: globals, strings, types, imports, the process table and the\n"
+                "   bytecode, which the runtime still uses (doc/native.md). */\n" ) ;
+    fprintf( f, "const unsigned char bgd_native_dcb[] =\n{" ) ;
+    while ( ( got = fread( chunk, 1, sizeof( chunk ), in ) ) > 0 )
+    {
+        for ( k = 0; k < got; k++, total++ )
+            fprintf( f, "%s0x%02X,", ( total % 16 ) ? " " : "\n    ", chunk[k] ) ;
+    }
+    fclose( in ) ;
+    if ( !total ) fprintf( f, "\n    0" ) ;
+    fprintf( f, "\n};\nconst int bgd_native_dcb_size = %ld ;\n\n", total ) ;
+    return total > 0 ;
+}
+
+int native_c_write( const char * filename, const char * source, const char * dcbname )
 {
     FILE * f = fopen( filename, "w" ) ;
     int n, count = 0 ;
@@ -208,7 +238,14 @@ int native_c_write( const char * filename, const char * source )
     if ( !count ) fprintf( f, "    { NULL, 0, 0, 0, NULL },\n" ) ;
     fprintf( f, "};\n\n" ) ;
 
-    fprintf( f, "void bgd_native_install( void )\n{\n    bgd_native_register( bgdn_procs, %d ) ;\n}\n", count ) ;
+    fprintf( f, "void bgd_native_install( void )\n{\n    bgd_native_register( bgdn_procs, %d ) ;\n}\n\n", count ) ;
+
+    if ( !native_write_dcb( f, dcbname ) )
+    {
+        fclose( f ) ;
+        remove( filename ) ;
+        return 0 ;
+    }
 
     fclose( f ) ;
     return 1 ;

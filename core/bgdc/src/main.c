@@ -522,6 +522,13 @@ int main( int argc, char *argv[] )
         return 0;
     }
 
+    /* --native embeds the DCB in the C, read back from the file dcb_save writes. */
+    if ( nativename && stubname[0] != 0 )
+    {
+        printf( "ERROR: --native can't be used with -s: the native game holds its DCB\n" );
+        return 1;
+    }
+
     compile_program();
 
     /* An analysis for an editor writes no DCB. */
@@ -581,7 +588,7 @@ int main( int argc, char *argv[] )
         dcb_save( dcbname, dcb_options, NULL );
     }
 
-    if ( nativename && !native_c_write( nativename, sourcefile ) )
+    if ( nativename && !native_c_write( nativename, sourcefile, dcbname ) )
     {
         err_destroyErrorTable();
         return 1;

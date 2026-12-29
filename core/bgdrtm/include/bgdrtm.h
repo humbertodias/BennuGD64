@@ -81,6 +81,7 @@ extern int strncmpi( char * str1, char * str2, int sz );
 
 extern int dcb_load( const char * filename ) ;
 extern int dcb_load_from( file * fp, char * dcbname, int offset ) ;
+extern int dcb_load_mem( const void * data, int size, const char * name ) ;
 
 extern char * getid_name( unsigned int code );
 

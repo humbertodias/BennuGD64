@@ -206,6 +206,27 @@ int dcb_load( const char * filename )
 
 /* ---------------------------------------------------------------------- */
 
+/* Loads a DCB that is in memory, as a native build embeds it (doc/native.md).
+   The data must stay valid while the program runs: the files embedded in the
+   DCB are read from it. */
+
+int dcb_load_mem( const void * data, int size, const char * name )
+{
+    char dcbname[__MAX_PATH] ;
+    file * fp = file_open_mem( name, data, size ) ;
+    int loaded ;
+
+    if ( !fp ) return 0 ;
+    strncpy( dcbname, name ? name : "", sizeof( dcbname ) - 1 ) ;
+    dcbname[sizeof( dcbname ) - 1] = '\0' ;
+
+    loaded = dcb_load_from( fp, dcbname, 0 ) ;
+    if ( !loaded || !dcb.data.NFiles ) file_close( fp ) ;
+    return loaded ;
+}
+
+/* ---------------------------------------------------------------------- */
+
 DCB_VAR * read_and_arrange_varspace( file * fp, int count )
 {
     int n, n1;

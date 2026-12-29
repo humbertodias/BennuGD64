@@ -11,7 +11,11 @@ endforeach ()
 get_filename_component (_dir "${DCB}" DIRECTORY)
 execute_process (COMMAND "${BGDI}" "${DCB}" WORKING_DIRECTORY "${_dir}"
   RESULT_VARIABLE _bgdi_result OUTPUT_VARIABLE _bgdi_out ERROR_VARIABLE _bgdi_err)
-execute_process (COMMAND "${NATIVE}" WORKING_DIRECTORY "${_dir}"
+# The native game holds its DCB: run it where there is no DCB to find.
+set (_empty "${_dir}/native-run")
+file (REMOVE_RECURSE "${_empty}")
+file (MAKE_DIRECTORY "${_empty}")
+execute_process (COMMAND "${NATIVE}" WORKING_DIRECTORY "${_empty}"
   RESULT_VARIABLE _native_result OUTPUT_VARIABLE _native_out ERROR_VARIABLE _native_err)
 
 if (_bgdi_out STREQUAL "")

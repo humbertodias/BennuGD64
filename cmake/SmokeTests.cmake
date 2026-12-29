@@ -6,6 +6,10 @@ enable_testing ()
 if (NOT TARGET bgdc)
   return ()
 endif ()
+# BENNUGD_NATIVE_PRG: bgdi is a game, not the interpreter these tests run.
+if (BENNUGD_NATIVE_PRG)
+  return ()
+endif ()
 
 set (_smoke_dir "${CMAKE_SOURCE_DIR}/cmake")
 set (_hello_prg "${CMAKE_SOURCE_DIR}/ports/shared/assets/demos/hello.prg")

@@ -460,8 +460,9 @@ int main( int argc, char *argv[] )
     file_addp( appexepath );
 
 #ifdef BGD_NATIVE
-    /* Native build: the DCB is in the program (bgd_native_dcb), not at EOF. */
-    filename = appexefullpath;
+    /* Native build: the DCB is in the program (bgd_native_dcb), not at EOF.
+       A port's startup may have named a DCB: it only names the program. */
+    if ( !filename ) filename = appexefullpath;
 #else
     if ( !standalone )
     {

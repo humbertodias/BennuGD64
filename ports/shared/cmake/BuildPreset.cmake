@@ -18,6 +18,11 @@ foreach (_name IN ITEMS BENNUGD_VERSION BENNUGD_BUNDLE_NAME BENNUGD_BUNDLE_IDENT
     list (APPEND _options "-D${_name}=$ENV{${_name}}")
   endif ()
 endforeach ()
+# A native game (doc/native.md), always passed: unset, it clears the cache of a
+# build that had one, so that build packages bgdi again.
+foreach (_name IN ITEMS BENNUGD_NATIVE_PRG BENNUGD_NATIVE_FILES)
+  list (APPEND _options "-D${_name}=$ENV{${_name}}")
+endforeach ()
 
 # FetchContent sub-builds retain absolute paths. CI can restore _deps on its own.
 if (EXISTS "${_build_dir}/CMakeCache.txt")

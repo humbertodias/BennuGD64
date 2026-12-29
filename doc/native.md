@@ -205,7 +205,7 @@ The DCB is still needed: the runtime takes globals, strings, types, imports and
 the process table from it, and instances keep pointing into the bytecode.
 Files embedded in the DCB (`bgdc -a`, `-f`; `FILES` in
 `bennugd_add_native_game`) are read from the same memory: `file_open_mem()`
-and the `F_MEMFILE` type in `core/common/files.c`.
+and the `F_MEMFILE` type in `core/bgdcore/src/files.c`.
 A process is replaced only if its loaded code has the size and hash
 (FNV-1a over the code words) recorded in the C; otherwise it runs interpreted
 and the runtime prints a warning on stderr.
@@ -314,6 +314,7 @@ So far bgdcore holds:
 | `mod_sort` | the sorting of `SORT`, `KSORT` and `QUICKSORT`; the module reads the elements' size and the key's type from the DCB | none: they take arrays |
 | `mod_string` | all 22 functions, and the runtime's string functions they use (`string_itoa`, `string_ftoa`, `string_substr`, `string_ucase`, `string_format`...) | all |
 | `mod_time` | `TIME`, `FTIME` (`GET_TIMER` reads SDL's or the console's clock and stays in the module) | both |
+| the file layer | `files.c` (`core/include/files.h`: plain, compressed and DCB-embedded files, the search paths) with its I/O backend for the platform (`files_<platform>.c`, `cmake/FilesNative.cmake`) and the Zeebo and Xbox C library shims it calls; `mod_file`'s glue keeps the handles, strings and `SAVE`/`LOAD`'s DCB types. `dirs.c` stays in bgdrtm, tied to the platforms' `glob` shims there | none |
 
 String arguments (`S` in the table) reach the C function as `const char *`;
 the native code discards them after the call, as the glue does. A string
@@ -363,6 +364,12 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   none of them ran a single interpreted instruction before mode L; with it,
   `stackdepth.prg` does on purpose (an `ONEXIT` entered in the middle of an
   expression).
+- `tests/native/files.prg`: files and folders on disk (text, binary,
+  `SAVE`/`LOAD`, compressed files, `GLOB`, `DIRREAD`). With the file layer
+  moved into bgdcore, `bgdi` prints the same as before on every program of
+  `tests/native`; all 19 ports built the program native in Docker, and on
+  Zeebo it printed in zeebx the same as the Zeebo interpreter from before the
+  move (folders, moving and removing fail there, before and after).
 - `tests/native/strswitch.prg`: a string `switch` with 10000 strings alive.
   `CASE` on strings also discarded the value under the stack, at the top of
   a statement the stack's header (8192 on 64-bit hosts), taken for a string
@@ -481,8 +488,8 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
    and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps
    the DCB data, globals and allocator. The rest reach further into the
-   runtime: `mod_file` and `mod_dir` (the `files.c` layer),
-   `mod_proc` and `mod_timers` (instances), and drawing, sound and input
+   runtime: `mod_dir` (`dirs.c`, and the `glob` shims of nine consoles in
+   bgdrtm), `mod_proc` and `mod_timers` (instances), and drawing, sound and input
    (SDL), with rendering and scroll last. A native game needs the DCB and the runtime until processes,
    `FRAME` and the module state live in bgdcore too: only then can a
    `--project` link bgdcore alone, as BennuGD3 does.

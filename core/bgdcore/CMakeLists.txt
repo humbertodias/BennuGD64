@@ -4,8 +4,31 @@
 # the web), so shared modules can link it; console toolchains such as PSP's
 # cannot generate it.
 add_library (bgdcore STATIC src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src/bgc_rand.c src/bgc_regex.c
-  src/bgc_sort.c src/bgc_string.c src/bgc_time.c src/regex.c)
+  src/bgc_sort.c src/bgc_string.c src/bgc_time.c src/regex.c
+  src/files.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+
+# The file layer (files.c, core/include/files.h): its I/O backend for the
+# platform (cmake/FilesNative.cmake), zlib for the compressed files, and the
+# platform's C library shims it calls through (stat on Xbox, the newlib
+# system calls on Zeebo). The shims are here, at the bottom, so that bgdrtm
+# and the modules, which link bgdcore after them, find them too. bgdc
+# compiles its own copy of files.c (core/bgdc/src/CMakeLists.txt).
+include ("${CMAKE_SOURCE_DIR}/cmake/FilesNative.cmake")
+bennugd_files_native (bgdcore)
+target_link_libraries (bgdcore PRIVATE bennugd_headers)
+target_link_libraries (bgdcore PUBLIC ZLIB::ZLIB)
+if (BENNUGD_PLATFORM_ZEEBO)
+  target_sources (bgdcore PRIVATE
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_dirent.c"
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_posix.c"
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_file.c"
+    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_time.c"
+  )
+endif ()
+if (BENNUGD_PLATFORM_XBOX)
+  target_sources (bgdcore PRIVATE "${CMAKE_SOURCE_DIR}/ports/xbox/src/xbox_compat.c")
+endif ()
 # bgd_platform.h (macros only). The bundled regex.h stays in src: it would hide
 # the system one from whoever links bgdcore.
 target_include_directories (bgdcore PRIVATE "${CMAKE_SOURCE_DIR}/core/include")

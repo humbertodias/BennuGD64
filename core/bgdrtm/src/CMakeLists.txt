@@ -16,7 +16,6 @@ add_library (
   bgd_lowmem.c
   ../../common/debug.c
   ../../common/b_crypt.c
-  ../../common/files.c
   ../../common/xctype.c
 )
 target_compile_definitions (bgdrtm PRIVATE __BGDRTM__ DEBUG)
@@ -36,20 +35,8 @@ endif ()
 if (BENNUGD_PLATFORM_XBOX360)
   target_sources (bgdrtm PRIVATE "${CMAKE_SOURCE_DIR}/ports/xbox360/src/xbox360_glob.c")
 endif ()
-if (BENNUGD_PLATFORM_ZEEBO)
-  target_sources (bgdrtm PRIVATE
-    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_dirent.c"
-    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_posix.c"
-    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_file.c"
-    "${CMAKE_SOURCE_DIR}/ports/zeebo/src/zeebo_time.c"
-  )
-endif ()
-if (BENNUGD_PLATFORM_XBOX)
-  target_sources (bgdrtm PRIVATE "${CMAKE_SOURCE_DIR}/ports/xbox/src/xbox_compat.c")
-endif ()
-
-include (${CMAKE_SOURCE_DIR}/cmake/FilesNative.cmake)
-bennugd_files_native (bgdrtm)
+# The file layer (files.c), its I/O backend and the Zeebo and Xbox C library
+# shims are in bgdcore (core/bgdcore/CMakeLists.txt).
 
 if (USE_LIBDES)
   target_link_libraries (
@@ -83,5 +70,7 @@ if (STATIC_MODULES)
   target_link_libraries (bgdrtm ${_bgdrtm_modules})
 endif ()
 
-# Compiled again with the IDE integrations for bgdi-debug.
-bennugd_ide_sources (bgdrtm interpreter.c strings.c ../../common/files.c)
+# Compiled again with the IDE integrations for bgdi-debug. files.c is
+# bgdcore's: its IDE copy, compiled with bgdrtm's settings (__BGDRTM__), goes
+# in bgdi-debug before bgdcore's, which the linker then leaves out.
+bennugd_ide_sources (bgdrtm interpreter.c strings.c ../../bgdcore/src/files.c)

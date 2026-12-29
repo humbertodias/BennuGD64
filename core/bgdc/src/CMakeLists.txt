@@ -23,7 +23,7 @@ add_executable (
   typedef.c
   ../../common/debug.c
   ../../common/b_crypt.c
-  ../../common/files.c
+  ../../bgdcore/src/files.c   # its own copy: bgdc does not link bgdcore
   ../../common/xctype.c
 )
 

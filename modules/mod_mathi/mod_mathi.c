@@ -28,187 +28,47 @@
 
 /* --------------------------------------------------------------------------- */
 
-#define _GNU_SOURCE
-#include <math.h>
+/* The system functions are glue over bgdcore: mod_mathi's own ones in
+   core/bgdcore/src/bgc_mathi.c, the ones it shares with mod_math in
+   bgc_math.c. */
 
-#include <stdio.h>
+#include <stddef.h>
+#include <string.h>
 
 #include "bgddl.h"
+#include "bgc_math.h"
+#include "bgc_mathi.h"
 
-/* --------------------------------------------------------------------------- */
-/* Funciones matemáticas */
-/* --------------------------------------------------------------------------- */
-
-static int math_abs( INSTANCE * my, intptr_t * params )
+/* A float result goes back as its bits, as mod_math's glue does. */
+static int mathi_float( float res )
 {
-    float num = *( float * ) &params[0] ;
-    float res = ( num < 0 ) ? -num : num ;
-    return *(( int * )&res ) ;
+    int32_t bits ;
+    memcpy( &bits, &res, sizeof( bits ) ) ;
+    return bits ;
 }
 
-/* --------------------------------------------------------------------------- */
+#define PARAM_F( k ) ( *( float * ) &params[( k )] )
 
-static int math_pow( INSTANCE * my, intptr_t * params )
-{
-    float res = ( float )pow( *( float * ) & params[0], *( float * ) & params[1] ) ;
-    return *(( int * )&res ) ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_sqrt( INSTANCE * my, intptr_t * params )
-{
-    float res = ( float )sqrt( *( float * ) & params[0] ) ;
-    return *(( int * )&res ) ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_cos( INSTANCE * my, intptr_t * params )
-{
-    return cos(( double )( params[0] * M_PI / 180000.0 )) * 1000 ;
-}
+static int math_abs( INSTANCE * my, intptr_t * params )        { return mathi_float( bgc_math_abs( PARAM_F( 0 ) ) ) ; }
+static int math_pow( INSTANCE * my, intptr_t * params )        { return mathi_float( bgc_math_pow( PARAM_F( 0 ), PARAM_F( 1 ) ) ) ; }
+static int math_sqrt( INSTANCE * my, intptr_t * params )       { return mathi_float( bgc_math_sqrt( PARAM_F( 0 ) ) ) ; }
+static int math_cos( INSTANCE * my, intptr_t * params )        { return bgc_mathi_cos( params[0] ) ; }
+static int math_sin( INSTANCE * my, intptr_t * params )        { return bgc_mathi_sin( params[0] ) ; }
+static int math_tan( INSTANCE * my, intptr_t * params )        { return bgc_mathi_tan( params[0] ) ; }
+static int math_acos( INSTANCE * my, intptr_t * params )       { return bgc_mathi_acos( params[0] ) ; }
+static int math_asin( INSTANCE * my, intptr_t * params )       { return bgc_mathi_asin( params[0] ) ; }
+static int math_atan( INSTANCE * my, intptr_t * params )       { return bgc_mathi_atan( params[0] ) ; }
+static int math_atan2( INSTANCE * my, intptr_t * params )      { return bgc_mathi_atan2( params[0], params[1] ) ; }
+static int math_isinf( INSTANCE * my, intptr_t * params )      { return bgc_math_isinf( PARAM_F( 0 ) ) ; }
+static int math_isnan( INSTANCE * my, intptr_t * params )      { return bgc_math_isnan( PARAM_F( 0 ) ) ; }
+static int math_finite( INSTANCE * my, intptr_t * params )     { return bgc_math_finite( PARAM_F( 0 ) ) ; }
+static int math_fget_angle( INSTANCE * my, intptr_t * params ) { return bgc_math_fget_angle( params[0], params[1], params[2], params[3] ) ; }
+static int math_fget_dist( INSTANCE * my, intptr_t * params )  { return bgc_math_fget_dist( params[0], params[1], params[2], params[3] ) ; }
+static int math_near_angle( INSTANCE * my, intptr_t * params ) { return bgc_math_near_angle( params[0], params[1], params[2] ) ; }
+static int math_get_distx( INSTANCE * my, intptr_t * params )  { return bgc_math_get_distx( params[0], params[1] ) ; }
+static int math_get_disty( INSTANCE * my, intptr_t * params )  { return bgc_math_get_disty( params[0], params[1] ) ; }
 
 /* --------------------------------------------------------------------------- */
-
-static int math_sin( INSTANCE * my, intptr_t * params )
-{
-    return sin(( double )( params[0] * M_PI / 180000.0 )) * 1000 ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_tan( INSTANCE * my, intptr_t * params )
-{
-    return tan(( double )( params[0] * M_PI / 180000.0 )) * 1000 ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_acos( INSTANCE * my, intptr_t * params )
-{
-    return acos(( double )( params[0] * 180000.0 / M_PI )) * 1000 ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_asin( INSTANCE * my, intptr_t * params )
-{
-    return asin(( double )( params[0] * 180000.0 / M_PI )) * 1000 ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_atan( INSTANCE * my, intptr_t * params )
-{
-    return atan(( double )( params[0] * 180000.0 / M_PI )) * 1000 ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_atan2( INSTANCE * my, intptr_t * params )
-{
-    return atan2(( double )( params[0] * 180000.0 / M_PI ), ( double )( params[1] * 180000.0 / M_PI )) * 1000 ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_isinf( INSTANCE * my, intptr_t * params )
-{
-    double param = ( double ) *( float * ) & params[0] ;
-    return isinf( param );
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_isnan( INSTANCE * my, intptr_t * params )
-{
-    double param = ( double ) *( float * ) & params[0] ;
-    return isnan( param );
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_finite( INSTANCE * my, intptr_t * params )
-{
-    double param = ( double ) *( float * ) & params[0] ;
-    return isfinite( param );
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_fget_angle( INSTANCE * my, intptr_t * params )
-{
-    double dx = params[2] - params[0] ;
-    double dy = params[3] - params[1] ;
-    int angle ;
-
-    if ( dx == 0 ) return ( dy > 0 ) ? 270000L : 90000L ;
-
-    angle = ( int )( atan( dy / dx ) * 180000.0 / M_PI ) ;
-
-    return ( dx > 0 ) ? -angle : -angle + 180000L ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_fget_dist( INSTANCE * my, intptr_t * params )
-{
-    double dx = params[2] - params[0] ;
-    double dy = params[3] - params[1] ;
-
-    return ( int )sqrt( dx*dx + dy*dy ) ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_near_angle( INSTANCE * my, intptr_t * params )
-{
-    int angle = params[0] ;
-    int dest  = params[1] ;
-    int incr  = params[2] ;
-
-    if ( angle < dest && dest - angle > 180000L )
-        angle += 360000L ;
-
-    if ( angle > dest && angle - dest > 180000L )
-        angle -= 360000L ;
-
-    if ( angle < dest )
-    {
-        angle += incr ;
-        if ( angle > dest ) angle = dest ;
-    }
-    else
-    {
-        angle -= incr ;
-        if ( angle < dest ) angle = dest ;
-    }
-
-    if ( angle < 0 ) return angle + 360000L ;
-    if ( angle >= 360000L ) return angle - 360000L ;
-    return angle ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_get_distx( INSTANCE * my, intptr_t * params )
-{
-    double angle = params[0] * M_PI / 180000.0 ;
-    return ( int )( params[1] * cos( angle ) ) ;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int math_get_disty( INSTANCE * my, intptr_t * params )
-{
-    double angle = params[0] * M_PI / 180000.0 ;
-    return ( int )( params[1] * -sin( angle ) ) ;
-}
-
-/* ----------------------------------------------------------------- */
-/* exports                                                           */
-/* ----------------------------------------------------------------- */
 
 #include "mod_mathi_exports.h"
 

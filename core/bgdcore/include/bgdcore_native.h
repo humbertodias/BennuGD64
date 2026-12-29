@@ -20,7 +20,9 @@
  *
  * A function is matched by name and signature. mod_mathi exports some with
  * the same name and signature as mod_math (ABS "F", FGET_ANGLE "IIII"...):
- * their code is the same, so bgc_math_* stands for both. Before adding a
+ * their code is the same, so bgc_math_* stands for both. Its own COS to
+ * ATAN2 ("I", "II") are left out: they are declared to return a float but
+ * return an int, which F would store as a float. Before adding a
  * function, check that no other module exports it with another meaning.
  */
 
@@ -69,6 +71,8 @@
     X( "STRREV",     "S",    S, bgc_str_rev         ) \
     X( "FORMAT",     "I",    S, bgc_str_format_i    ) \
     X( "FORMAT",     "F",    S, bgc_str_format_f    ) \
-    X( "FORMAT",     "FI",   S, bgc_str_format_fi   )
+    X( "FORMAT",     "FI",   S, bgc_str_format_fi   ) \
+    X( "TIME",       "",     I, bgc_time_now        ) \
+    X( "FTIME",      "SI",   S, bgc_time_ftime      )
 
 #endif

@@ -3,8 +3,11 @@
 # runtime or a move into bgdcore (doc/native.md): build bgdi before the change,
 # keep it, and compare it with the bgdi after it.
 #   cmake -DBGDC=<bgdc> -DOLD=<bgdi before> -DNEW=<bgdi after> [-DWORK=<dir>]
-#         -P tests/native/compare_interpreters.cmake
+#         [-DSHARED=ON] -P tests/native/compare_interpreters.cmake
 # <name>.txt next to a program is embedded in its DCB, as tests/native does.
+# SHARED=ON adds tests/native/shared, programs that need modules only shared
+# builds have (mod_mathi): then OLD and NEW must be installed shared builds,
+# which find their modules next to them.
 
 foreach (_var BGDC OLD NEW)
   if (NOT ${_var})
@@ -19,16 +22,21 @@ get_filename_component (WORK "${WORK}" ABSOLUTE)
 file (MAKE_DIRECTORY "${WORK}")
 
 file (GLOB _programs "${CMAKE_CURRENT_LIST_DIR}/*.prg")
+if (SHARED)
+  file (GLOB _shared_programs "${CMAKE_CURRENT_LIST_DIR}/shared/*.prg")
+  list (APPEND _programs ${_shared_programs})
+endif ()
 set (_failed)
 foreach (_prg IN LISTS _programs)
   get_filename_component (_name "${_prg}" NAME_WE)
+  get_filename_component (_prg_dir "${_prg}" DIRECTORY)
   set (_files)
-  if (EXISTS "${CMAKE_CURRENT_LIST_DIR}/${_name}.txt")
+  if (EXISTS "${_prg_dir}/${_name}.txt")
     set (_files -f "${_name}.txt")
   endif ()
   set (_dcb "${WORK}/${_name}.dcb")
   execute_process (COMMAND "${BGDC}" -o "${_dcb}" "${_name}.prg" ${_files}
-    WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}" RESULT_VARIABLE _result OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
+    WORKING_DIRECTORY "${_prg_dir}" RESULT_VARIABLE _result OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
   if (NOT _result EQUAL 0)
     message (FATAL_ERROR "bgdc failed on ${_name}.prg:\n${_out}")
   endif ()

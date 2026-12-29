@@ -12,7 +12,9 @@
 #define __BGC_H
 
 #include "bgc_math.h"
+#include "bgc_mathi.h"
 #include "bgc_rand.h"
 #include "bgc_string.h"
+#include "bgc_time.h"
 
 #endif

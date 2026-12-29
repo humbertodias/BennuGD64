@@ -30,6 +30,8 @@
 
 /* The system functions are glue over bgdcore (core/bgdcore/src/bgc_math.c). */
 
+#include <stddef.h>
+
 #include "bgddl.h"
 #include "bgc_math.h"
 

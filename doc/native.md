@@ -133,7 +133,7 @@ name and parameter types as the module exports them, the result type, and the
 C function. For a `SYSCALL` of one of them, `bgdc --native` writes
 
 ```c
-L20: VMN_STEP( 20 ) ; VMN_BGC_F( 2, bgc_math_pow( VMN_ARG_F( 0 ), VMN_ARG_F( 1 ) ) ) ;
+L20: VMN_STEP( 20 ) ; VMN_BGC_F( 2, bgc_math_pow( VMN_ARG_F( 0 ), VMN_ARG_F( 1 ) ), ) ;
 ```
 
 instead of `VMOP_SYSCALL`, which looks the function up and calls it through
@@ -148,8 +148,10 @@ So far bgdcore holds:
 | Module | In bgdcore | Called directly |
 |---|---|---|
 | `mod_math` | all 18 functions | all |
+| `mod_mathi` | all 18 functions (11 of them are `mod_math`'s) | the 11 it shares with `mod_math` |
 | `mod_rand` | `RAND_SEED`, `RAND` | both |
 | `mod_string` | all 22 functions, and the runtime's string functions they use (`string_itoa`, `string_ftoa`, `string_substr`, `string_ucase`, `string_format`...) | all |
+| `mod_time` | `TIME`, `FTIME` (`GET_TIMER` reads SDL's or the console's clock and stays in the module) | both |
 
 String arguments (`S` in the table) reach the C function as `const char *`;
 the native code discards them after the call, as the glue does. A string
@@ -157,8 +159,9 @@ result is a `malloc`'d `char *` that the runtime adopts as a string
 (`string_adopt`). `UCASE`, `LCASE` and `STRCASECMP` take the runtime's
 character tables as an argument (`VMN_STR_UCASE` and the others in
 `vm_native.h`). Since the interpreter's own conversions (`INT2STR`,
-`FLOAT2STR`) go through `string_itoa` and `string_ftoa`, they run bgdcore too. `mod_mathi` is left out: it is
-only built with shared modules, which `tests/native` does not cover.
+`FLOAT2STR`) go through `string_itoa` and `string_ftoa`, they run bgdcore too.
+`mod_mathi`'s own `COS` to `ATAN2` are declared to return a float but return
+an int; they keep doing so, and are not called directly.
 
 Every module that moves gets a program in `tests/native` first. Its output
 with `bgdi` must not change with the move: keep a `bgdi` built before it and
@@ -172,6 +175,17 @@ cmake -DBGDC=build-static/core/bgdc/src/bgdc -DOLD=/path/to/old/bgdi \
 
 The native build of each program must then print the same as `bgdi`
 (`ctest -R native`).
+
+Shared builds find their modules only once installed, so ctest does not run
+`tests/native` with them. `tests/native/shared` holds the programs that need a
+module only shared builds have (`mod_mathi`); compare two installed shared
+builds with `-DSHARED=ON`, using the installed `bgdc`:
+
+```shell
+cmake --install build-shared --prefix /tmp/after
+cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
+      -DSHARED=ON -P tests/native/compare_interpreters.cmake
+```
 
 ## What is verified
 
@@ -187,6 +201,12 @@ The native build of each program must then print the same as `bgdi`
   (NaN, infinity, coordinates near the `int` limits). `bgdi` printed the same
   44 lines before and after the functions moved to bgdcore, and the native
   game, which calls them directly, prints the same as `bgdi`.
+- `tests/native/time.prg` (fixed timestamps, `%` at the end, a result too
+  long for the buffer, before 1970) and `tests/native/shared/mathi.prg` (every
+  `mod_mathi` function, its int results read through a pointer). With shared
+  modules on macOS, the interpreter from before bgdcore and the current one
+  print the same on all 13 programs; native games built with shared modules
+  have not been run.
 - `tests/native/strfun.prg` covers the string functions that return strings
   and `STRCASECMP` (negative positions, bytes above 127, numbers at the
   limits). Every program of `tests/native` printed the same with the `bgdi`
@@ -232,8 +252,11 @@ The native build of each program must then print the same as `bgdi`
    rest), which is why ports build in this tree for now.
 3. Cheaper code: check the instance status only after calls and writes, and
    keep stack values in C locals between instructions.
-4. Move more modules into bgdcore: `mod_time`, and `mod_mathi` once a test
-   runs with shared modules, leaving rendering and scroll for
-   last. A native game needs the DCB and the runtime until processes,
+4. Move more modules into bgdcore. The modules that only compute
+   (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there.
+   The rest reach into the runtime: `mod_mem`, `mod_sort` and `mod_regex`
+   (DCB data and globals), `mod_file` and `mod_dir` (the `files.c` layer),
+   `mod_proc` and `mod_timers` (instances), and drawing, sound and input
+   (SDL), with rendering and scroll last. A native game needs the DCB and the runtime until processes,
    `FRAME` and the module state live in bgdcore too: only then can a
    `--project` link bgdcore alone, as BennuGD3 does.

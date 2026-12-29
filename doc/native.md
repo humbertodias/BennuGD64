@@ -316,6 +316,8 @@ So far bgdcore holds:
 | `mod_time` | `TIME`, `FTIME` (`GET_TIMER` reads SDL's or the console's clock and stays in the module) | both |
 | the file layer | `files.c` (`core/include/files.h`: plain, compressed and DCB-embedded files, the search paths) with its I/O backend for the platform (`files_<platform>.c`, `cmake/FilesNative.cmake`) and the Zeebo and Xbox C library shims it calls; `mod_file`'s glue keeps the handles, strings and `SAVE`/`LOAD`'s DCB types | none |
 | the folders | `dirs.c` (`core/include/dirs.h`: the working folder, making and removing folders and files, listing a pattern) with `rmdir` and the working folder for the platform (`dirs_native.c`, `dirs_<platform>.c`) and `glob(3)` where the C library has none (`nx_glob.c`, `xbox360_glob.c`); `mod_dir`'s glue keeps the handles and fills the `FILEINFO` globals | none |
+| drawing in software | `src/gfx` (headers in `include/gfx`): `libgrbase`'s bitmaps, pixel formats, palettes and blend tables with the handles modules give scripts (`bgd_handles.c`), `libblit`'s blits (with `g_blit_<platform>.c`), `libdraw`'s primitives, `libfont`'s fonts, the effects of `mod_effects` and the path finding of `mod_path`. The libraries keep their exports (`libgrbase` also the `ALPHA_STEPS` global, which bgdcore reads through `gr_alpha_steps`); `libdraw` stays as an empty module, since DCBs import it by name; `mod_effects` and `mod_path` read their parameters. `mod_blendop` was already glue over the blend tables | none: they take bitmaps |
+| DES | `core/common/b_crypt.c` (`mod_crypt`'s engine), over libdes or OpenSSL; bgdc also compiles it | none: they take handles |
 | the strings | `strings.c` (`core/include/xstrings.h`): the table of string slots with their usage counts that bgdrtm and every module use, the DCB's literals, and the character tables of `UCASE` and `LCASE` (`core/common/xctype.c`, which bgdc also compiles) | none: they are the runtime's own |
 
 String arguments (`S` in the table) reach the C function as `const char *`;
@@ -366,6 +368,17 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   none of them ran a single interpreted instruction before mode L; with it,
   `stackdepth.prg` does on purpose (an `ONEXIT` entered in the middle of an
   expression).
+- `tests/native/gfx.prg`: drawing in maps of 8, 16 and 32 bits without a
+  video mode (primitives, the system font, blits with angle, size, mirrors
+  and translucency, every effect and blur, blend tables, paths, DES and
+  triple DES), with a sum of the pixels or bytes of each part. With no video
+  mode `rgb()` has no pixel format, so the colors are written as numbers.
+  With drawing moved into bgdcore, `bgdi` prints the same as before on every
+  program of `tests/native`, and so does the shared build (`shared` preset)
+  against one built from before the moves, `shared/mathi.prg` included. All 19
+  ports and the libretro core built it; on Zeebo, in zeebx, it prints what
+  the host prints up to triple DES, where it stops, as the Zeebo interpreter
+  from before did too.
 - `tests/native/strlife.prg`: the life of the strings. It reads the slot
   numbers string variables hold to see that the table does not grow while
   thousands of strings are made and let go (assignments, arrays and types,
@@ -497,8 +510,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
    and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps
    the DCB data, globals and allocator, with the files, the folders and the
-   strings the modules build on. The rest reach further into the
-   runtime: `mod_proc` and `mod_timers` (instances), and drawing, sound and input
-   (SDL), with rendering and scroll last. A native game needs the DCB and the runtime until processes,
+   strings the modules build on, drawing in software (bitmaps, blits,
+   primitives, fonts, effects, paths) and DES. The rest reach further into the
+   runtime: `mod_proc` and `mod_timers` (instances), and video, rendering,
+   scroll, sound and input (SDL). A native game needs the DCB and the runtime until processes,
    `FRAME` and the module state live in bgdcore too: only then can a
    `--project` link bgdcore alone, as BennuGD3 does.

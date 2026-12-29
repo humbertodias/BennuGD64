@@ -1,9 +1,8 @@
 # bgdcore: the engine as plain C functions (bgc_*), see include/bgc.h.
-# Static. It is position independent where the project's dependencies are
-# (cmake/FetchDeps.cmake sets CMAKE_POSITION_INDEPENDENT_CODE off consoles and
-# the web), so shared modules can link it; console toolchains such as PSP's
-# cannot generate it.
-add_library (bgdcore STATIC src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src/bgc_rand.c src/bgc_regex.c
+# Static where the modules are, and shared with them (STATIC_MODULES off):
+# it keeps state (the strings, the handles), which every module and bgdrtm
+# must share, and a static library would give each shared module a copy.
+add_library (bgdcore ${MODULES} src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src/bgc_rand.c src/bgc_regex.c
   src/bgc_sort.c src/bgc_string.c src/bgc_time.c src/regex.c
   src/files.c src/strings.c ../common/xctype.c src/dirs.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")

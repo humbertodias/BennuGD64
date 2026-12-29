@@ -1,6 +1,6 @@
 # Relocatable layout used by `cmake --install` (and CI artifacts):
 #   <prefix>/bgdc  <prefix>/bgdi
-#   <prefix>/libbgdrtm.*  <prefix>/libdes.*   (shared builds)
+#   <prefix>/libbgdrtm.*  <prefix>/libbgdcore.*  <prefix>/libdes.*   (shared builds)
 #   <prefix>/modules/*                        (shared builds)
 #   <prefix>/README.md  <prefix>/BUILD_INFO.txt
 #   <prefix>/unquarantine.sh                  (macOS)
@@ -214,7 +214,7 @@ if (_bennugd_bins)
 endif ()
 
 if (NOT STATIC_MODULES)
-  install (TARGETS bgdrtm
+  install (TARGETS bgdrtm bgdcore
     RUNTIME DESTINATION .
     LIBRARY DESTINATION .
   )

@@ -42,11 +42,9 @@
 
 /* --------------------------------------------------------------------------- */
 
-extern void * globaldata ;
 
-extern PROCDEF * procs ;
-extern PROCDEF * mainproc ;
-extern int procdef_count ;
+/* The program: globaldata, procs, mainproc, procdef_count, dcb (bgdcore). */
+#include "bgc_program.h"
 
 extern char *appname;
 extern char *appexename;

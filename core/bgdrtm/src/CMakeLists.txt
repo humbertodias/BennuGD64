@@ -4,12 +4,10 @@ add_library (
   fmath.c
   dcbr.c
   sysprocs.c
-  copy.c
   misc.c
   interpreter.c
   native.c
   frame_pace.c
-  varspace_file.c
   ../../common/debug.c
 )
 target_compile_definitions (bgdrtm PRIVATE __BGDRTM__ DEBUG)

@@ -48,16 +48,6 @@
 
 /* --------------------------------------------------------------------------- */
 
-void * globaldata = 0 ;
-/* The model of the locals (localdata...) is in bgdcore (bgc_proc.h). */
-
-PROCDEF * procs = NULL ;
-PROCDEF * mainproc = NULL ;
-int procdef_count = 0 ;
-
-/* ---------------------------------------------------------------------- */
-
-DCB_SYSPROC_CODE2 * sysproc_code_ref = NULL ;
 
 /* ---------------------------------------------------------------------- */
 
@@ -95,32 +85,6 @@ void sysprocs_fixup( void )
         proc++ ;
     }
 }
-
-/* ---------------------------------------------------------------------- */
-
-PROCDEF * procdef_get( int n )
-{
-    if ( n >= 0 && n < procdef_count )
-        return &procs[n] ;
-
-    return NULL ;
-}
-
-/* ---------------------------------------------------------------------- */
-
-PROCDEF * procdef_get_by_name( char * name )
-{
-    int n;
-    for ( n = 0 ; n < procdef_count; n++ )
-        if ( strcmp( procs[n].name, name ) == 0 )
-            return &procs[n];
-
-    return NULL ;
-}
-
-/* ---------------------------------------------------------------------- */
-
-DCB_HEADER dcb ;
 
 /* ---------------------------------------------------------------------- */
 
@@ -584,28 +548,6 @@ int dcb_load_from( file * fp, char * filename, int offset )
     mainproc = procdef_get_by_name( "MAIN" );
 
     return 1 ;
-}
-
-/* ---------------------------------------------------------------------- */
-
-char * getid_name( unsigned int code )
-{
-    unsigned int n ;
-    for ( n = 0 ; n < dcb.data.NID ; n++ )
-        if ( dcb.id[n].Code == code )
-            return (char *)dcb.id[n].Name ;
-    return "(?)" ;
-}
-
-/* ---------------------------------------------------------------------- */
-
-int getid( char * name )
-{
-    unsigned int n ;
-    for ( n = 0 ; n < dcb.data.NID ; n++ )
-        if ( strcasecmp( (const char *)dcb.id[n].Name, name ) == 0 )
-            return dcb.id[n].Code ;
-    return -1 ;
 }
 
 /* ---------------------------------------------------------------------- */

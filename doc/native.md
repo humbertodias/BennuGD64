@@ -320,6 +320,7 @@ So far bgdcore holds:
 | DES | `core/common/b_crypt.c` (`mod_crypt`'s engine), over libdes or OpenSSL; bgdc also compiles it | none: they take handles |
 | the processes | `src/proc` (`include/bgc_proc.h`): the instances with their memory, lists and family (`instance.c`), the scheduler that runs one `FRAME` of every process by priority with the modules' frame hooks (`scheduler.c`), the hooks the modules give processes and the model of the locals every instance starts from (`proc_state.c`), and the allocator of their memory (`bgd_lowmem.c`, low addresses where pointers must fit in 32 bits, with `bgd_lowmem_<platform>.c` on PS4 and PS5). bgdrtm fills the model from the DCB and the hooks as it loads the modules, and gives the scheduler the interpreter (`instance_executor`, set in `bgdrtm_entry`); without it, a process runs its native function only | none: they are the runtime's own |
 | the program | `src/program.c` (`include/bgc_program.h`): the processes (`procs`), the globals, the types and variables by name (the varspaces of `dcb`), the identifiers and the system functions the program calls, which bgdrtm fills from the DCB (`dcbr.c`); and what walks the types: the struct copy (`copy.c`) and `SAVE`, `LOAD`, `FWRITE` and `FREAD` (`varspace_file.c`) | none |
+| the modules | `src/modules.c` (`include/bgc_modules.h`): what each imported module gives (`BGC_MODULE`): its variables resolved by name in the program (fixups), its functions with the codes the program calls them by (`sysproc_get`), its hooks and its start (`bgc_module_load`, then `bgc_modules_ready`). bgdrtm finds the modules, as shared libraries or in the static table of `fake_dl.h`, and hands them over (`core/bgdrtm/src/sysprocs.c`); the table stays out of bgdcore, which the modules link | none |
 | `mod_proc` | the signals and what a process ignores of them, `GET_ID`, `EXISTS`, `GET_STATUS`, `LET_ME_ALONE` and `EXIT` (`src/proc/signals.c`, `bgc_proc.h`; the constants in `bgc_signals.h`, which bgdc reads too). The engine takes where the module's own locals are (`BGC_PROC_LOCALS`), which the module gives from its fixups; the module reads the parameters and the strings | none |
 | `mod_timers` | the `TIMER` global from a clock (`src/proc/timers.c`); the module reads SDL's or the console's clock in its frame hook | none |
 | the strings | `strings.c` (`core/include/xstrings.h`): the table of string slots with their usage counts that bgdrtm and every module use, the DCB's literals, and the character tables of `UCASE` and `LCASE` (`core/common/xctype.c`, which bgdc also compiles) | none: they are the runtime's own |
@@ -540,9 +541,9 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    that runs one frame of every process, with the modules' frame hooks) are
    in bgdcore, and the interpreter is one way to run a process, as a native
    function is (`instance_executor`), with the program's model (processes,
-   globals, types). A native game still needs the DCB and the runtime: the
-   module loader (fixups, hooks, the system functions' codes) and the call
-   and return of processes are in bgdrtm, `bgdc --native` does not write the
-   model in C yet, and a process it can't translate falls back to the
+   globals, types) and the registration of its modules. A native game still
+   needs the DCB and the runtime: finding the modules and the call and
+   return of processes are in bgdrtm, `bgdc --native` does not write the
+   model and the table of its modules in C yet, and a process it can't translate falls back to the
    interpreter. Only without them can a `--project` link bgdcore alone, as
    BennuGD3 does.

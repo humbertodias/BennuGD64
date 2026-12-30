@@ -43,48 +43,9 @@
 #include "files.h"
 #include "xstrings.h"
 
-#define SYSPROCS_ONLY_DECLARE
-#include "sysprocs.h"
 
 /* --------------------------------------------------------------------------- */
 
-
-/* ---------------------------------------------------------------------- */
-
-void sysprocs_fixup( void )
-{
-    SYSPROC * proc = sysprocs ;
-    DCB_SYSPROC_CODE2 * s = NULL ;
-    int n, id ;
-
-    if ( !sysproc_code_ref || dcb.data.NSysProcsCodes == 0 )
-        return ;
-
-    while ( proc->func )
-    {
-        proc->code = -1;
-        id = getid( proc->name );
-
-        s = sysproc_code_ref ;
-        for ( n = 0; n < dcb.data.NSysProcsCodes; n++, s++ )
-        {
-            int type_ok = ( proc->type == ( int ) s->Type ) ||
-                          ( ( proc->type == TYPE_INT || proc->type == TYPE_DWORD ) &&
-                            ( ( int ) s->Type == TYPE_INT || ( int ) s->Type == TYPE_DWORD ) );
-            int params_ok = ( proc->params == ( int ) s->Params );
-            int types_ok = ( proc->params == 0 ) ||
-                           ( s->ParamTypes && proc->paramtypes &&
-                             strcmp( ( const char * ) s->ParamTypes, proc->paramtypes ) == 0 );
-
-            if ( type_ok && params_ok && types_ok && id >= 0 && ( int ) s->Id == id )
-            {
-                proc->code = ( int ) s->Code ;
-                break ;
-            }
-        }
-        proc++ ;
-    }
-}
 
 /* ---------------------------------------------------------------------- */
 

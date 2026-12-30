@@ -10,7 +10,7 @@ add_library (bgdcore ${MODULES} src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src
   src/gfx/libdraw.c src/gfx/libfont.c src/gfx/g_effects.c src/gfx/g_path.c
   ../common/b_crypt.c
   src/proc/instance.c src/proc/scheduler.c src/proc/proc_state.c src/proc/signals.c src/proc/timers.c
-  src/program.c src/copy.c src/varspace_file.c src/bgd_lowmem.c)
+  src/program.c src/copy.c src/varspace_file.c src/modules.c src/bgd_lowmem.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # Drawing in software (src/gfx): bitmaps, pixel formats, palettes and blend
 # tables (libgrbase.h), with the handles that modules give the scripts
@@ -66,7 +66,10 @@ endif ()
 # The program (src/program.c, include/bgc_program.h): its processes,
 # globals, types and identifiers, which bgdrtm fills from the DCB, and what
 # walks its types: the struct copy (copy.c) and SAVE and LOAD
-# (varspace_file.c).
+# (varspace_file.c). The modules it imports (src/modules.c,
+# include/bgc_modules.h): their variables resolved by name, their functions
+# with the codes the program calls them by, their hooks and their start,
+# from what bgdrtm finds of each (core/bgdrtm/src/sysprocs.c).
 # Their memory comes from bgd_lowmem.c (core/include/bgd_lowmem.h): low
 # addresses where pointers must fit in 32 bits, with bgd_lowmem_<platform>.c
 # on PS4 and PS5.

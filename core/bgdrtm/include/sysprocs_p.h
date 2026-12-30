@@ -38,20 +38,9 @@
 
 /* ---------------------------------------------------------------------- */
 
-extern char * sysproc_name( int code ) ;
-
-/* ---------------------------------------------------------------------- */
-
-/* The hooks of the processes (bgdcore). */
-#include "bgc_proc.h"
-
-extern FN_HOOK * module_initialize_list ;
-extern int module_initialize_allocated ;
-extern int module_initialize_count ;
-
-extern FN_HOOK * module_finalize_list ;
-extern int module_finalize_allocated ;
-extern int module_finalize_count ;
+/* The modules' registration, their start and end, and the hooks of the
+ * processes (bgdcore). */
+#include "bgc_modules.h"
 
 /* ---------------------------------------------------------------------- */
 

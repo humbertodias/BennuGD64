@@ -154,6 +154,59 @@ entered below the values of the expression its process died in keeps going:
 those values, which the interpreter leaves unread, are dropped
 (`VMN_CHECK_DEPTH`).
 
+#### One executable, on desktop or console
+
+What makes the game stand alone: its program, as C and as the DCB the C
+holds, the files embedded in that DCB (`--files`), bgdcore and the modules it
+imports, all in one static link. Nothing is looked for on disk at run time:
+no DCB, no modules, no interpreter. The desktop and the consoles differ only
+in the toolchain and in what is done with the linked file:
+
+```mermaid
+flowchart TD
+    prg["game.prg<br/>+ files to embed (--files)"]
+    bgdc["bgdc --native --standalone<br/>(refuses code left to the interpreter)"]
+    c["game.c<br/>processes as C functions<br/>+ the DCB as an array (files inside)<br/>+ sysproc_init: the imported modules"]
+    libs["bgdi's main.c<br/>+ bgdcore<br/>+ the imported modules<br/>+ SDL, zlib, DES (static)"]
+    cc["the preset's compiler and linker<br/>(this machine's, or the port's in Docker)"]
+    prg --> bgdc --> c --> cc
+    libs --> cc
+    cc --> desk["Desktop: one executable<br/>Linux, Windows (.exe), macOS"]
+    cc --> elf["Console: one ELF (or the port's format)"]
+    elf --> pkg["the port's package step<br/>.nro, .vpk, .pkg, Zeebo .mod + .mif..."]
+```
+
+At run time, `bgdi`'s main starts the game from memory, and the scheduler
+runs each process's C function:
+
+```mermaid
+flowchart TD
+    a["dcb_load_mem: the DCB in the executable"]
+    b["bgd_native_install: each process gets its C function"]
+    s["sysproc_init (the game's C): bgc_module_load for each import,<br/>then bgc_modules_ready (functions, hooks, module start)"]
+    e["bgdrtm_entry: the runtime's start (bgdcore)"]
+    m["instance_new(main)"]
+    g["instance_go_all: one frame of every process per turn,<br/>each through instance_executor = instance_run_native"]
+    a --> b --> s --> e --> m --> g
+```
+
+On the desktop (`static`, `windows-static`, `macos-*-static`) the result is
+the game, one file that loads only what the operating system has: `libc`,
+`libm` and the loader on Linux, `libSystem` and Apple's frameworks on macOS,
+the system DLLs (`KERNEL32`, `USER32`... and `msvcrt`) on Windows, as the
+`fire.prg` demo built standalone shows (`ldd`, `otool -L`, `objdump -p`).
+On a console the linked file is what the port always packages (`bgdi.elf`,
+`EBOOT`...); the package then holds the game and the port's own files,
+without a `main.dcb`. Files the game writes (saves) go where the port keeps
+them, as with the interpreter.
+
+Checked: macOS runs every program of `tests/native` standalone (CTest), and
+a `--project` written with `--standalone`; Linux (in Docker) ran `sched.prg`;
+Zeebo (zeebx) ran `sched.prg`, `fire.prg` and that project. A Windows one
+was built but not run. The other consoles
+build their static presets the same way, but none has been built standalone
+here.
+
 ### BENNUGD_NATIVE_PRG
 
 `BENNUGD_NATIVE_PRG` builds `bgdi` as that program, native, in any preset. The

@@ -74,7 +74,7 @@ static FILE * open_in( const char * dir, const char * name )
     return f ;
 }
 
-static int write_cmakelists( const char * dir, const char * name, const char * source, const char * checkout )
+static int write_cmakelists( const char * dir, const char * name, const char * source, const char * checkout, int standalone )
 {
     FILE * f = open_in( dir, "CMakeLists.txt" ) ;
     if ( !f ) return 0 ;
@@ -95,13 +95,17 @@ static int write_cmakelists( const char * dir, const char * name, const char * s
         "set (BENNUGD64_LOCAL ON CACHE BOOL \"Build with this machine's toolchain; OFF builds in the port's Docker image\")\n"
         "set (GAME_TITLE \"\" CACHE STRING \"The title the package shows; empty is the program's name\")\n"
         "set (GAME_NAME \"\" CACHE STRING \"The package's file name; empty is the program's name in lower case\")\n"
-        "set (GAME_ID \"\" CACHE STRING \"Five digits for the title IDs; empty is made from the name\")\n\n"
+        "set (GAME_ID \"\" CACHE STRING \"Five digits for the title IDs; empty is made from the name\")\n" ) ;
+    fprintf( f, "option (GAME_STANDALONE \"Build without the interpreter (static presets; every instruction is C)\" %s)\n\n",
+             standalone ? "ON" : "OFF" ) ;
+    fprintf( f,
         "if (NOT EXISTS \"${BENNUGD64_SOURCE}/scripts/native.cmake\")\n"
         "  message (FATAL_ERROR \"BENNUGD64_SOURCE (${BENNUGD64_SOURCE}) is not a BennuGD64 checkout: \"\n"
         "    \"give one with -DBENNUGD64_SOURCE=<dir>\")\n"
         "endif ()\n"
         "set (_args)\n"
         "if (BENNUGD64_LOCAL)\n  list (APPEND _args --local)\nendif ()\n"
+        "if (GAME_STANDALONE)\n  list (APPEND _args --standalone)\nendif ()\n"
         "foreach (_option IN ITEMS TITLE NAME ID)\n"
         "  if (NOT GAME_${_option} STREQUAL \"\")\n"
         "    string (TOLOWER \"${_option}\" _flag)\n"
@@ -119,14 +123,14 @@ static int write_cmakelists( const char * dir, const char * name, const char * s
     return 1 ;
 }
 
-static int write_build_script( const char * dir, const char * name, const char * checkout )
+static int write_build_script( const char * dir, const char * name, const char * checkout, int standalone )
 {
     FILE * f = open_in( dir, "build.cmake" ) ;
     if ( !f ) return 0 ;
 
     fprintf( f,
         "# Builds this project's game for a BennuGD64 preset or port:\n"
-        "#   cmake -P build.cmake <preset|port> [--local] [--title <t>] [--name <n>] [--id <digits>] [--icon <png>]\n"
+        "#   cmake -P build.cmake <preset|port> [--local] [--standalone] [--title <t>] [--name <n>] [--id <digits>] [--icon <png>]\n"
         "# The options are scripts/native.cmake's (its doc/native.md); the package goes to\n"
         "# out/<preset> unless --out is given. BENNUGD64_SOURCE in the environment names\n"
         "# another checkout than the one recorded here.\n\n"
@@ -161,6 +165,11 @@ static int write_build_script( const char * dir, const char * name, const char *
         "if (_out STREQUAL \"\")\n"
         "  list (APPEND _args --out \"${CMAKE_CURRENT_LIST_DIR}/out/${_preset}\")\n"
         "endif ()\n" ) ;
+    /* Written with --standalone: the game always builds without the interpreter. */
+    if ( standalone )
+        fprintf( f,
+            "# Written by bgdc --project --standalone: without the interpreter.\n"
+            "if (NOT \"--standalone\" IN_LIST _args)\n  list (APPEND _args --standalone)\nendif ()\n" ) ;
     fprintf( f,
         "execute_process (COMMAND \"${CMAKE_COMMAND}\" -P \"${_checkout}/scripts/native.cmake\" \"${_preset}\"\n"
         "    \"${CMAKE_CURRENT_LIST_DIR}/src/%s.c\" ${_args}\n"
@@ -170,7 +179,7 @@ static int write_build_script( const char * dir, const char * name, const char *
     return 1 ;
 }
 
-static int write_readme( const char * dir, const char * name, const char * source, const char * checkout )
+static int write_readme( const char * dir, const char * name, const char * source, const char * checkout, int standalone )
 {
     FILE * f = open_in( dir, "README.md" ) ;
     if ( !f ) return 0 ;
@@ -186,6 +195,14 @@ static int write_readme( const char * dir, const char * name, const char * sourc
         "the build (`VMN_FORMAT`), and processes whose code differs from the DCB run\n"
         "interpreted. To move to another version, write the project again with its\n"
         "`bgdc --project`.\n\n", checkout ) ;
+    if ( standalone )
+        fprintf( f,
+            "It was written with `--standalone`: the game builds without the interpreter\n"
+            "(static presets only), with only the modules it imports.\n\n" ) ;
+    else
+        fprintf( f,
+            "`-DGAME_STANDALONE=ON`, or `--standalone` for `build.cmake`, builds it\n"
+            "without the interpreter (static presets), with only the modules it imports.\n\n" ) ;
     fprintf( f,
         "This machine's game (the `static` preset by default):\n\n"
         "```shell\n"
@@ -201,14 +218,14 @@ static int write_readme( const char * dir, const char * name, const char * sourc
     return 1 ;
 }
 
-int native_project_write( const char * dir, const char * name, const char * source, const char * checkout )
+int native_project_write( const char * dir, const char * name, const char * source, const char * checkout, int standalone )
 {
     FILE * f ;
 
     if ( !checkout || !*checkout ) checkout = BGDC_SOURCE_DIR ;
-    if ( !write_cmakelists( dir, name, source, checkout ) ) return 0 ;
-    if ( !write_build_script( dir, name, checkout ) ) return 0 ;
-    if ( !write_readme( dir, name, source, checkout ) ) return 0 ;
+    if ( !write_cmakelists( dir, name, source, checkout, standalone ) ) return 0 ;
+    if ( !write_build_script( dir, name, checkout, standalone ) ) return 0 ;
+    if ( !write_readme( dir, name, source, checkout, standalone ) ) return 0 ;
     f = open_in( dir, ".gitignore" ) ;
     if ( !f ) return 0 ;
     fprintf( f, "/build/\n/out/\n" ) ;

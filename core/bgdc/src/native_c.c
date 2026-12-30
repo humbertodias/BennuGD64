@@ -587,6 +587,11 @@ static int native_write_dcb( FILE * f, const char * dcbname )
     return total > 0 ;
 }
 
+int native_c_untranslated( void )
+{
+    return native_untranslated ;
+}
+
 int native_c_write( const char * filename, const char * source, const char * dcbname )
 {
     FILE * f = fopen( filename, "w" ) ;

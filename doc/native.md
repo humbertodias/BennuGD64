@@ -89,7 +89,14 @@ code calls processes through `instance_executor`.
 
 ```shell
 cmake -P scripts/native.cmake static mygame.prg --standalone
+bgdc --project mygame --standalone mygame.prg     # a C project that builds so
 ```
+
+`bgdc --standalone`, with `--native` or `--project`, fails when it leaves
+instructions to the interpreter (it still writes the C, which names them). A
+project written with it builds without the interpreter: its `GAME_STANDALONE`
+is `ON` and its `build.cmake` adds `--standalone`. Any other project builds so
+with `-DGAME_STANDALONE=ON`, or `--standalone` for `build.cmake`.
 
 Where a process would still go on in the interpreter, which a translation
 only does when entered elsewhere than at an instruction, the game reports it
@@ -151,7 +158,7 @@ cmake -P mygame/build.cmake switch --title "My Game"            # mygame/out/swi
 |---|---|
 | `src/<name>.c` | the processes as C and the DCB (`bgdc --native`); writing the project again replaces it |
 | `<name>.dcb` | the same DCB, for `bgdi` or `bgdi-debug` (`-o` puts it elsewhere) |
-| `CMakeLists.txt` | builds this machine's game: `scripts/native.cmake <BENNUGD64_PRESET> src/<name>.c`, `--local` unless `BENNUGD64_LOCAL` is off; `GAME_TITLE`, `GAME_NAME`, `GAME_ID` are its `--title`, `--name`, `--id` |
+| `CMakeLists.txt` | builds this machine's game: `scripts/native.cmake <BENNUGD64_PRESET> src/<name>.c`, `--local` unless `BENNUGD64_LOCAL` is off; `GAME_TITLE`, `GAME_NAME`, `GAME_ID` are its `--title`, `--name`, `--id`, and `GAME_STANDALONE` its `--standalone` (`ON` when written with `bgdc --project --standalone`) |
 | `build.cmake` | `cmake -P build.cmake <preset or port> [options]`: the same for any port, with `scripts/native.cmake`'s options; the package goes to `out/<preset or port>` |
 | `README.md`, `.gitignore` | how to build it; `build/` and `out/` |
 
@@ -163,10 +170,10 @@ another BennuGD64's bgdc" when it differs, and a process whose code differs
 from the DCB's runs interpreted (the runtime warns). To move a project to
 another version, write it again with that version's `bgdc --project`.
 
-Unlike BennuGD3's, the C still needs the DCB and this tree's runtime and
-modules (the engine is not all in bgdcore yet, see "Next steps"), so the
-project builds through the checkout's presets and ports rather than linking
-one installed library.
+Unlike BennuGD3's, the C still needs the DCB, and builds through the
+checkout's presets and ports rather than linking one installed library; with
+`--standalone` it links bgdcore and the modules it imports, without the
+interpreter ("Without the interpreter").
 
 ## Running on a target
 
@@ -422,7 +429,11 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   interpreter in the executable; `sched` prints in Linux (in Docker) and
   Zeebo (zeebx) what `bgdi` prints, and `fire` draws its fire in zeebx. The
   ports built as before without it. No other console has been built
-  standalone, and the Windows executables have not been run.
+  standalone, and the Windows executables have not been run. A project
+  written by `bgdc --project --standalone` (`native.standalone.project`,
+  `native.standalone.project_files`) prints what `bgdi` prints; built with
+  its own CMakeLists (`sched.prg`, `static`, locally) and its `build.cmake`
+  (Zeebo, in Docker), it printed what `bgdi` prints.
 - `tests/native/model.prg`: copies of structs that hold strings, nested structs
   and arrays of them (each copy keeps its own strings), and `SAVE`, `LOAD`,
   `FWRITE` and `FREAD` of those types. With the program's model in bgdcore,
@@ -587,4 +598,4 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    globals, types) read from the DCB, and the registration of its modules. A
    native game can be built without the interpreter and bgdrtm
    (`--standalone`, "Without the interpreter"), with only the modules it
-   imports; `bgdc --project` does not offer it yet.
+   imports, and so can a `bgdc --project` (`--standalone`).

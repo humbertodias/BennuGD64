@@ -91,6 +91,7 @@ int main( int argc, char *argv[] )
     const char * nativename = NULL;   /* --native: write the processes as C */
     const char * projectdir = NULL;   /* --project: a C project of the program (native_project.c) */
     const char * checkoutdir = NULL;  /* --bennugd: the checkout that project builds with */
+    int standalone = 0;               /* --standalone: the game builds without the interpreter */
     char projectc[__MAX_PATH] = "";
     char projectname[__MAX_PATH] = "";
     int output_given = 0;
@@ -272,6 +273,12 @@ int main( int argc, char *argv[] )
                     exit( 1 );
                 }
                 nativename = argv[++i];
+                continue;
+            }
+
+            if ( !strcmp( argv[i], "--standalone" ) )
+            {
+                standalone = 1;
                 continue;
             }
 
@@ -564,6 +571,12 @@ int main( int argc, char *argv[] )
         if ( !output_given ) snprintf( dcbname, sizeof( dcbname ), "%s/%s.dcb", projectdir, projectname );
     }
 
+    if ( standalone && !nativename )
+    {
+        printf( "ERROR: --standalone needs --native or --project\n" );
+        return 1;
+    }
+
     /* --native embeds the DCB in the C, read back from the file dcb_save writes. */
     if ( nativename && stubname[0] != 0 )
     {
@@ -636,7 +649,17 @@ int main( int argc, char *argv[] )
         return 1;
     }
 
-    if ( projectdir && !native_project_write( projectdir, projectname, sourcefile, checkoutdir ) )
+    /* Without the interpreter, every instruction must be C: the C written
+       stays, and says which processes are not (above, and in it). */
+    if ( standalone && native_c_untranslated() )
+    {
+        printf( "ERROR: --standalone: %d instructions are left to the interpreter; the game needs bgdi's runtime\n",
+                native_c_untranslated() );
+        err_destroyErrorTable();
+        return 1;
+    }
+
+    if ( projectdir && !native_project_write( projectdir, projectname, sourcefile, checkoutdir, standalone ) )
     {
         err_destroyErrorTable();
         return 1;

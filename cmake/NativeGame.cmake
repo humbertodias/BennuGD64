@@ -50,14 +50,18 @@ function (bennugd_add_native_game name prg)
   endif ()
 
   set (_project "")
+  set (_standalone_args)
+  if (_arg_STANDALONE)
+    set (_standalone_args --standalone)   # bgdc refuses code left to the interpreter
+  endif ()
   if (_arg_PROJECT)
     get_filename_component (_prg_name "${prg}" NAME_WE)
     set (_project "${_dir}/project")
     set (_c "${_project}/src/${_prg_name}.c")
     set (_dcb "${_project}/${_prg_name}.dcb")
-    set (_bgdc_args --project "${_project}" --bennugd "${CMAKE_SOURCE_DIR}")
+    set (_bgdc_args --project "${_project}" --bennugd "${CMAKE_SOURCE_DIR}" ${_standalone_args})
   else ()
-    set (_bgdc_args --native "${_c}" -o "${_dcb}")
+    set (_bgdc_args --native "${_c}" -o "${_dcb}" ${_standalone_args})
   endif ()
   add_custom_command (
     OUTPUT "${_c}" "${_dcb}"

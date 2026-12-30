@@ -10,7 +10,8 @@ add_library (bgdcore ${MODULES} src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src
   src/gfx/libdraw.c src/gfx/libfont.c src/gfx/g_effects.c src/gfx/g_path.c
   ../common/b_crypt.c
   src/proc/instance.c src/proc/scheduler.c src/proc/proc_state.c src/proc/signals.c src/proc/timers.c
-  src/program.c src/dcbr.c src/copy.c src/varspace_file.c src/modules.c src/bgd_lowmem.c)
+  src/program.c src/dcbr.c src/copy.c src/varspace_file.c src/modules.c
+  src/misc.c src/frame_pace.c src/fmath.c src/native.c src/bgd_lowmem.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # Drawing in software (src/gfx): bitmaps, pixel formats, palettes and blend
 # tables (libgrbase.h), with the handles that modules give the scripts
@@ -71,6 +72,12 @@ endif ()
 # include/bgc_modules.h): their variables resolved by name, their functions
 # with the codes the program calls them by, their hooks and their start,
 # from what bgdrtm finds of each (core/bgdrtm/src/sysprocs.c).
+#
+# The start and end of the runtime (misc.c: the arguments, OS_ID, the
+# platform's own start in misc_<platform>.c, the modules' end), the frame
+# pace (frame_pace.c, frame_pace_<platform>.c), fixed point and its sine
+# tables (fmath.c) and the installing of processes translated to C
+# (native.c).
 # Their memory comes from bgd_lowmem.c (core/include/bgd_lowmem.h): low
 # addresses where pointers must fit in 32 bits, with bgd_lowmem_<platform>.c
 # on PS4 and PS5.
@@ -79,7 +86,15 @@ endif ()
 # working folder for the platform (dirs_native.c, or dirs_<platform>.c in
 # ports/<platform>/src, cmake/TargetPlatform.cmake), and glob(3) where the C
 # library has none.
-bennugd_platform_sources (bgdcore dirs g_blit bgd_lowmem)
+bennugd_platform_sources (bgdcore dirs g_blit bgd_lowmem misc frame_pace)
+# fmath.c's tables use libm; the start of some platforms (misc_<platform>.c)
+# and the web's frame pace call SDL.
+if (UNIX OR (BENNUGD_CONSOLE AND NOT BENNUGD_PLATFORM_XBOX) OR BENNUGD_TARGET_PLATFORM MATCHES "^(ios|tvos)$")
+  target_link_libraries (bgdcore PUBLIC m)
+endif ()
+if (BENNUGD_TARGET_PLATFORM MATCHES "^(ps2|ps3|ps4|vita|tvos|wasm)$")
+  target_link_libraries (bgdcore PUBLIC ${BENNUGD_SDL3_TARGET})
+endif ()
 if (NOT BENNUGD_TARGET_PLATFORM MATCHES "^(wii|xbox360)$")
   target_sources (bgdcore PRIVATE src/dirs_native.c)
 endif ()

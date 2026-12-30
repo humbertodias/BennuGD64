@@ -454,58 +454,13 @@ break_all:
 
 /* ---------------------------------------------------------------------- */
 
-/* Leaves an instance that stopped at ptr: wakes up a waiting caller, runs ONEXIT
- * or destroys a finished instance, and runs the post-execute hooks. Shared by the
- * interpreter and the native backend. */
-int instance_go_leave( INSTANCE * r, int * ptr, int return_value )
+/* Makes the scheduler (bgdcore) run the processes through the interpreter
+ * (instance_go: a translated process's function, or the bytecode), and end
+ * each frame with the IDE traces. Before the first frame. */
+void interpreter_install( void )
 {
-    int n ;
-
-    if ( !*ptr || *ptr == MN_RETURN || *ptr == MN_END || LOCDWORD( r, STATUS ) == STATUS_KILLED )
-    {
-        /* Check for waiting parent */
-        if ( r->called_by && instance_exists( r->called_by ) && ( LOCDWORD( r->called_by, STATUS ) & STATUS_WAITING_MASK ) )
-        {
-            /* We're returning and the parent is waiting: wake it up */
-            if ( r->called_by->stack && ( r->called_by->stack[0] & STACK_RETURN_VALUE ) )
-                r->called_by->stack_ptr[-1] = return_value;
-
-            LOCDWORD( r->called_by, STATUS ) &= ~STATUS_WAITING_MASK;
-        }
-        r->called_by = NULL;
-
-        /* The process should be destroyed immediately, it is a function-type one */
-        /* Run ONEXIT */
-        if (( LOCDWORD( r, STATUS ) & ~STATUS_WAITING_MASK ) != STATUS_DEAD && r->exitcode )
-        {
-            LOCDWORD( r, STATUS ) = STATUS_DEAD;
-            r->codeptr = r->code + r->exitcode;
-            instance_go( r );
-            if ( !instance_exists( r ) ) r = NULL;
-        }
-        else
-        {
-            instance_destroy( r );
-            r = NULL ;
-        }
-    }
-
-    /* Hook */
-    if ( r && instance_pos_execute_hook_count )
-    {
-        for ( n = 0; n < instance_pos_execute_hook_count; n++ )
-            instance_pos_execute_hook_list[n]( r );
-    }
-    /* Hook */
-    if ( r && LOCDWORD( r, STATUS ) != STATUS_KILLED && r->first_run ) r->first_run = 0;
-
-    if ( debug_next && trace_sentence != -1 )
-    {
-        force_debug = 1;
-        debug_next = 0;
-    }
-
-    return return_value;
+    instance_executor = instance_go ;
+    scheduler_frame_end = interpreter_frame_end ;
 }
 
 /* ---------------------------------------------------------------------- */

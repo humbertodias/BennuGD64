@@ -60,6 +60,22 @@ extern int dcb_load( const char * filename ) ;
 extern int dcb_load_from( file * fp, char * dcbname, int offset ) ;
 extern int dcb_load_mem( const void * data, int size, const char * name ) ;
 
+/* One process translated to C by bgdc --native, matched with the loaded
+ * one by index, code size and a hash of the code (native.c). */
+typedef struct
+{
+    const char * name ;
+    int          index ;
+    int          code_size ;    /* words */
+    uint32_t     code_hash ;    /* FNV-1a over the code words */
+    int       ( * func )( INSTANCE * ) ;
+}
+BGD_NATIVE_PROC ;
+
+/* Gives each loaded process that matches its translation its function. */
+extern void     bgd_native_register( const BGD_NATIVE_PROC * table, int count ) ;
+extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
+
 /* The struct copy of the language: nvars variables of the type var, reps
  * times, from src to dst, each string used once more (copy.c). */
 extern int copytypes( void * dst, void * src, DCB_TYPEDEF * var, int nvars, int reps ) ;

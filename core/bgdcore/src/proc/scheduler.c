@@ -40,6 +40,7 @@
 
 #include "bgc_proc.h"
 #include "offsets.h"
+#include "pslang.h"     /* MN_RETURN, MN_END */
 
 /* ---------------------------------------------------------------------- */
 
@@ -208,6 +209,62 @@ int instance_go_one_turn( void )
             return 1 ;
     }
 }
+
+/* Leaves an instance that stopped at ptr: wakes up a waiting caller, runs ONEXIT
+ * or destroys a finished instance, and runs the post-execute hooks. Shared by the
+ * interpreter and the native backend; ONEXIT runs through instance_executor. */
+int instance_go_leave( INSTANCE * r, int * ptr, int return_value )
+{
+    int n ;
+
+    if ( !*ptr || *ptr == MN_RETURN || *ptr == MN_END || LOCDWORD( r, STATUS ) == STATUS_KILLED )
+    {
+        /* Check for waiting parent */
+        if ( r->called_by && instance_exists( r->called_by ) && ( LOCDWORD( r->called_by, STATUS ) & STATUS_WAITING_MASK ) )
+        {
+            /* We're returning and the parent is waiting: wake it up */
+            if ( r->called_by->stack && ( r->called_by->stack[0] & STACK_RETURN_VALUE ) )
+                r->called_by->stack_ptr[-1] = return_value;
+
+            LOCDWORD( r->called_by, STATUS ) &= ~STATUS_WAITING_MASK;
+        }
+        r->called_by = NULL;
+
+        /* The process should be destroyed immediately, it is a function-type one */
+        /* Run ONEXIT */
+        if (( LOCDWORD( r, STATUS ) & ~STATUS_WAITING_MASK ) != STATUS_DEAD && r->exitcode )
+        {
+            LOCDWORD( r, STATUS ) = STATUS_DEAD;
+            r->codeptr = r->code + r->exitcode;
+            instance_executor( r );
+            if ( !instance_exists( r ) ) r = NULL;
+        }
+        else
+        {
+            instance_destroy( r );
+            r = NULL ;
+        }
+    }
+
+    /* Hook */
+    if ( r && instance_pos_execute_hook_count )
+    {
+        for ( n = 0; n < instance_pos_execute_hook_count; n++ )
+            instance_pos_execute_hook_list[n]( r );
+    }
+    /* Hook */
+    if ( r && LOCDWORD( r, STATUS ) != STATUS_KILLED && r->first_run ) r->first_run = 0;
+
+    if ( debug_next && trace_sentence != -1 )
+    {
+        force_debug = 1;
+        debug_next = 0;
+    }
+
+    return return_value;
+}
+
+/* ---------------------------------------------------------------------- */
 
 #ifndef TARGET_EMSCRIPTEN
 int instance_go_all()

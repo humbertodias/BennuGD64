@@ -93,6 +93,11 @@ extern int instance_go_one_turn( void ) ;
 extern int ( * instance_executor )( INSTANCE * r ) ;
 extern int instance_run_native( INSTANCE * r ) ;
 
+/* Leaves an instance that stopped at ptr (a FRAME, a RETURN, its END):
+ * gives a waiting caller the value, runs ONEXIT or destroys a finished
+ * one, runs the post-execute hooks. Gives return_value. */
+extern int instance_go_leave( INSTANCE * r, int * ptr, int return_value ) ;
+
 /* After the hooks at each frame's end, with how many ran (bgdrtm: the
  * traces of the IDE integrations). May be NULL. */
 extern void ( * scheduler_frame_end )( int hooks ) ;

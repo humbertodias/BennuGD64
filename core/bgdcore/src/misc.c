@@ -40,7 +40,6 @@
 #include "dcb.h"
 #include "sysprocs_p.h"
 #include "xstrings.h"
-#include "interpreter_p.h"
 
 #include "fmath.h"
 
@@ -351,10 +350,8 @@ void bgdrtm_entry( int argc, char * argv[] )
     char * os_id;
 #endif
 
-    /* The scheduler (bgdcore) runs the processes through the interpreter,
-     * and ends each frame with the IDE traces. */
-    instance_executor = instance_go ;
-    scheduler_frame_end = interpreter_frame_end ;
+    /* The interpreter, if there is one, is installed before
+     * (interpreter_install, core/bgdrtm/src/interpreter.c). */
 #ifdef TARGET_PS2
     scheduler_hooks_ready = bgdrtm_ps2_video_ready ;
 #endif

@@ -1,12 +1,8 @@
 add_library (
   bgdrtm
   ${MODULES}
-  fmath.c
   sysprocs.c
-  misc.c
   interpreter.c
-  native.c
-  frame_pace.c
   ../../common/debug.c
 )
 target_compile_definitions (bgdrtm PRIVATE __BGDRTM__ DEBUG)
@@ -17,11 +13,13 @@ if (USE_LIBDES)
   target_include_directories (bgdrtm PRIVATE ../../3rdparty/des-4.04b)
 endif ()
 
-# misc_<platform>.c, interpreter_<platform>.c… (cmake/TargetPlatform.cmake).
+# interpreter_<platform>.c (cmake/TargetPlatform.cmake). The start and end of
+# the runtime (misc.c, misc_<platform>.c), the frame pace, fixed point and
+# the installing of translated processes are in bgdcore.
 # The processes (instances, the scheduler, the hooks) and the allocator of
 # their memory (bgd_lowmem.c) are in bgdcore.
 # The folders (dirs.c, dirs_<platform>.c, the glob shims) are in bgdcore.
-bennugd_platform_sources (bgdrtm misc frame_pace interpreter)
+bennugd_platform_sources (bgdrtm interpreter)
 # The file layer (files.c), its I/O backend and the Zeebo and Xbox C library
 # shims are in bgdcore (core/bgdcore/CMakeLists.txt).
 

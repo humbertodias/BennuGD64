@@ -130,20 +130,8 @@ static inline intptr_t * vmn_copy_out( intptr_t * to, const intptr_t * vs, ptrdi
 
 #include "vm_ops.h"
 
-/* One translated process, matched with the loaded one by index, code size and
- * a hash of the code (bgd_native_register in native.c). */
-typedef struct
-{
-    const char * name ;
-    int          index ;
-    int          code_size ;    /* words */
-    uint32_t     code_hash ;    /* FNV-1a over the code words */
-    int       ( * func )( INSTANCE * ) ;
-}
-BGD_NATIVE_PROC ;
-
-extern void     bgd_native_register( const BGD_NATIVE_PROC * table, int count ) ;
-extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
+/* A translated process (BGD_NATIVE_PROC) and bgd_native_register are
+ * bgdcore's (bgc_program.h, core/bgdcore/src/native.c). */
 
 /* Locals of every translated function: the interpreter's, plus the code base
  * and, in mode L, the stack values (VMN_LOCALS_L( size )). */

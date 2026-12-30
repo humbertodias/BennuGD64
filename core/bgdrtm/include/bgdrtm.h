@@ -46,6 +46,9 @@
 /* The program: globaldata, procs, mainproc, procdef_count, dcb (bgdcore). */
 #include "bgc_program.h"
 
+/* Makes the processes run through the interpreter (interpreter.c). */
+extern void interpreter_install( void ) ;
+
 extern char *appname;
 extern char *appexename;
 extern char *appexepath;

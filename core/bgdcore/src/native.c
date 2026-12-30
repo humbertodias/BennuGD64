@@ -9,8 +9,7 @@
 
 #include <stdio.h>
 
-#include "bgdrtm.h"
-#include "vm_native.h"
+#include "bgc_program.h"
 
 /* FNV-1a over the code words, as bgdc computes it (core/bgdc/src/native_c.c). */
 uint32_t bgd_native_code_hash( const int * code, int words )

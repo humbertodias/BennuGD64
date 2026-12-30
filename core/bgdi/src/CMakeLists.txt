@@ -135,10 +135,10 @@ if (BENNUGD_NATIVE_PRG)
       "${CMAKE_SOURCE_DIR}/core"
     )
   endforeach ()
-  # Without the interpreter: bgdi's main and the finding of the modules
-  # (sysprocs.c, the static table of every module) over bgdrtm's libraries
-  # (bgdcore, every module), not bgdrtm; the C stops the build if bgdc left
-  # instructions to the interpreter.
+  # Without the interpreter: bgdi's main and the game's C, which hands
+  # bgdcore the modules the program imports, over bgdrtm's libraries
+  # (bgdcore, the modules: the linker keeps the imported ones), not bgdrtm;
+  # the C stops the build if bgdc left instructions to the interpreter.
   if (BENNUGD_NATIVE_STANDALONE)
     if (NOT STATIC_MODULES OR BENNUGD_LIBRETRO)
       message (FATAL_ERROR "BENNUGD_NATIVE_STANDALONE needs a static build (STATIC_MODULES), and no Libretro core")
@@ -148,7 +148,6 @@ if (BENNUGD_NATIVE_PRG)
     list (REMOVE_ITEM _bgdi_libraries bgdrtm)
     list (REMOVE_ITEM _bgdrtm_libraries bgdrtm)
     set_property (TARGET bgdi PROPERTY LINK_LIBRARIES ${_bgdi_libraries} ${_bgdrtm_libraries})
-    target_sources (bgdi PRIVATE "${CMAKE_SOURCE_DIR}/core/bgdrtm/src/sysprocs.c")
     target_compile_definitions (bgdi PRIVATE BGD_STANDALONE)
     message (STATUS "bgdi is ${_native_prg}, native, without the interpreter")
   else ()

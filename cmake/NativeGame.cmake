@@ -15,10 +15,10 @@
 # that project's C: the property BENNUGD_NATIVE_PROJECT names the folder.
 #
 # With STANDALONE, the executable has no interpreter and does not link bgdrtm:
-# bgdi's main and the finding of the modules (core/bgdrtm/src/sysprocs.c,
-# with the static table of every module) over bgdcore and the modules, all
-# of them. bgdc must have translated every instruction (the C stops the
-# build otherwise). Static builds only (STATIC_MODULES).
+# bgdi's main and the game's C, which hands bgdcore the modules the program
+# imports (fake_dl.h), over bgdcore and the modules: the linker keeps the
+# imported ones. bgdc must have translated every instruction (the C stops
+# the build otherwise). Static builds only (STATIC_MODULES).
 #
 # Only for builds whose bgdc runs on the build machine (not cross builds):
 # bgdc runs at build time.
@@ -88,7 +88,6 @@ function (bennugd_add_native_game name prg)
     # bgdrtm's libraries (bgdcore, every module...), not bgdrtm itself.
     get_target_property (_libraries bgdrtm LINK_LIBRARIES)
     list (REMOVE_ITEM _libraries bgdrtm)
-    list (APPEND _runtime_sources "${CMAKE_SOURCE_DIR}/core/bgdrtm/src/sysprocs.c")
     set (_standalone_definitions BGD_STANDALONE)
   endif ()
 

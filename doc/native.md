@@ -78,9 +78,10 @@ It is a front end to `BENNUGD_NATIVE_PRG`, below.
 
 `--standalone` (`BENNUGD_NATIVE_STANDALONE=ON` with `BENNUGD_NATIVE_PRG`)
 builds the game without the interpreter and without bgdrtm: `bgdi`'s main,
-the finding of the modules (`core/bgdrtm/src/sysprocs.c`, compiled into the
-game with the static table of every module), bgdcore, the modules and the
-game's C. It needs a static build (`STATIC_MODULES`) and every instruction
+bgdcore, the modules the program imports and the game's C. In place of
+bgdrtm's `sysproc_init`, the C hands bgdcore those modules from the static
+table of `fake_dl.h`, which then names only them (`FAKE_DL_ONLY_IMPORTS`,
+`FAKE_DL_IMPORT_<module>`): the linker leaves the others out. It needs a static build (`STATIC_MODULES`) and every instruction
 translated: `bgdc --native` lists the processes with instructions left to
 the interpreter, and their C stops a standalone build (`#error`). The
 scheduler runs each process's function (`instance_run_native`), and native
@@ -414,10 +415,14 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 - Without the interpreter: every program of `tests/native` is also built
   `--standalone` in static builds (`native.standalone.*`) and prints what
   `bgdi` prints; `stackdepth.prg` covers an `ONEXIT` entered in the middle of
-  an expression. `scripts/native.cmake --standalone` built `sched.prg` for
-  Linux, Windows and Zeebo with no interpreter in the executable; Linux (in
-  Docker) and Zeebo (zeebx) print what `bgdi` prints. The ports built as
-  before without it. No other console has been built standalone.
+  an expression. Each links only the modules it imports: `sched.prg`
+  (`mod_say`, `mod_proc`) is 0.4 MB on macOS arm64, against 4.5 MB with the
+  interpreter and every module. `scripts/native.cmake --standalone` built
+  `sched.prg` and the `fire.prg` demo for Linux, Windows and Zeebo with no
+  interpreter in the executable; `sched` prints in Linux (in Docker) and
+  Zeebo (zeebx) what `bgdi` prints, and `fire` draws its fire in zeebx. The
+  ports built as before without it. No other console has been built
+  standalone, and the Windows executables have not been run.
 - `tests/native/model.prg`: copies of structs that hold strings, nested structs
   and arrays of them (each copy keeps its own strings), and `SAVE`, `LOAD`,
   `FWRITE` and `FREAD` of those types. With the program's model in bgdcore,
@@ -581,6 +586,5 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    function is (`instance_executor`), with the program's model (processes,
    globals, types) read from the DCB, and the registration of its modules. A
    native game can be built without the interpreter and bgdrtm
-   (`--standalone`, "Without the interpreter"); it still links every module,
-   through the static table of `fake_dl.h`, not only those it imports, and
-   `bgdc --project` does not offer it yet.
+   (`--standalone`, "Without the interpreter"), with only the modules it
+   imports; `bgdc --project` does not offer it yet.

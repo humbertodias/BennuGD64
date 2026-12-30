@@ -2,4 +2,4 @@
 # the module keeps its exports.
 bennugd_module (blit
   SOURCES libblit.c
-  LINK bgdrtm grbase)
+  LINK bgdcore grbase)

@@ -3,7 +3,7 @@ bennugd_module (render
     librender.c g_fade.c g_frame.c g_stats.c g_instance.c g_object.c g_rects.c g_screen.c
     scaler_hq2x.c scaler_normal.c scaler_scale2x.c scaler_scanline.c
   PLATFORM_SOURCES g_frame
-  LINK ${BENNUGD_SDL3_TARGET} bgdrtm blit video grbase
+  LINK ${BENNUGD_SDL3_TARGET} bgdcore blit video grbase
   IDE_SOURCES g_frame.c g_instance.c)
 
 target_compile_definitions (render PRIVATE __LIBRENDER)

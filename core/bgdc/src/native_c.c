@@ -301,6 +301,9 @@ static int native_depths( PROCDEF * proc, const char * starts, int * depth, char
     return ok ? max : -1 ;
 }
 
+/* Instructions written as VMN_FALLBACK: the interpreter runs them. */
+static int native_untranslated = 0 ;
+
 /* One instruction, after its label. */
 static void native_write_instr( FILE * f, const int * code, int size, int k, const char * starts, int * stubs, int * nstubs )
 {
@@ -363,6 +366,7 @@ static void native_write_instr( FILE * f, const int * code, int size, int k, con
         default:
             /* Not translated: the interpreter runs it (and reports it if unknown). */
             fprintf( f, "VMN_FALLBACK( %d ) ; /* opcode 0x%X */\n", k, op ) ;
+            native_untranslated++ ;
             break ;
     }
 }
@@ -534,6 +538,7 @@ int native_c_write( const char * filename, const char * source, const char * dcb
         return 0 ;
     }
 
+    native_untranslated = 0 ;
     fprintf( f, "/* Written by bgdc --native from %s: compiling the program again replaces it. */\n\n", source ? source : "?" ) ;
     fprintf( f, "#include \"vm_native.h\"\n#include \"bgc.h\"\n\n" ) ;
     /* VMN_FORMAT of the vm_native.h this bgdc was built with. */
@@ -545,7 +550,13 @@ int native_c_write( const char * filename, const char * source, const char * dcb
     for ( n = 0; n < procdef_count; n++ )
     {
         if ( !procs[n]->code.current ) continue ;
-        native_write_proc( f, procs[n], n ) ;
+        {
+            int before = native_untranslated ;
+            native_write_proc( f, procs[n], n ) ;
+            if ( native_untranslated > before )
+                fprintf( stdout, "bgdc --native: %d instructions of %s are left to the interpreter\n",
+                         native_untranslated - before, identifier_name( procs[n]->identifier ) ) ;
+        }
         count++ ;
     }
 
@@ -561,6 +572,13 @@ int native_c_write( const char * filename, const char * source, const char * dcb
     fprintf( f, "};\n\n" ) ;
 
     fprintf( f, "void bgd_native_install( void )\n{\n    bgd_native_register( bgdn_procs, %d ) ;\n}\n\n", count ) ;
+
+    /* A game without the interpreter (BGD_STANDALONE) can't run them. */
+    fprintf( f, "/* Instructions left to the interpreter: %d. */\n", native_untranslated ) ;
+    if ( native_untranslated )
+        fprintf( f, "#ifdef BGD_STANDALONE\n"
+                    "#error \"%d instructions of this program need the interpreter (bgdc --native lists them): build it with bgdi's runtime\"\n"
+                    "#endif\n\n", native_untranslated ) ;
 
     if ( !native_write_dcb( f, dcbname ) )
     {

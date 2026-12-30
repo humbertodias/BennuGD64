@@ -1,6 +1,6 @@
 # Native builds of a BennuGD program (doc/native.md).
 #
-#   bennugd_add_native_game (<name> <file.prg> [OUTPUT_DIR <dir>] [FILES <file>...] [PROJECT])
+#   bennugd_add_native_game (<name> <file.prg> [OUTPUT_DIR <dir>] [FILES <file>...] [PROJECT] [STANDALONE])
 #
 # FILES are embedded in the DCB (bgdc -f), named by their path relative to the
 # folder of <file.prg>, where bgdc runs.
@@ -14,11 +14,17 @@
 # (src/<program>.c, <program>.dcb, its CMake files), and the executable links
 # that project's C: the property BENNUGD_NATIVE_PROJECT names the folder.
 #
+# With STANDALONE, the executable has no interpreter and does not link bgdrtm:
+# bgdi's main and the finding of the modules (core/bgdrtm/src/sysprocs.c,
+# with the static table of every module) over bgdcore and the modules, all
+# of them. bgdc must have translated every instruction (the C stops the
+# build otherwise). Static builds only (STATIC_MODULES).
+#
 # Only for builds whose bgdc runs on the build machine (not cross builds):
 # bgdc runs at build time.
 
 function (bennugd_add_native_game name prg)
-  cmake_parse_arguments (PARSE_ARGV 2 _arg "PROJECT" "OUTPUT_DIR" "FILES")
+  cmake_parse_arguments (PARSE_ARGV 2 _arg "PROJECT;STANDALONE" "OUTPUT_DIR" "FILES")
   if (NOT TARGET bgdc OR NOT TARGET bgdi)
     message (FATAL_ERROR "bennugd_add_native_game needs the bgdc and bgdi targets")
   endif ()
@@ -74,10 +80,21 @@ function (bennugd_add_native_game name prg)
     list (APPEND _runtime_sources "${_source}")
   endforeach ()
   get_target_property (_libraries bgdi LINK_LIBRARIES)
+  set (_standalone_definitions)
+  if (_arg_STANDALONE)
+    if (NOT STATIC_MODULES)
+      message (FATAL_ERROR "bennugd_add_native_game STANDALONE needs STATIC_MODULES")
+    endif ()
+    # bgdrtm's libraries (bgdcore, every module...), not bgdrtm itself.
+    get_target_property (_libraries bgdrtm LINK_LIBRARIES)
+    list (REMOVE_ITEM _libraries bgdrtm)
+    list (APPEND _runtime_sources "${CMAKE_SOURCE_DIR}/core/bgdrtm/src/sysprocs.c")
+    set (_standalone_definitions BGD_STANDALONE)
+  endif ()
 
   add_executable (${name} ${_runtime_sources} "${_c}")
   add_dependencies (${name} bennugd_git_header)
-  target_compile_definitions (${name} PRIVATE __BGDI__ DEBUG BGD_NATIVE)
+  target_compile_definitions (${name} PRIVATE __BGDI__ DEBUG BGD_NATIVE ${_standalone_definitions})
   target_include_directories (${name} PRIVATE
     "${CMAKE_SOURCE_DIR}/core/bgdi/include"
     "${CMAKE_SOURCE_DIR}/core/bgdi/src"

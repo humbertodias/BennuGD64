@@ -166,18 +166,41 @@ static inline intptr_t * vmn_copy_out( intptr_t * to, const intptr_t * vs, ptrdi
     } while ( 0 )
 
 /* Not an instruction start of this process: let the interpreter run it.
- * VMN_FALLBACK_MEM when r->stack is already canonical (mode L's entry). */
+ * VMN_FALLBACK_MEM when r->stack is already canonical (mode L's entry).
+ * A game built without the interpreter (BGD_STANDALONE) reports it and ends
+ * the process instead (bgd_native_no_interpreter, bgdcore's native.c). */
+#ifdef BGD_STANDALONE
+#define VMN_INTERPRET( r )  bgd_native_no_interpreter( r )
+#else
+#define VMN_INTERPRET( r )  instance_go_interpret( r )
+#endif
+
 #define VMN_FALLBACK( off )                                                     \
-    do { VM_SYNC_OUT ; r->codeptr = code + ( off ); return instance_go_interpret( r ); } while ( 0 )
+    do { VM_SYNC_OUT ; r->codeptr = code + ( off ); return VMN_INTERPRET( r ); } while ( 0 )
 
 #define VMN_FALLBACK_MEM( off )                                                 \
-    do { r->codeptr = code + ( off ); return instance_go_interpret( r ); } while ( 0 )
+    do { r->codeptr = code + ( off ); return VMN_INTERPRET( r ); } while ( 0 )
 
 /* Mode L's entry at instruction off, whose depth is d: the interpreter runs
  * it if the stack is not that deep (an ONEXIT entered in the middle of an
  * expression, say); VMN_LOAD then takes the values, one by one. */
+#ifdef BGD_STANDALONE
+/* Without the interpreter: a deeper stack keeps its top d values. Only an
+ * ONEXIT is entered so, below the values of the expression the process died
+ * in, which never goes on; the interpreter would leave them there unread. */
+#define VMN_CHECK_DEPTH( off, d )                                               \
+    do {                                                                        \
+        if ( r->stack_ptr > r->stack + 1 + ( d ) )                              \
+        {                                                                       \
+            memmove( r->stack + 1, r->stack_ptr - ( d ), ( d ) * sizeof( *r->stack ) ) ; \
+            r->stack_ptr = r->stack + 1 + ( d ) ;                               \
+        }                                                                       \
+        if ( r->stack_ptr != r->stack + 1 + ( d ) ) VMN_FALLBACK_MEM( off ) ;   \
+    } while ( 0 )
+#else
 #define VMN_CHECK_DEPTH( off, d )                                               \
     do { if ( r->stack_ptr != r->stack + 1 + ( d ) ) VMN_FALLBACK_MEM( off ) ; } while ( 0 )
+#endif
 
 #define VMN_LOAD( k )       ( vs[( k )] = r->stack[( k ) + 1] )   /* value k; bgdc writes one per value */
 
@@ -278,14 +301,14 @@ static inline intptr_t * vmn_copy_out( intptr_t * to, const intptr_t * vs, ptrdi
             r->stack[0] |= STACK_RETURN_VALUE;                                  \
             VM_SP++;                                                     \
             VM_SYNC_OUT ;                                                       \
-            *VM_SP = instance_go( i );                                          \
+            *VM_SP = instance_executor( i );                                    \
             VM_SYNC_TOP ;                                                       \
         }                                                                       \
         else                                                                    \
         {                                                                       \
             r->stack[0] &= ~STACK_RETURN_VALUE;                                 \
             VM_SYNC_OUT ;                                                       \
-            instance_go( i );                                                   \
+            instance_executor( i );                                             \
         }                                                                       \
         child_is_alive = instance_exists( i );                                  \
         if ( child_is_alive &&                                                  \

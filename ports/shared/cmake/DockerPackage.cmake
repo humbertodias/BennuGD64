@@ -60,7 +60,7 @@ if (NOT "$ENV{BENNUGD_PACKAGE_ICONS}" STREQUAL "")
   endif ()
   append_args (_command -e "BENNUGD_PACKAGE_ICONS=/src/${_icons_rel}")
 endif ()
-append_args (_command -e BENNUGD_NATIVE_FILES -e BENNUGD_PACKAGE_TITLE
+append_args (_command -e BENNUGD_NATIVE_FILES -e BENNUGD_NATIVE_STANDALONE -e BENNUGD_PACKAGE_TITLE
   -e BENNUGD_PACKAGE_NAME -e BENNUGD_PACKAGE_ID)
 
 set (_package_cmake_args "")

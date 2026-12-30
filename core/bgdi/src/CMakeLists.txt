@@ -66,6 +66,7 @@ endif ()
 # bgdi-debug, which stays the interpreter.
 set (BENNUGD_NATIVE_PRG "" CACHE FILEPATH "Build bgdi as this program (.prg, or the .c bgdc --native wrote), native (doc/native.md)")
 set (BENNUGD_NATIVE_FILES "" CACHE STRING "Files to embed in the native program's DCB (bgdc -f), relative to its folder")
+option (BENNUGD_NATIVE_STANDALONE "Build the native program without the interpreter and bgdrtm (static builds)" OFF)
 if (BENNUGD_NATIVE_PRG)
   get_filename_component (_native_prg "${BENNUGD_NATIVE_PRG}" ABSOLUTE)
   if (NOT EXISTS "${_native_prg}")
@@ -134,5 +135,23 @@ if (BENNUGD_NATIVE_PRG)
       "${CMAKE_SOURCE_DIR}/core"
     )
   endforeach ()
-  message (STATUS "bgdi is ${_native_prg}, native")
+  # Without the interpreter: bgdi's main and the finding of the modules
+  # (sysprocs.c, the static table of every module) over bgdrtm's libraries
+  # (bgdcore, every module), not bgdrtm; the C stops the build if bgdc left
+  # instructions to the interpreter.
+  if (BENNUGD_NATIVE_STANDALONE)
+    if (NOT STATIC_MODULES OR BENNUGD_LIBRETRO)
+      message (FATAL_ERROR "BENNUGD_NATIVE_STANDALONE needs a static build (STATIC_MODULES), and no Libretro core")
+    endif ()
+    get_target_property (_bgdi_libraries bgdi LINK_LIBRARIES)
+    get_target_property (_bgdrtm_libraries bgdrtm LINK_LIBRARIES)
+    list (REMOVE_ITEM _bgdi_libraries bgdrtm)
+    list (REMOVE_ITEM _bgdrtm_libraries bgdrtm)
+    set_property (TARGET bgdi PROPERTY LINK_LIBRARIES ${_bgdi_libraries} ${_bgdrtm_libraries})
+    target_sources (bgdi PRIVATE "${CMAKE_SOURCE_DIR}/core/bgdrtm/src/sysprocs.c")
+    target_compile_definitions (bgdi PRIVATE BGD_STANDALONE)
+    message (STATUS "bgdi is ${_native_prg}, native, without the interpreter")
+  else ()
+    message (STATUS "bgdi is ${_native_prg}, native")
+  endif ()
 endif ()

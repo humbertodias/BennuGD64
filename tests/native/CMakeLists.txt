@@ -24,6 +24,21 @@ foreach (_prg IN LISTS _native_programs)
       -P "${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake"
   )
   set_tests_properties (native.${_name} PROPERTIES TIMEOUT 60)
+  # The same game without the interpreter and bgdrtm (static builds).
+  if (STATIC_MODULES)
+    bennugd_add_native_game (standalone_${_name} "${_prg}" ${_files} STANDALONE)
+    get_target_property (_exe standalone_${_name} BENNUGD_NATIVE_GAME)
+    get_target_property (_dcb standalone_${_name} BENNUGD_NATIVE_DCB)
+    add_test (
+      NAME native.standalone.${_name}
+      COMMAND "${CMAKE_COMMAND}"
+        -DBGDI=$<TARGET_FILE:bgdi>
+        -DDCB=${_dcb}
+        -DNATIVE=${_exe}
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake"
+    )
+    set_tests_properties (native.standalone.${_name} PROPERTIES TIMEOUT 60)
+  endif ()
 endforeach ()
 
 # bgdc --project: the C of a project builds and prints what bgdi prints, and

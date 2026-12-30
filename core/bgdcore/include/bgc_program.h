@@ -76,6 +76,10 @@ BGD_NATIVE_PROC ;
 extern void     bgd_native_register( const BGD_NATIVE_PROC * table, int count ) ;
 extern uint32_t bgd_native_code_hash( const int * code, int words ) ;
 
+/* Where a translated process would go on in the interpreter, in a game
+ * built without it (BGD_STANDALONE): reports it and ends the process. */
+extern int bgd_native_no_interpreter( INSTANCE * r ) ;
+
 /* The struct copy of the language: nvars variables of the type var, reps
  * times, from src to dst, each string used once more (copy.c). */
 extern int copytypes( void * dst, void * src, DCB_TYPEDEF * var, int nvars, int reps ) ;

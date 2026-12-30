@@ -826,7 +826,9 @@ fflush(stdout);
 #ifdef TARGET_PS5
     ps5_log_write( "bgdi: entering runtime" );
 #endif
-    interpreter_install() ;
+#ifndef BGD_STANDALONE
+    interpreter_install() ;     /* a standalone game has no interpreter */
+#endif
     bgdrtm_entry( argc, argv );
 
     if ( mainproc )

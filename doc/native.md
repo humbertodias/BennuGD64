@@ -74,6 +74,29 @@ cmake -P scripts/native.cmake switch mygame.prg --icon icon.png
 
 It is a front end to `BENNUGD_NATIVE_PRG`, below.
 
+### Without the interpreter
+
+`--standalone` (`BENNUGD_NATIVE_STANDALONE=ON` with `BENNUGD_NATIVE_PRG`)
+builds the game without the interpreter and without bgdrtm: `bgdi`'s main,
+the finding of the modules (`core/bgdrtm/src/sysprocs.c`, compiled into the
+game with the static table of every module), bgdcore, the modules and the
+game's C. It needs a static build (`STATIC_MODULES`) and every instruction
+translated: `bgdc --native` lists the processes with instructions left to
+the interpreter, and their C stops a standalone build (`#error`). The
+scheduler runs each process's function (`instance_run_native`), and native
+code calls processes through `instance_executor`.
+
+```shell
+cmake -P scripts/native.cmake static mygame.prg --standalone
+```
+
+Where a process would still go on in the interpreter, which a translation
+only does when entered elsewhere than at an instruction, the game reports it
+on stderr and ends that process (`bgd_native_no_interpreter`). An `ONEXIT`
+entered below the values of the expression its process died in keeps going:
+those values, which the interpreter leaves unread, are dropped
+(`VMN_CHECK_DEPTH`).
+
 ### BENNUGD_NATIVE_PRG
 
 `BENNUGD_NATIVE_PRG` builds `bgdi` as that program, native, in any preset. The
@@ -388,6 +411,13 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   modules linking bgdcore alone, `bgdi` prints the same as before, static and
   shared, all ports built it, and Zeebo prints in zeebx what it printed
   before.
+- Without the interpreter: every program of `tests/native` is also built
+  `--standalone` in static builds (`native.standalone.*`) and prints what
+  `bgdi` prints; `stackdepth.prg` covers an `ONEXIT` entered in the middle of
+  an expression. `scripts/native.cmake --standalone` built `sched.prg` for
+  Linux, Windows and Zeebo with no interpreter in the executable; Linux (in
+  Docker) and Zeebo (zeebx) print what `bgdi` prints. The ports built as
+  before without it. No other console has been built standalone.
 - `tests/native/model.prg`: copies of structs that hold strings, nested structs
   and arrays of them (each copy keeps its own strings), and `SAVE`, `LOAD`,
   `FWRITE` and `FREAD` of those types. With the program's model in bgdcore,
@@ -550,9 +580,7 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    in bgdcore, and the interpreter is one way to run a process, as a native
    function is (`instance_executor`), with the program's model (processes,
    globals, types) read from the DCB, and the registration of its modules. A
-   native game embeds its DCB, which bgdcore reads, but still needs the
-   runtime: finding the modules is in bgdrtm, `bgdc --native` does not write
-   the table of its modules in C yet, its C calls processes through
-   `instance_go`, and a process it can't translate falls back to the
-   interpreter. Only without them can a `--project` link bgdcore alone, as
-   BennuGD3 does.
+   native game can be built without the interpreter and bgdrtm
+   (`--standalone`, "Without the interpreter"); it still links every module,
+   through the static table of `fake_dl.h`, not only those it imports, and
+   `bgdc --project` does not offer it yet.

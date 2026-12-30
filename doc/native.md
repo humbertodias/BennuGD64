@@ -374,6 +374,77 @@ instruction the backend does not translate, runs the interpreter instead
 it: they unpack `params[]`, call `bgc_*` and pack the result. Its umbrella
 header is `bgc.h` (`core/include/bgdcore.h` is an older, unrelated header).
 
+### What links what
+
+An arrow goes from a library to the one it links. Before, the modules
+linked bgdrtm, which held the processes, the scheduler, the DCB reader and
+the registration of the modules besides the interpreter. Now the modules
+link bgdcore alone, and bgdrtm keeps the interpreter and the finding of the
+modules:
+
+```mermaid
+flowchart BT
+    subgraph before["Before"]
+        direction BT
+        oc["bgdcore<br/>math, strings, files, drawing"]
+        or["bgdrtm<br/>interpreter, processes, scheduler,<br/>DCB reader, modules' registration"]
+        om["modules"]
+        oi["bgdi"]
+        or --> oc
+        om --> or
+        oi --> or
+    end
+    subgraph now["Now"]
+        direction BT
+        nc["bgdcore<br/>math, strings, files, drawing,<br/>processes, scheduler, program model,<br/>DCB reader, modules' registration, runtime base"]
+        nm["modules<br/>(mod_*, lib*)"]
+        nr["bgdrtm<br/>interpreter (instance_go),<br/>finding the modules (sysproc_init), mnemonics"]
+        ni["bgdi"]
+        nm --> nc
+        nr --> nc
+        nr --> nm
+        ni --> nr
+    end
+```
+
+bgdcore links only the C libraries (zlib, DES or OpenSSL, libm, and SDL on
+PS2, PS3, PS4, Vita, tvOS and the web). Modules also link the modules they
+build on (`mod_grproc` links `render`, `blit`, `video`, `grbase`, `scroll`).
+bgdrtm links every module only in static builds (`STATIC_MODULES`); in a
+shared build it opens them at run time (`dlopen`). bgdc links none of them:
+it has its own copy of what it uses and reads bgdcore's headers for
+`bgdcore_native.h`.
+
+The interpreter is one way to run a process; a native function is the other
+(`instance_executor`). What each executable is made of:
+
+```mermaid
+flowchart LR
+    subgraph interp["bgdi (interpreter)"]
+        direction TB
+        i1["main.c"] --> i2["bgdrtm"] --> i3["all modules"] --> i4["bgdcore"]
+        i2 --> i4
+    end
+    subgraph native["Native game"]
+        direction TB
+        n1["main.c + the game's C<br/>(BGD_NATIVE)"] --> n2["bgdrtm"] --> n3["all modules"] --> n4["bgdcore"]
+        n1 --> n4
+        n2 --> n4
+    end
+    subgraph standalone["Native game, --standalone"]
+        direction TB
+        s1["main.c + the game's C<br/>(BGD_STANDALONE, its own sysproc_init)"] --> s3["imported modules"] --> s4["bgdcore"]
+        s1 --> s4
+    end
+```
+
+A native game runs its processes as C and falls back to the interpreter for
+what bgdc could not translate. A standalone game has no bgdrtm: its C hands
+bgdcore the modules the program imports (`fake_dl.h` with
+`FAKE_DL_ONLY_IMPORTS`), the linker leaves the others out, and bgdc refuses
+the program if any instruction would need the interpreter ("Without the
+interpreter").
+
 `bgdcore_native.h` lists the functions that a native build calls directly:
 name and parameter types as the module exports them, the result type, and the
 C function. For a `SYSCALL` of one of them, `bgdc --native` writes

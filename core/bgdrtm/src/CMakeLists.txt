@@ -2,7 +2,6 @@ add_library (
   bgdrtm
   ${MODULES}
   fmath.c
-  dcbr.c
   sysprocs.c
   misc.c
   interpreter.c

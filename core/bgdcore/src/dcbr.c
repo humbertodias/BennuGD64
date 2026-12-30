@@ -36,16 +36,19 @@
 #include <direct.h>
 #define strcasecmp _stricmp
 #endif
-#include "bgdrtm.h"
+#include "bgc_program.h"
+#include "bgc_proc.h"
+#include "bgc_modules.h"
 #include "bgd_lowmem.h"
-#include "dcb.h"
 #include "dirs.h"
 #include "files.h"
 #include "xstrings.h"
 
-
-/* --------------------------------------------------------------------------- */
-
+/*
+ * Reads a DCB, from a file or from memory (the one a native build embeds),
+ * into the program's model (bgc_program.h), the model of the locals
+ * (bgc_proc.h), the strings and the embedded files.
+ */
 
 /* ---------------------------------------------------------------------- */
 

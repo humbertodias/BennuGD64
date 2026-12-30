@@ -48,7 +48,7 @@
 
 /* ---------------------------------------------------------------------- */
 
-/* Debe existir un header bgdrtm.h */
+/* The internal system functions (copy.c). */
 extern int bgd_copy_struct( INSTANCE * my, intptr_t * params ) ;
 extern int bgd_internal_memcopy( INSTANCE * my, intptr_t * params ) ;
 extern int bgd_internal_copy_string_array( INSTANCE * my, intptr_t * params ) ;

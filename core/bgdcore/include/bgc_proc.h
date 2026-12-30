@@ -30,9 +30,10 @@
  * The processes (doc/native.md): the instances with their memory and their
  * lists (proc/instance.c), the scheduler that runs one FRAME of every
  * process (proc/scheduler.c), the hooks the modules give them, and the model
- * of the locals every instance starts from. bgdrtm fills the model from the
- * DCB (dcbr.c), fills the hooks as it loads the modules (sysprocs.c) and
- * gives the scheduler its way to run a process (the bytecode interpreter).
+ * of the locals every instance starts from. The DCB's reader fills the
+ * model (dcbr.c), the modules' registration the hooks (modules.c), and
+ * bgdrtm gives the scheduler its way to run a process (the bytecode
+ * interpreter).
  */
 
 #ifndef __BGC_PROC_H

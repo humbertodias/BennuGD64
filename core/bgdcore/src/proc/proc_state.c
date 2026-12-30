@@ -27,8 +27,9 @@
  */
 
 /*
- * The state of the processes that bgdrtm fills: the model of the locals
- * (from the DCB, dcbr.c) and the hooks of the modules (sysprocs.c).
+ * The state of the processes that loading a program fills: the model of
+ * the locals (from the DCB, dcbr.c) and the hooks of the modules
+ * (modules.c).
  * bgc_proc.h.
  */
 

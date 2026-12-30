@@ -29,8 +29,8 @@
 /*
  * The program (doc/native.md): its processes (procs, PROCDEF), its globals,
  * its types and variables by name (the varspaces of the DCB_HEADER dcb),
- * its identifiers and the system functions it calls. bgdrtm fills it from
- * the DCB (dcbr.c). The copies of structs that hold strings (copy.c) and
+ * its identifiers and the system functions it calls, read from the DCB
+ * (dcbr.c). The copies of structs that hold strings (copy.c) and
  * SAVE and LOAD (varspace_file.c) walk its types.
  */
 
@@ -53,6 +53,12 @@ extern int procdef_count ;
 /* The system functions the program calls, by name and code (the code a
  * SYSCALL carries). */
 extern DCB_SYSPROC_CODE2 * sysproc_code_ref ;
+
+/* Reads a DCB (dcbr.c) into the model: from a file, from an open file at
+ * an offset (a DCB after a stub), or from memory. 0 if it is not one. */
+extern int dcb_load( const char * filename ) ;
+extern int dcb_load_from( file * fp, char * dcbname, int offset ) ;
+extern int dcb_load_mem( const void * data, int size, const char * name ) ;
 
 /* The struct copy of the language: nvars variables of the type var, reps
  * times, from src to dst, each string used once more (copy.c). */

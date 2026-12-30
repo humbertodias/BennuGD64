@@ -14,6 +14,55 @@ In CMake, `bennugd_add_native_game (<name> <file.prg>)` (`cmake/NativeGame.cmake
 adds a target that builds `<name>`, the native game. `tests/native/CMakeLists.txt`
 uses it for every program in that folder.
 
+## Trying it locally
+
+From the checkout, with the `static` preset (`build-static`):
+
+```shell
+cmake --preset static && cmake --build build-static -j8
+ctest --test-dir build-static                                  # all the tests
+ctest --test-dir build-static -R standalone.sched --output-on-failure
+```
+
+Each program of `tests/native` is built three ways and its output compared
+with `bgdi` running its DCB: `native.<name>` (with the interpreter),
+`native.standalone.<name>` (without it, "Without the interpreter") and, for
+`time.prg`, `native.project` and `native.standalone.project` (`bgdc --project`).
+
+A game of your own, on this machine (`out/static/` next to the program):
+
+```shell
+cmake -P scripts/native.cmake static mygame.prg --local                 # with the interpreter
+cmake -P scripts/native.cmake static mygame.prg --local --standalone    # without it
+build-static/core/bgdc/src/bgdc --native mygame.c -o mygame.dcb mygame.prg   # only the C
+```
+
+A C project ("A C project"), and a port in Docker ("A port with a native
+game"):
+
+```shell
+build-static/core/bgdc/src/bgdc --project mygame --standalone mygame.prg
+cmake -S mygame -B mygame/build && cmake --build mygame/build    # mygame/build/game/
+cmake -P mygame/build.cmake zeebo                                # mygame/out/zeebo/
+cmake -P scripts/native.cmake zeebo mygame.prg --standalone      # out/zeebo-package/
+```
+
+On Zeebo, zeebx runs the package (`cd out/zeebo-package && zeebx run
+mod/bgdi/bgdi.mod --seconds=20 --no-network`); `say` goes to the semihosting
+log of its report, which shows the first 40 lines only ("Running on a
+target").
+
+`tests/native/compare_interpreters.cmake` compares two `bgdi` (one built
+before a change, say) on every program of `tests/native` and prints "same"
+or "DIFFERS" for each; `-DSHARED=ON` for a `shared` build, run from its
+install folder:
+
+```shell
+cmake -DBGDC=build-static/core/bgdc/src/bgdc -DOLD=/path/to/old/bgdi \
+      -DNEW=build-static/core/bgdi/src/bgdi -DWORK=/tmp/compare \
+      -P tests/native/compare_interpreters.cmake
+```
+
 ## A port with a native game
 
 `scripts/native.cmake` takes a program from any folder and leaves the game,
@@ -241,6 +290,13 @@ A process is replaced only if its loaded code has the size and hash
 (FNV-1a over the code words) recorded in the C; otherwise it runs interpreted
 and the runtime prints a warning on stderr.
 
+The C is compiled with `-ffp-contract=off` (GCC and Clang,
+`bennugd_native_c_options` in `cmake/NativeGame.cmake`): the interpreter
+rounds after each float instruction, and a multiply and an add fused into
+one instruction (FMA, which GCC makes by default on arm64) round once, so
+`f * 3.7 + n` came out different in the last digits (`math.prg`, Linux arm64).
+A C compiled another way must keep that off.
+
 ### The generated C
 
 Each process becomes `bgdn_proc_<index>( INSTANCE * r )`. The interpreter's
@@ -434,6 +490,12 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   `native.standalone.project_files`) prints what `bgdi` prints; built with
   its own CMakeLists (`sched.prg`, `static`, locally) and its `build.cmake`
   (Zeebo, in Docker), it printed what `bgdi` prints.
+- Without a display (Linux in Docker, CI), SDL starts no video and the
+  graphics modules' frame hook locked a screen that did not exist: `bgdi`
+  crashed on `gfx.prg` and `runtime.prg`, the first tests to load those
+  modules without a video mode. The lock now fails without a screen
+  (`gr_lock_screen`), and the frame is not drawn. In the Linux image (arm64
+  here), every test passes.
 - `tests/native/model.prg`: copies of structs that hold strings, nested structs
   and arrays of them (each copy keeps its own strings), and `SAVE`, `LOAD`,
   `FWRITE` and `FREAD` of those types. With the program's model in bgdcore,

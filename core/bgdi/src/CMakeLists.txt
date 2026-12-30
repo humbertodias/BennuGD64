@@ -68,6 +68,7 @@ set (BENNUGD_NATIVE_PRG "" CACHE FILEPATH "Build bgdi as this program (.prg, or 
 set (BENNUGD_NATIVE_FILES "" CACHE STRING "Files to embed in the native program's DCB (bgdc -f), relative to its folder")
 option (BENNUGD_NATIVE_STANDALONE "Build the native program without the interpreter and bgdrtm (static builds)" OFF)
 if (BENNUGD_NATIVE_PRG)
+  include ("${CMAKE_SOURCE_DIR}/cmake/NativeGame.cmake")   # bennugd_native_c_options
   get_filename_component (_native_prg "${BENNUGD_NATIVE_PRG}" ABSOLUTE)
   if (NOT EXISTS "${_native_prg}")
     message (FATAL_ERROR "BENNUGD_NATIVE_PRG: ${_native_prg} does not exist")
@@ -121,6 +122,7 @@ if (BENNUGD_NATIVE_PRG)
       continue ()
     endif ()
     target_sources (${_native_target} PRIVATE "${_native_c}")
+    bennugd_native_c_options ("${_native_c}")
     target_compile_definitions (${_native_target} PRIVATE BGD_NATIVE)
     # The C calls bgdcore directly (bgdcore_native.h). Each target keeps the
     # signature of its other target_link_libraries: bgdi's plain, the PS5

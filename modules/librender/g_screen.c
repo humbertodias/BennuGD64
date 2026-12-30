@@ -150,6 +150,10 @@ int gr_lock_screen()
 {
     if ( screen_locked ) return 1 ;
 
+    /* No video (SDL could not start any, as in a container without a
+       display): nothing to lock or draw on. */
+    if ( !screen || ( scale_resolution != -1 && !scale_screen ) ) return -1 ;
+
     screen_locked = 1 ;
 
     if ( scale_resolution != -1 )

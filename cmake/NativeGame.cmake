@@ -23,6 +23,15 @@
 # Only for builds whose bgdc runs on the build machine (not cross builds):
 # bgdc runs at build time.
 
+# The C bgdc writes rounds each float operation as the interpreter does, one
+# instruction at a time: no fused multiply-add, which GCC makes by default on
+# arm64 (-ffp-contract=fast) and which rounds once where the interpreter
+# rounds twice. Set where the target that compiles the C is made.
+function (bennugd_native_c_options c)
+  set_source_files_properties ("${c}" PROPERTIES COMPILE_OPTIONS
+    "$<$<C_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>")
+endfunction ()
+
 function (bennugd_add_native_game name prg)
   cmake_parse_arguments (PARSE_ARGV 2 _arg "PROJECT;STANDALONE" "OUTPUT_DIR" "FILES")
   if (NOT TARGET bgdc OR NOT TARGET bgdi)
@@ -96,6 +105,7 @@ function (bennugd_add_native_game name prg)
   endif ()
 
   add_executable (${name} ${_runtime_sources} "${_c}")
+  bennugd_native_c_options ("${_c}")
   add_dependencies (${name} bennugd_git_header)
   target_compile_definitions (${name} PRIVATE __BGDI__ DEBUG BGD_NATIVE ${_standalone_definitions})
   target_include_directories (${name} PRIVATE

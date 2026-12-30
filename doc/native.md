@@ -203,7 +203,7 @@ RetroArch -L <core> <package> --max-frames=900 --max-frames-ss --max-frames-ss-p
 | PS3 | RPCS3 (`--no-gui bgdi.elf`, the file in `dev_hdd0/tmp`) | same as the host, after the fix below |
 | Vita | Vita3K (`Vita3K bennugd64.vpk` installs and runs it, the file in `ux0:data/bennugd64`) | same as the host |
 | PS2 | PCSX2 (RetroArch core) | not seen: the core boots the disc but shows nothing, with the interpreter's package too |
-| Zeebo | zeebx (`zeebx run mod/bgdi/bgdi.mod --seconds=6`, the `bennugd` branch of `humbertodias/zeebx-emu`; `say` goes to its semihosting log) | `tests/native` `time.prg`: same as the interpreter's package in zeebx (both differ from the host only in the clock and the time zone); `stackdepth.prg`, `reuse.prg`, `strswitch.prg`: same as the host |
+| Zeebo | zeebx (`zeebx run mod/bgdi/bgdi.mod --seconds=6`, the `bennugd` branch of `humbertodias/zeebx-emu`; `say` goes to its semihosting log, of which the report shows the first 40 lines: a program that prints more seems to stop there, but goes on) | every program of `tests/native`, with the report showing the whole log: same as the host, except `time.prg` (the clock and the time zone, as the interpreter's package), `rand.prg` (another C library's `rand()`) and `os_id` in `runtime.prg` |
 
 On PS3, every float parameter of a system function came out as 0 or NaN,
 with the interpreter as well: the modules read `params[k]` through a
@@ -455,8 +455,8 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   program of `tests/native`, and so does the shared build (`shared` preset)
   against one built from before the moves, `shared/mathi.prg` included. All 19
   ports and the libretro core built it; on Zeebo, in zeebx, it prints what
-  the host prints up to triple DES, where it stops, as the Zeebo interpreter
-  from before did too.
+  the host prints, triple DES included (it seemed to stop there: zeebx's
+  report shows only the first 40 lines of the log).
 - `tests/native/strlife.prg`: the life of the strings. It reads the slot
   numbers string variables hold to see that the table does not grow while
   thousands of strings are made and let go (assignments, arrays and types,
@@ -469,7 +469,15 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   moved into bgdcore, and again with the folders, `bgdi` prints the same as
   before on every program of `tests/native`; all 19 ports built the program native in Docker, and on
   Zeebo it printed in zeebx the same as the Zeebo interpreter from before the
-  move (folders, moving and removing fail there, before and after).
+  move (folders, moving and removing failed there, before and after). The
+  Zeebo port now does them through BREW's `IFileMgr` (`ports/zeebo/README.md`),
+  and the program prints in zeebx what the host prints. On the consoles
+  whose C library has no `glob(3)` (`nx_glob.c`: Switch, Dreamcast, Wii, PS2,
+  Vita, PS3, PS4, PS5, Zeebo), a pattern without a folder gave names with a
+  `.` in front (`.moved.txt`), so `GLOB` saw no folders or sizes, and a
+  pattern with letters matched nothing (`DIRREAD` makes each letter a
+  `[aA]` class, which it did not read); both are fixed, and checked in zeebx
+  only.
 - `tests/native/strswitch.prg`: a string `switch` with 10000 strings alive.
   `CASE` on strings also discarded the value under the stack, at the top of
   a statement the stack's header (8192 on 64-bit hosts), taken for a string
@@ -569,6 +577,10 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 - No debugger: `bgdi-debug`, `--debug` and breakpoints use the interpreter.
   `SENTENCE` only records the line for error messages.
 - `bgdc --libmode` libraries (`.dcl`) are not translated.
+- `GET_ID(TYPE main)` gives every process, as `GET_ID(0)` does: `MAIN` is the
+  first process bgdc makes (`core/bgdc/src/main.c`), so its type is 0, which
+  `GET_ID` takes as any (`bgc_proc_get_id`). The code is the one `mod_proc`
+  had; it has not been compared with BennuGD's.
 - A pointer store still converts addresses (`bgd_vm_ptr`) where the low arena
   is used (64-bit macOS); processes with `CALL` label stay in mode P.
 

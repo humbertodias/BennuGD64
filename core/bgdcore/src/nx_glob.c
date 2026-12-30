@@ -24,6 +24,34 @@
 #define GLOB_NOMATCH (-3)
 #endif
 
+/* A bracket class at pat ('['): the end of the class in *end; 0 if c is in
+ * it. Ranges (a-z) and negation ([!...], [^...]) as in fnmatch(3); a class
+ * without its ']' is a plain '['. dirs.c writes [aA] for each letter. */
+static int nx_class( const char * pat, char c, const char ** end )
+{
+    const char * p = pat + 1;
+    int negate = 0, found = 0;
+
+    if ( *p == '!' || *p == '^' ) { negate = 1; p++; }
+    if ( *p == ']' ) { found = ( c == ']' ); p++; }   /* a leading ']' is itself */
+    for ( ; *p && *p != ']'; p++ )
+    {
+        if ( p[1] == '-' && p[2] && p[2] != ']' )
+        {
+            if ( ( unsigned char ) c >= ( unsigned char ) p[0] && ( unsigned char ) c <= ( unsigned char ) p[2] ) found = 1;
+            p += 2;
+        }
+        else if ( *p == c ) found = 1;
+    }
+    if ( !*p )      /* no ']': a plain '[' */
+    {
+        *end = pat;
+        return c == '[' ? 0 : 1;
+    }
+    *end = p;
+    return found != negate ? 0 : 1;
+}
+
 /* newlib on some KOS/libnx trees has fnmatch.h but no fnmatch(). */
 static int nx_fnmatch( const char * pat, const char * str )
 {
@@ -42,6 +70,13 @@ static int nx_fnmatch( const char * pat, const char * str )
             if ( !*str ) return 1;
             continue;
         }
+        if ( *pat == '[' )
+        {
+            const char * end;
+            if ( !*str || nx_class( pat, *str, &end ) ) return 1;
+            pat = end;
+            continue;
+        }
         if ( *pat != *str ) return 1;
         if ( !*pat ) return 0;
     }
@@ -52,6 +87,7 @@ int glob( const char * pattern, int flags, int ( * errfunc )( const char * epath
     char * slash;
     char * dir;
     const char * pat;
+    const char * prefix;
     DIR * dp;
     struct dirent * ent;
     size_t cap = 8;
@@ -117,6 +153,10 @@ int glob( const char * pattern, int flags, int ( * errfunc )( const char * epath
     }
 #endif
 
+    /* A pattern without a folder lists "." and gives the bare names, as
+       glob(3) does: "." + name would be ".name". */
+    prefix = ( !slash && !strcmp( dir, "." ) ) ? "" : dir;
+
     dp = opendir( dir );
     if ( !dp )
     {
@@ -133,7 +173,7 @@ int glob( const char * pattern, int flags, int ( * errfunc )( const char * epath
         if ( ent->d_name[0] == '.' && ( ent->d_name[1] == '\0' || ( ent->d_name[1] == '.' && ent->d_name[2] == '\0' ) ) )
             continue;
         if ( nx_fnmatch( pat, ent->d_name ) != 0 ) continue;
-        n = strlen( dir ) + strlen( ent->d_name ) + 1;
+        n = strlen( prefix ) + strlen( ent->d_name ) + 1;
         full = malloc( n );
         if ( !full )
         {
@@ -142,7 +182,7 @@ int glob( const char * pattern, int flags, int ( * errfunc )( const char * epath
             globfree( pglob );
             return GLOB_NOSPACE;
         }
-        snprintf( full, n, "%s%s", dir, ent->d_name );
+        snprintf( full, n, "%s%s", prefix, ent->d_name );
         if ( pglob->gl_pathc + 1 >= cap )
         {
             char ** nv;

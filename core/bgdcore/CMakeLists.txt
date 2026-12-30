@@ -9,7 +9,7 @@ add_library (bgdcore ${MODULES} src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src
   src/gfx/g_blendop.c src/gfx/g_conversion.c src/gfx/g_blit.c src/gfx/g_pixel.c
   src/gfx/libdraw.c src/gfx/libfont.c src/gfx/g_effects.c src/gfx/g_path.c
   ../common/b_crypt.c
-  src/proc/instance.c src/proc/scheduler.c src/proc/proc_state.c src/bgd_lowmem.c)
+  src/proc/instance.c src/proc/scheduler.c src/proc/proc_state.c src/proc/signals.c src/proc/timers.c src/bgd_lowmem.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # Drawing in software (src/gfx): bitmaps, pixel formats, palettes and blend
 # tables (libgrbase.h), with the handles that modules give the scripts
@@ -59,6 +59,8 @@ endif ()
 # memory and lists, the scheduler that runs one FRAME of every process, the
 # hooks the modules give them and the model of the locals, which bgdrtm
 # fills from the DCB; bgdrtm gives the scheduler the bytecode interpreter.
+# The engines of mod_proc (signals.c) and mod_timers (timers.c), whose
+# modules read the parameters and the clock.
 # Their memory comes from bgd_lowmem.c (core/include/bgd_lowmem.h): low
 # addresses where pointers must fit in 32 bits, with bgd_lowmem_<platform>.c
 # on PS4 and PS5.

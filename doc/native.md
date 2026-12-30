@@ -318,6 +318,7 @@ So far bgdcore holds:
 | the folders | `dirs.c` (`core/include/dirs.h`: the working folder, making and removing folders and files, listing a pattern) with `rmdir` and the working folder for the platform (`dirs_native.c`, `dirs_<platform>.c`) and `glob(3)` where the C library has none (`nx_glob.c`, `xbox360_glob.c`); `mod_dir`'s glue keeps the handles and fills the `FILEINFO` globals | none |
 | drawing in software | `src/gfx` (headers in `include/gfx`): `libgrbase`'s bitmaps, pixel formats, palettes and blend tables with the handles modules give scripts (`bgd_handles.c`), `libblit`'s blits (with `g_blit_<platform>.c`), `libdraw`'s primitives, `libfont`'s fonts, the effects of `mod_effects` and the path finding of `mod_path`. The libraries keep their exports (`libgrbase` also the `ALPHA_STEPS` global, which bgdcore reads through `gr_alpha_steps`); `libdraw` stays as an empty module, since DCBs import it by name; `mod_effects` and `mod_path` read their parameters. `mod_blendop` was already glue over the blend tables | none: they take bitmaps |
 | DES | `core/common/b_crypt.c` (`mod_crypt`'s engine), over libdes or OpenSSL; bgdc also compiles it | none: they take handles |
+| the processes | `src/proc` (`include/bgc_proc.h`): the instances with their memory, lists and family (`instance.c`), the scheduler that runs one `FRAME` of every process by priority with the modules' frame hooks (`scheduler.c`), the hooks the modules give processes and the model of the locals every instance starts from (`proc_state.c`), and the allocator of their memory (`bgd_lowmem.c`, low addresses where pointers must fit in 32 bits, with `bgd_lowmem_<platform>.c` on PS4 and PS5). bgdrtm fills the model from the DCB and the hooks as it loads the modules, and gives the scheduler the interpreter (`instance_executor`, set in `bgdrtm_entry`); without it, a process runs its native function only. `mod_proc` and `mod_timers` stay modules | none: they are the runtime's own |
 | the strings | `strings.c` (`core/include/xstrings.h`): the table of string slots with their usage counts that bgdrtm and every module use, the DCB's literals, and the character tables of `UCASE` and `LCASE` (`core/common/xctype.c`, which bgdc also compiles) | none: they are the runtime's own |
 
 String arguments (`S` in the table) reach the C function as `const char *`;
@@ -373,7 +374,8 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   one process, a tree, a type and all, `SIGNAL_ACTION`, states,
   `LET_ME_ALONE`, `ONEXIT` and `EXIT` with a code. With the scheduler apart
   from the interpreter, `bgdi` prints the same as before, static and shared,
-  all ports built it, and Zeebo prints in zeebx what it printed before.
+  all ports built it, and Zeebo prints in zeebx what it printed before; and
+  again with the processes moved into bgdcore.
 - `tests/native/gfx.prg`: drawing in maps of 8, 16 and 32 bits without a
   video mode (primitives, the system font, blits with angle, size, mirrors
   and translucency, every effect and blur, blend tables, paths, DES and
@@ -519,9 +521,10 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
    strings the modules build on, drawing in software (bitmaps, blits,
    primitives, fonts, effects, paths) and DES. The rest reach further into the
    runtime: `mod_proc` and `mod_timers` (instances), and video, rendering,
-   scroll, sound and input (SDL). The scheduler (one frame of every process
-   by priority, with the modules' frame hooks) is already apart from the
-   interpreter, in `core/bgdrtm/src/scheduler.c`; the interpreter is one way
-   to run a process, as a native function is (`instance_go`). A native game needs the DCB and the runtime until processes,
-   `FRAME` and the module state live in bgdcore too: only then can a
+   scroll, sound and input (SDL). The processes (instances and the scheduler
+   that runs one frame of every process, with the modules' frame hooks) are
+   in bgdcore, and the interpreter is one way to run a process, as a native
+   function is (`instance_executor`). A native game still needs the DCB and
+   the runtime until the model of the processes and globals, `mod_proc`,
+   `mod_timers` and the module state come without them: only then can a
    `--project` link bgdcore alone, as BennuGD3 does.

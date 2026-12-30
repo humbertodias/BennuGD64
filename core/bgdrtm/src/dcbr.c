@@ -49,10 +49,7 @@
 /* --------------------------------------------------------------------------- */
 
 void * globaldata = 0 ;
-void * localdata  = 0 ;
-int    local_size = 0 ;
-int  * localstr   = 0 ;
-int    local_strings = 0 ;
+/* The model of the locals (localdata...) is in bgdcore (bgc_proc.h). */
 
 PROCDEF * procs = NULL ;
 PROCDEF * mainproc = NULL ;

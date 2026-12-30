@@ -37,10 +37,8 @@
 #endif
 
 #include "offsets.h"
-#include "bgdrtm.h"
 #include "bgd_lowmem.h"
-#include "sysprocs_p.h"
-#include "instance.h"
+#include "bgc_proc.h"
 #include "xstrings.h"
 
 #undef STACK_SIZE

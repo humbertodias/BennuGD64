@@ -8,7 +8,8 @@ add_library (bgdcore ${MODULES} src/bgc_math.c src/bgc_mathi.c src/bgc_mem.c src
   src/gfx/g_base.c src/gfx/g_bitmap.c src/gfx/g_clear.c src/gfx/g_grlib.c src/gfx/g_pal.c
   src/gfx/g_blendop.c src/gfx/g_conversion.c src/gfx/g_blit.c src/gfx/g_pixel.c
   src/gfx/libdraw.c src/gfx/libfont.c src/gfx/g_effects.c src/gfx/g_path.c
-  ../common/b_crypt.c)
+  ../common/b_crypt.c
+  src/proc/instance.c src/proc/scheduler.c src/proc/proc_state.c src/bgd_lowmem.c)
 target_include_directories (bgdcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # Drawing in software (src/gfx): bitmaps, pixel formats, palettes and blend
 # tables (libgrbase.h), with the handles that modules give the scripts
@@ -54,11 +55,19 @@ if (BENNUGD_PLATFORM_XBOX)
   target_sources (bgdcore PRIVATE "${CMAKE_SOURCE_DIR}/ports/xbox/src/xbox_compat.c")
 endif ()
 
+# The processes (src/proc, include/bgc_proc.h): the instances with their
+# memory and lists, the scheduler that runs one FRAME of every process, the
+# hooks the modules give them and the model of the locals, which bgdrtm
+# fills from the DCB; bgdrtm gives the scheduler the bytecode interpreter.
+# Their memory comes from bgd_lowmem.c (core/include/bgd_lowmem.h): low
+# addresses where pointers must fit in 32 bits, with bgd_lowmem_<platform>.c
+# on PS4 and PS5.
+#
 # The folders (dirs.c, core/include/dirs.h, mod_dir's engine): rmdir and the
 # working folder for the platform (dirs_native.c, or dirs_<platform>.c in
 # ports/<platform>/src, cmake/TargetPlatform.cmake), and glob(3) where the C
 # library has none.
-bennugd_platform_sources (bgdcore dirs g_blit)
+bennugd_platform_sources (bgdcore dirs g_blit bgd_lowmem)
 if (NOT BENNUGD_TARGET_PLATFORM MATCHES "^(wii|xbox360)$")
   target_sources (bgdcore PRIVATE src/dirs_native.c)
 endif ()

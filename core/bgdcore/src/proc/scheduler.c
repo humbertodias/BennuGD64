@@ -31,21 +31,15 @@
  * hooks of the modules (instance_go_one_turn), and the loop of frames until
  * the last process ends (instance_go_all; the web has its own,
  * ports/wasm/src/interpreter_emscripten.c). Each process runs through
- * instance_go (interpreter.c): its native function or the bytecode.
+ * instance_executor: its native function, or, as bgdrtm sets it, the
+ * bytecode (instance_go, core/bgdrtm/src/interpreter.c).
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "bgdrtm.h"
-#include "instance.h"
+#include "bgc_proc.h"
 #include "offsets.h"
-#include "sysprocs_p.h"   /* the hooks of the modules */
-#include "interpreter_p.h"
-
-#ifdef TARGET_PS2
-#include "misc_ps2.h"
-#endif
 
 /* ---------------------------------------------------------------------- */
 
@@ -62,7 +56,23 @@ INSTANCE * trace_instance = NULL;
 
 /* ---------------------------------------------------------------------- */
 
+int ( * instance_executor )( INSTANCE * r ) = instance_run_native ;
+void ( * scheduler_frame_end )( int hooks ) = NULL ;
+int ( * scheduler_hooks_ready )( void ) = NULL ;
+
+/* ---------------------------------------------------------------------- */
+
 static INSTANCE * last_instance_run = NULL;
+
+/* ---------------------------------------------------------------------- */
+
+/* A process translated to C runs its own function (doc/native.md). Without
+ * the interpreter, a process without one ends. */
+int instance_run_native( INSTANCE * r )
+{
+    if ( r && r->proc && r->proc->native ) return r->proc->native( r );
+    return 0 ;
+}
 
 
 /* Run until one FRAME is complete (all processes framed + hooks).
@@ -135,7 +145,7 @@ int instance_go_one_turn( void )
 
             last_instance_run = NULL;
 
-            instance_go( i );
+            instance_executor( i );
 
             if ( force_debug )
             {
@@ -180,16 +190,15 @@ int instance_go_one_turn( void )
             /* Hook */
             if ( handler_hook_count )
             {
-#ifdef TARGET_PS2
-                /* First turn returns no instance (priority iterator). Hooks
-                 * would SDL_GetTicks / draw before SET_MODE and hang. */
-                if ( !bgdrtm_ps2_video_ready() )
+                /* PS2: the first turn returns no instance (priority
+                 * iterator). Hooks would SDL_GetTicks / draw before SET_MODE
+                 * and hang (bgdrtm_ps2_video_ready). */
+                if ( scheduler_hooks_ready && !scheduler_hooks_ready() )
                     return 1;
-#endif
                 for ( n = 0; n < handler_hook_count; n++ )
                     handler_hook_list[n].hook();
             }
-            interpreter_frame_end( handler_hook_count );
+            if ( scheduler_frame_end ) scheduler_frame_end( handler_hook_count );
             /* Hook */
 
             return 1 ;

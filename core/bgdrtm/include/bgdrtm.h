@@ -43,10 +43,6 @@
 /* --------------------------------------------------------------------------- */
 
 extern void * globaldata ;
-extern void * localdata ;
-extern int    local_size ;
-extern int  * localstr ;
-extern int    local_strings ;
 
 extern PROCDEF * procs ;
 extern PROCDEF * mainproc ;
@@ -59,17 +55,9 @@ extern char *appexefullpath;
 
 extern int debug ;          /* 1 if running in debug mode                    */
 
-/* Trace */
-extern int debug_mode;
-
-extern int exit_value;
-extern int must_exit;
-
-extern int force_debug;
-extern int debug_next;
-
-extern int trace_sentence;
-extern INSTANCE * trace_instance;
+/* The model of the locals, the hooks, the ending and the debugger state
+ * of the processes (bgdcore). */
+#include "bgc_proc.h"
 
 /* --------------------------------------------------------------------------- */
 

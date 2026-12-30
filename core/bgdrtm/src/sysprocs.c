@@ -53,29 +53,7 @@ extern int bgd_internal_copy_string_array( INSTANCE * my, intptr_t * params ) ;
 
 extern DCB_SYSPROC_CODE2 * sysproc_code_ref ;
 
-HOOK * handler_hook_list = NULL ;
-int handler_hook_allocated = 0 ;
-int handler_hook_count = 0 ;
-
-INSTANCE_HOOK * instance_create_hook_list = NULL ;
-int instance_create_hook_allocated = 0 ;
-int instance_create_hook_count = 0 ;
-
-INSTANCE_HOOK * instance_destroy_hook_list = NULL ;
-int instance_destroy_hook_allocated = 0 ;
-int instance_destroy_hook_count = 0 ;
-
-INSTANCE_HOOK * instance_pre_execute_hook_list = NULL ;
-int instance_pre_execute_hook_allocated = 0 ;
-int instance_pre_execute_hook_count = 0 ;
-
-INSTANCE_HOOK * instance_pos_execute_hook_list = NULL ;
-int instance_pos_execute_hook_allocated = 0 ;
-int instance_pos_execute_hook_count = 0 ;
-
-INSTANCE_HOOK * process_exec_hook_list = NULL ;
-int process_exec_hook_allocated = 0 ;
-int process_exec_hook_count = 0 ;
+/* The hooks of the processes are in bgdcore (bgc_proc.h). */
 
 FN_HOOK * module_initialize_list = NULL ;
 int module_initialize_allocated = 0 ;

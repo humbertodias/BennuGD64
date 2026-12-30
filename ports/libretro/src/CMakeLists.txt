@@ -116,7 +116,7 @@ target_include_directories ( bennugd_libretro PRIVATE
   ${CMAKE_SOURCE_DIR}/core/bgdi/include
   ${CMAKE_SOURCE_DIR}/core/bgdrtm/include
   ${CMAKE_SOURCE_DIR}/modules/libvideo
-  ${CMAKE_SOURCE_DIR}/modules/libgrbase
+  ${CMAKE_SOURCE_DIR}/core/bgdcore/include/gfx
   ${CMAKE_SOURCE_DIR}/modules/mod_sound
 )
 

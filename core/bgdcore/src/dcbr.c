@@ -36,94 +36,19 @@
 #include <direct.h>
 #define strcasecmp _stricmp
 #endif
-#include "bgdrtm.h"
+#include "bgc_program.h"
+#include "bgc_proc.h"
+#include "bgc_modules.h"
 #include "bgd_lowmem.h"
-#include "dcb.h"
 #include "dirs.h"
 #include "files.h"
 #include "xstrings.h"
 
-#define SYSPROCS_ONLY_DECLARE
-#include "sysprocs.h"
-
-/* --------------------------------------------------------------------------- */
-
-void * globaldata = 0 ;
-void * localdata  = 0 ;
-int    local_size = 0 ;
-int  * localstr   = 0 ;
-int    local_strings = 0 ;
-
-PROCDEF * procs = NULL ;
-PROCDEF * mainproc = NULL ;
-int procdef_count = 0 ;
-
-/* ---------------------------------------------------------------------- */
-
-DCB_SYSPROC_CODE2 * sysproc_code_ref = NULL ;
-
-/* ---------------------------------------------------------------------- */
-
-void sysprocs_fixup( void )
-{
-    SYSPROC * proc = sysprocs ;
-    DCB_SYSPROC_CODE2 * s = NULL ;
-    int n, id ;
-
-    if ( !sysproc_code_ref || dcb.data.NSysProcsCodes == 0 )
-        return ;
-
-    while ( proc->func )
-    {
-        proc->code = -1;
-        id = getid( proc->name );
-
-        s = sysproc_code_ref ;
-        for ( n = 0; n < dcb.data.NSysProcsCodes; n++, s++ )
-        {
-            int type_ok = ( proc->type == ( int ) s->Type ) ||
-                          ( ( proc->type == TYPE_INT || proc->type == TYPE_DWORD ) &&
-                            ( ( int ) s->Type == TYPE_INT || ( int ) s->Type == TYPE_DWORD ) );
-            int params_ok = ( proc->params == ( int ) s->Params );
-            int types_ok = ( proc->params == 0 ) ||
-                           ( s->ParamTypes && proc->paramtypes &&
-                             strcmp( ( const char * ) s->ParamTypes, proc->paramtypes ) == 0 );
-
-            if ( type_ok && params_ok && types_ok && id >= 0 && ( int ) s->Id == id )
-            {
-                proc->code = ( int ) s->Code ;
-                break ;
-            }
-        }
-        proc++ ;
-    }
-}
-
-/* ---------------------------------------------------------------------- */
-
-PROCDEF * procdef_get( int n )
-{
-    if ( n >= 0 && n < procdef_count )
-        return &procs[n] ;
-
-    return NULL ;
-}
-
-/* ---------------------------------------------------------------------- */
-
-PROCDEF * procdef_get_by_name( char * name )
-{
-    int n;
-    for ( n = 0 ; n < procdef_count; n++ )
-        if ( strcmp( procs[n].name, name ) == 0 )
-            return &procs[n];
-
-    return NULL ;
-}
-
-/* ---------------------------------------------------------------------- */
-
-DCB_HEADER dcb ;
+/*
+ * Reads a DCB, from a file or from memory (the one a native build embeds),
+ * into the program's model (bgc_program.h), the model of the locals
+ * (bgc_proc.h), the strings and the embedded files.
+ */
 
 /* ---------------------------------------------------------------------- */
 
@@ -587,28 +512,6 @@ int dcb_load_from( file * fp, char * filename, int offset )
     mainproc = procdef_get_by_name( "MAIN" );
 
     return 1 ;
-}
-
-/* ---------------------------------------------------------------------- */
-
-char * getid_name( unsigned int code )
-{
-    unsigned int n ;
-    for ( n = 0 ; n < dcb.data.NID ; n++ )
-        if ( dcb.id[n].Code == code )
-            return (char *)dcb.id[n].Name ;
-    return "(?)" ;
-}
-
-/* ---------------------------------------------------------------------- */
-
-int getid( char * name )
-{
-    unsigned int n ;
-    for ( n = 0 ; n < dcb.data.NID ; n++ )
-        if ( strcasecmp( (const char *)dcb.id[n].Name, name ) == 0 )
-            return dcb.id[n].Code ;
-    return -1 ;
 }
 
 /* ---------------------------------------------------------------------- */

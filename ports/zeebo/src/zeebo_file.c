@@ -4,11 +4,23 @@
  * nosys fopen fails, and that made main() return -1 from AEEMod_Load before
  * the emulator had an applet. Zeebx serves the module directory through
  * IFileMgr, so open/read/seek go there once AEEMod_Load has stored the shell.
+ *
+ * The other file calls go there too: remove, rename, mkdir, rmdir, stat and
+ * the folder listing (zeebo_dirent.c). The IFileMgr slots are the ones the
+ * zeebx-core crate lists (brew/aee_slots.rs, from the firmware's vtables),
+ * and FileInfo is laid out as zeebx writes it; no console has run them.
+ *
+ * Paths: BREW opens them relative to the module's folder. bgdi's current
+ * folder is kept here: "/" is the module's folder, a relative path is joined
+ * to the current folder, "." and ".." are resolved, and the path BREW gets is
+ * relative ("sub/file"). A path with ':' (fs:/...) goes as it is.
  */
 
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -25,6 +37,25 @@ typedef uint32_t ( *zeebo_rw_fn )( void * file, void * buf, uint32_t count );
 typedef int ( *zeebo_seek_fn )( void * file, uint32_t whence, int pos );
 typedef int ( *zeebo_info_fn )( void * file, void * info );
 typedef int ( *zeebo_release_fn )( void * obj );
+typedef int ( *zeebo_path_fn )( void * fm, const char * path );
+typedef int ( *zeebo_path2_fn )( void * fm, const char * from, const char * to );
+typedef int ( *zeebo_getinfo_fn )( void * fm, const char * path, void * info );
+typedef int ( *zeebo_enuminit_fn )( void * fm, const char * dir, int dirs );
+typedef int ( *zeebo_enumnext_fn )( void * fm, void * info );
+
+/* IFileMgr slots. */
+#define ZEEBO_FM_OPENFILE   2
+#define ZEEBO_FM_GETINFO    3
+#define ZEEBO_FM_REMOVE     4
+#define ZEEBO_FM_MKDIR      5
+#define ZEEBO_FM_RMDIR      6
+#define ZEEBO_FM_ENUMINIT   10
+#define ZEEBO_FM_ENUMNEXT   11
+#define ZEEBO_FM_RENAME     12
+
+#define ZEEBO_SUCCESS       0
+#define ZEEBO_FA_DIR        0x02u
+#define ZEEBO_PATH_MAX      256
 
 typedef struct
 {
@@ -36,6 +67,7 @@ typedef struct
 static void * zeebo_shell;
 static void * zeebo_fm;
 static zeebo_fd zeebo_fds[ZEEBO_FD_MAX];
+static char zeebo_cwd[ZEEBO_PATH_MAX] = "/";
 
 void zeebo_set_shell( void * shell )
 {
@@ -88,8 +120,227 @@ static void zeebo_putc( char c )
     );
 }
 
+/* The path BREW gets for path: see the top of this file. 0 if it is too long. */
+int zeebo_path( const char * path, char * out, size_t size )
+{
+    char joined[ZEEBO_PATH_MAX * 2];
+    const char * p, * end;
+    size_t len = 0, n;
+
+    if ( strchr( path, ':' ) )
+    {
+        if ( strlen( path ) >= size ) return 0;
+        strcpy( out, path );
+        return 1;
+    }
+    if ( path[0] == '/' ) snprintf( joined, sizeof( joined ), "%s", path );
+    else snprintf( joined, sizeof( joined ), "%s/%s", zeebo_cwd, path );
+
+    out[0] = '\0';
+    for ( p = joined; *p; p = end )
+    {
+        while ( *p == '/' ) p++;
+        for ( end = p; *end && *end != '/'; end++ ) ;
+        n = ( size_t )( end - p );
+        if ( !n || ( n == 1 && p[0] == '.' ) ) continue;
+        if ( n == 2 && p[0] == '.' && p[1] == '.' )
+        {
+            while ( len > 0 && out[len - 1] != '/' ) len--;
+            if ( len > 0 ) len--;
+            out[len] = '\0';
+            continue;
+        }
+        if ( len + ( len ? 1 : 0 ) + n >= size ) return 0;
+        if ( len ) out[len++] = '/';
+        memcpy( out + len, p, n );
+        len += n;
+        out[len] = '\0';
+    }
+    return 1;
+}
+
+/* FileInfo as zeebx writes it: attributes, date, size, then the name (the
+ * path, as asked), 64 bytes. */
+typedef struct
+{
+    uint32_t attrib;
+    uint32_t date;
+    uint32_t size;
+    char name[64];
+} zeebo_file_info;
+
+/* IFileMgr GetInfo of path (already BREW's): 0 when it exists. */
+static int zeebo_info( const char * brew, zeebo_file_info * info )
+{
+    void * fm = zeebo_filemgr();
+
+    memset( info, 0, sizeof( *info ) );
+    if ( !fm ) return -1;
+    if ( !brew[0] )     /* the module's folder */
+    {
+        info->attrib = ZEEBO_FA_DIR;
+        return 0;
+    }
+    return ( ( zeebo_getinfo_fn )( uintptr_t )zeebo_vt( fm )[ZEEBO_FM_GETINFO] )( fm, brew, info ) == ZEEBO_SUCCESS ? 0 : -1;
+}
+
+/* A call of the IFileMgr with one path: Remove, MkDir, RmDir. */
+static int zeebo_path_call( int method, const char * path )
+{
+    char brew[ZEEBO_PATH_MAX];
+    void * fm = zeebo_filemgr();
+
+    if ( !path || !zeebo_path( path, brew, sizeof( brew ) ) || !brew[0] )
+    {
+        errno = ENOENT;
+        return -1;
+    }
+    if ( !fm )
+    {
+        errno = ENOSYS;
+        return -1;
+    }
+    if ( ( ( zeebo_path_fn )( uintptr_t )zeebo_vt( fm )[method] )( fm, brew ) != ZEEBO_SUCCESS )
+    {
+        errno = EACCES;
+        return -1;
+    }
+    return 0;
+}
+
+int _unlink( const char * path )
+{
+    return zeebo_path_call( ZEEBO_FM_REMOVE, path );
+}
+
+int mkdir( const char * path, mode_t mode )
+{
+    ( void ) mode;
+    return zeebo_path_call( ZEEBO_FM_MKDIR, path );
+}
+
+int rmdir( const char * path )
+{
+    return zeebo_path_call( ZEEBO_FM_RMDIR, path );
+}
+
+/* newlib's rename links and unlinks; BREW renames. */
+int rename( const char * from, const char * to )
+{
+    char brew_from[ZEEBO_PATH_MAX], brew_to[ZEEBO_PATH_MAX];
+    void * fm = zeebo_filemgr();
+
+    if ( !from || !to || !zeebo_path( from, brew_from, sizeof( brew_from ) ) ||
+         !zeebo_path( to, brew_to, sizeof( brew_to ) ) || !brew_from[0] || !brew_to[0] )
+    {
+        errno = ENOENT;
+        return -1;
+    }
+    if ( !fm )
+    {
+        errno = ENOSYS;
+        return -1;
+    }
+    if ( ( ( zeebo_path2_fn )( uintptr_t )zeebo_vt( fm )[ZEEBO_FM_RENAME] )( fm, brew_from, brew_to ) != ZEEBO_SUCCESS )
+    {
+        errno = EACCES;
+        return -1;
+    }
+    return 0;
+}
+
+int _stat( const char * path, struct stat * st )
+{
+    char brew[ZEEBO_PATH_MAX];
+    zeebo_file_info info;
+
+    if ( !path || !st || !zeebo_path( path, brew, sizeof( brew ) ) || zeebo_info( brew, &info ) )
+    {
+        errno = ENOENT;
+        return -1;
+    }
+    memset( st, 0, sizeof( *st ) );
+    if ( info.attrib & ZEEBO_FA_DIR ) st->st_mode = S_IFDIR | 0755;
+    else
+    {
+        st->st_mode = S_IFREG | 0644;
+        st->st_size = ( off_t )info.size;
+    }
+    return 0;
+}
+
+char * getcwd( char * buf, size_t size )
+{
+    size_t n = strlen( zeebo_cwd ) + 1;
+
+    if ( !buf )
+    {
+        if ( size < n ) size = n;
+        buf = malloc( size );
+        if ( !buf )
+        {
+            errno = ENOMEM;
+            return 0;
+        }
+    }
+    else if ( size < n )
+    {
+        errno = ERANGE;
+        return 0;
+    }
+    memcpy( buf, zeebo_cwd, n );
+    return buf;
+}
+
+int chdir( const char * path )
+{
+    char brew[ZEEBO_PATH_MAX];
+    zeebo_file_info info;
+
+    if ( !path || !*path || strchr( path, ':' ) || !zeebo_path( path, brew, sizeof( brew ) - 1 ) )
+    {
+        errno = ENOENT;
+        return -1;
+    }
+    if ( zeebo_info( brew, &info ) || !( info.attrib & ZEEBO_FA_DIR ) )
+    {
+        errno = ENOTDIR;
+        return -1;
+    }
+    snprintf( zeebo_cwd, sizeof( zeebo_cwd ), "/%s", brew );
+    return 0;
+}
+
+/* The names in folder path (BREW's EnumInit/EnumNext): the folders, then the
+ * files, each as its last component. Calls add( name, ctx ) for each; -1 if
+ * the folder can't be listed. For zeebo_dirent.c. */
+int zeebo_list( const char * path, void ( *add )( const char * name, void * ctx ), void * ctx )
+{
+    char brew[ZEEBO_PATH_MAX];
+    zeebo_file_info info;
+    void * fm = zeebo_filemgr();
+    int dirs;
+    const char * name;
+
+    if ( !path || !zeebo_path( path, brew, sizeof( brew ) ) || !fm ) return -1;
+    if ( zeebo_info( brew, &info ) || !( info.attrib & ZEEBO_FA_DIR ) ) return -1;
+    for ( dirs = 1; dirs >= 0; dirs-- )
+    {
+        if ( ( ( zeebo_enuminit_fn )( uintptr_t )zeebo_vt( fm )[ZEEBO_FM_ENUMINIT] )( fm, brew, dirs ) != ZEEBO_SUCCESS ) continue;
+        while ( ( ( zeebo_enumnext_fn )( uintptr_t )zeebo_vt( fm )[ZEEBO_FM_ENUMNEXT] )( fm, &info ) )
+        {
+            info.name[sizeof( info.name ) - 1] = '\0';
+            name = strrchr( info.name, '/' );
+            name = name ? name + 1 : info.name;
+            if ( *name ) add( name, ctx );
+        }
+    }
+    return 0;
+}
+
 int _open( const char * path, int flags, int mode )
 {
+    char brew[ZEEBO_PATH_MAX];
     void * fm;
     zeebo_open_fn open_file;
     zeebo_info_fn info;
@@ -101,7 +352,7 @@ int _open( const char * path, int flags, int mode )
     int acc;
 
     ( void )mode;
-    if ( !path || !path[0] )
+    if ( !path || !path[0] || !zeebo_path( path, brew, sizeof( brew ) ) || !brew[0] )
     {
         errno = ENOENT;
         return -1;
@@ -125,8 +376,8 @@ int _open( const char * path, int flags, int mode )
         return -1;
     }
 
-    open_file = ( zeebo_open_fn )( uintptr_t )zeebo_vt( fm )[2];
-    file = open_file( fm, path, brew_mode );
+    open_file = ( zeebo_open_fn )( uintptr_t )zeebo_vt( fm )[ZEEBO_FM_OPENFILE];
+    file = open_file( fm, brew, brew_mode );
     if ( !file )
     {
         errno = ENOENT;

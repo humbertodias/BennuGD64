@@ -18,6 +18,9 @@ cmake_minimum_required (VERSION 3.19)
 # --icon         a PNG for the packages' icons, converted for each port by
 #                scripts/package-icons.py (needs python3 on this machine).
 # --files        files to embed in the DCB (bgdc -f), relative to the program's folder.
+# --standalone   the game without the interpreter and bgdrtm: bgdcore, the modules and
+#                its C. Every instruction must be translated (the build stops if not).
+#                Static presets; checked on the desktop ones (doc/native.md).
 #
 # <game.c> is the C that bgdc --native or --project wrote (the program and its DCB):
 # it is built as it is, with the files embedded when it was written.
@@ -55,6 +58,9 @@ set (_mode "")
 foreach (_arg IN LISTS _args)
   if (_arg STREQUAL "--local")
     set (_local ON)
+    set (_mode "")
+  elseif (_arg STREQUAL "--standalone")
+    set (_standalone ON)
     set (_mode "")
   elseif (_arg STREQUAL "--out")
     set (_mode out)
@@ -130,6 +136,11 @@ if (_name MATCHES "libretro")
 endif ()
 
 set (ENV{BENNUGD_NATIVE_FILES} "${_files}")
+if (_standalone)
+  set (ENV{BENNUGD_NATIVE_STANDALONE} ON)
+else ()
+  set (ENV{BENNUGD_NATIVE_STANDALONE} "")
+endif ()
 if (_title STREQUAL "")
   get_filename_component (_title "${_prg}" NAME_WE)
 endif ()

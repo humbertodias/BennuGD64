@@ -1,4 +1,4 @@
-// Compiled inside the runtime's strings.c to include dynamic strings even
+// Compiled inside the runtime's strings.c (core/bgdcore/src/strings.c) to include dynamic strings even
 // when they are absent from the bounded variable inspector.
 void editor_strings(void (*word)(unsigned),
                     void (*block)(const void *, unsigned)) {

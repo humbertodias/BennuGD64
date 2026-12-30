@@ -1,7 +1,7 @@
 bennugd_module (video
   SOURCES g_video.c g_regions.c
   PLATFORM_SOURCES g_video
-  LINK bgdrtm grbase ${BENNUGD_SDL3_TARGET} ZLIB::ZLIB
+  LINK bgdcore grbase ${BENNUGD_SDL3_TARGET} ZLIB::ZLIB
   IDE_SOURCES g_video.c)
 
 add_dependencies (video bennugd_git_header)

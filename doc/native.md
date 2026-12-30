@@ -14,6 +14,55 @@ In CMake, `bennugd_add_native_game (<name> <file.prg>)` (`cmake/NativeGame.cmake
 adds a target that builds `<name>`, the native game. `tests/native/CMakeLists.txt`
 uses it for every program in that folder.
 
+## Trying it locally
+
+From the checkout, with the `static` preset (`build-static`):
+
+```shell
+cmake --preset static && cmake --build build-static -j8
+ctest --test-dir build-static                                  # all the tests
+ctest --test-dir build-static -R standalone.sched --output-on-failure
+```
+
+Each program of `tests/native` is built three ways and its output compared
+with `bgdi` running its DCB: `native.<name>` (with the interpreter),
+`native.standalone.<name>` (without it, "Without the interpreter") and, for
+`time.prg`, `native.project` and `native.standalone.project` (`bgdc --project`).
+
+A game of your own, on this machine (`out/static/` next to the program):
+
+```shell
+cmake -P scripts/native.cmake static mygame.prg --local                 # with the interpreter
+cmake -P scripts/native.cmake static mygame.prg --local --standalone    # without it
+build-static/core/bgdc/src/bgdc --native mygame.c -o mygame.dcb mygame.prg   # only the C
+```
+
+A C project ("A C project"), and a port in Docker ("A port with a native
+game"):
+
+```shell
+build-static/core/bgdc/src/bgdc --project mygame --standalone mygame.prg
+cmake -S mygame -B mygame/build && cmake --build mygame/build    # mygame/build/game/
+cmake -P mygame/build.cmake zeebo                                # mygame/out/zeebo/
+cmake -P scripts/native.cmake zeebo mygame.prg --standalone      # out/zeebo-package/
+```
+
+On Zeebo, zeebx runs the package (`cd out/zeebo-package && zeebx run
+mod/bgdi/bgdi.mod --seconds=20 --no-network`); `say` goes to the semihosting
+log of its report, which shows the first 40 lines only ("Running on a
+target").
+
+`tests/native/compare_interpreters.cmake` compares two `bgdi` (one built
+before a change, say) on every program of `tests/native` and prints "same"
+or "DIFFERS" for each; `-DSHARED=ON` for a `shared` build, run from its
+install folder:
+
+```shell
+cmake -DBGDC=build-static/core/bgdc/src/bgdc -DOLD=/path/to/old/bgdi \
+      -DNEW=build-static/core/bgdi/src/bgdi -DWORK=/tmp/compare \
+      -P tests/native/compare_interpreters.cmake
+```
+
 ## A port with a native game
 
 `scripts/native.cmake` takes a program from any folder and leaves the game,
@@ -74,6 +123,90 @@ cmake -P scripts/native.cmake switch mygame.prg --icon icon.png
 
 It is a front end to `BENNUGD_NATIVE_PRG`, below.
 
+### Without the interpreter
+
+`--standalone` (`BENNUGD_NATIVE_STANDALONE=ON` with `BENNUGD_NATIVE_PRG`)
+builds the game without the interpreter and without bgdrtm: `bgdi`'s main,
+bgdcore, the modules the program imports and the game's C. In place of
+bgdrtm's `sysproc_init`, the C hands bgdcore those modules from the static
+table of `fake_dl.h`, which then names only them (`FAKE_DL_ONLY_IMPORTS`,
+`FAKE_DL_IMPORT_<module>`): the linker leaves the others out. It needs a static build (`STATIC_MODULES`) and every instruction
+translated: `bgdc --native` lists the processes with instructions left to
+the interpreter, and their C stops a standalone build (`#error`). The
+scheduler runs each process's function (`instance_run_native`), and native
+code calls processes through `instance_executor`.
+
+```shell
+cmake -P scripts/native.cmake static mygame.prg --standalone
+bgdc --project mygame --standalone mygame.prg     # a C project that builds so
+```
+
+`bgdc --standalone`, with `--native` or `--project`, fails when it leaves
+instructions to the interpreter (it still writes the C, which names them). A
+project written with it builds without the interpreter: its `GAME_STANDALONE`
+is `ON` and its `build.cmake` adds `--standalone`. Any other project builds so
+with `-DGAME_STANDALONE=ON`, or `--standalone` for `build.cmake`.
+
+Where a process would still go on in the interpreter, which a translation
+only does when entered elsewhere than at an instruction, the game reports it
+on stderr and ends that process (`bgd_native_no_interpreter`). An `ONEXIT`
+entered below the values of the expression its process died in keeps going:
+those values, which the interpreter leaves unread, are dropped
+(`VMN_CHECK_DEPTH`).
+
+#### One executable, on desktop or console
+
+What makes the game stand alone: its program, as C and as the DCB the C
+holds, the files embedded in that DCB (`--files`), bgdcore and the modules it
+imports, all in one static link. Nothing is looked for on disk at run time:
+no DCB, no modules, no interpreter. The desktop and the consoles differ only
+in the toolchain and in what is done with the linked file:
+
+```mermaid
+flowchart TD
+    prg["game.prg<br/>+ files to embed (--files)"]
+    bgdc["bgdc --native --standalone<br/>(refuses code left to the interpreter)"]
+    c["game.c<br/>processes as C functions<br/>+ the DCB as an array (files inside)<br/>+ sysproc_init: the imported modules"]
+    libs["bgdi's main.c<br/>+ bgdcore<br/>+ the imported modules<br/>+ SDL, zlib, DES (static)"]
+    cc["the preset's compiler and linker<br/>(this machine's, or the port's in Docker)"]
+    prg --> bgdc --> c --> cc
+    libs --> cc
+    cc --> desk["Desktop: one executable<br/>Linux, Windows (.exe), macOS"]
+    cc --> elf["Console: one ELF (or the port's format)"]
+    elf --> pkg["the port's package step<br/>.nro, .vpk, .pkg, Zeebo .mod + .mif..."]
+```
+
+At run time, `bgdi`'s main starts the game from memory, and the scheduler
+runs each process's C function:
+
+```mermaid
+flowchart TD
+    a["dcb_load_mem: the DCB in the executable"]
+    b["bgd_native_install: each process gets its C function"]
+    s["sysproc_init (the game's C): bgc_module_load for each import,<br/>then bgc_modules_ready (functions, hooks, module start)"]
+    e["bgdrtm_entry: the runtime's start (bgdcore)"]
+    m["instance_new(main)"]
+    g["instance_go_all: one frame of every process per turn,<br/>each through instance_executor = instance_run_native"]
+    a --> b --> s --> e --> m --> g
+```
+
+On the desktop (`static`, `windows-static`, `macos-*-static`) the result is
+the game, one file that loads only what the operating system has: `libc`,
+`libm` and the loader on Linux, `libSystem` and Apple's frameworks on macOS,
+the system DLLs (`KERNEL32`, `USER32`... and `msvcrt`) on Windows, as the
+`fire.prg` demo built standalone shows (`ldd`, `otool -L`, `objdump -p`).
+On a console the linked file is what the port always packages (`bgdi.elf`,
+`EBOOT`...); the package then holds the game and the port's own files,
+without a `main.dcb`. Files the game writes (saves) go where the port keeps
+them, as with the interpreter.
+
+Checked: macOS runs every program of `tests/native` standalone (CTest), and
+a `--project` written with `--standalone`; Linux (in Docker) ran `sched.prg`;
+Zeebo (zeebx) ran `sched.prg`, `fire.prg` and that project. A Windows one
+was built but not run. The other consoles
+build their static presets the same way, but none has been built standalone
+here.
+
 ### BENNUGD_NATIVE_PRG
 
 `BENNUGD_NATIVE_PRG` builds `bgdi` as that program, native, in any preset. The
@@ -108,7 +241,10 @@ The port packages then carry the game and the port's own files, without the
 demos or a `main.dcb` (`ports/shared/cmake/HostDemos.cmake`): the program is
 in the executable. The startups of PS2, PS3, PS4, PS5, Vita, Wii, Xbox and
 Xbox 360 show a "main.dcb not found" screen and stop when there is none; in
-a native build they skip it (`BGD_NATIVE` in `ports/*/src`).
+a native build they skip it (`BGD_NATIVE` in `ports/*/src`). The `INSTALL.md`
+of the Xbox, Xbox 360 and Zeebo packages (`scripts/generate-install-md.sh`)
+names the game and its package file, and says the program is inside the
+executable instead of where to put a `main.dcb`.
 
 ## A C project
 
@@ -127,7 +263,7 @@ cmake -P mygame/build.cmake switch --title "My Game"            # mygame/out/swi
 |---|---|
 | `src/<name>.c` | the processes as C and the DCB (`bgdc --native`); writing the project again replaces it |
 | `<name>.dcb` | the same DCB, for `bgdi` or `bgdi-debug` (`-o` puts it elsewhere) |
-| `CMakeLists.txt` | builds this machine's game: `scripts/native.cmake <BENNUGD64_PRESET> src/<name>.c`, `--local` unless `BENNUGD64_LOCAL` is off; `GAME_TITLE`, `GAME_NAME`, `GAME_ID` are its `--title`, `--name`, `--id` |
+| `CMakeLists.txt` | builds this machine's game: `scripts/native.cmake <BENNUGD64_PRESET> src/<name>.c`, `--local` unless `BENNUGD64_LOCAL` is off; `GAME_TITLE`, `GAME_NAME`, `GAME_ID` are its `--title`, `--name`, `--id`, and `GAME_STANDALONE` its `--standalone` (`ON` when written with `bgdc --project --standalone`) |
 | `build.cmake` | `cmake -P build.cmake <preset or port> [options]`: the same for any port, with `scripts/native.cmake`'s options; the package goes to `out/<preset or port>` |
 | `README.md`, `.gitignore` | how to build it; `build/` and `out/` |
 
@@ -139,10 +275,10 @@ another BennuGD64's bgdc" when it differs, and a process whose code differs
 from the DCB's runs interpreted (the runtime warns). To move a project to
 another version, write it again with that version's `bgdc --project`.
 
-Unlike BennuGD3's, the C still needs the DCB and this tree's runtime and
-modules (the engine is not all in bgdcore yet, see "Next steps"), so the
-project builds through the checkout's presets and ports rather than linking
-one installed library.
+Unlike BennuGD3's, the C still needs the DCB, and builds through the
+checkout's presets and ports rather than linking one installed library; with
+`--standalone` it links bgdcore and the modules it imports, without the
+interpreter ("Without the interpreter").
 
 ## Running on a target
 
@@ -172,7 +308,7 @@ RetroArch -L <core> <package> --max-frames=900 --max-frames-ss --max-frames-ss-p
 | PS3 | RPCS3 (`--no-gui bgdi.elf`, the file in `dev_hdd0/tmp`) | same as the host, after the fix below |
 | Vita | Vita3K (`Vita3K bennugd64.vpk` installs and runs it, the file in `ux0:data/bennugd64`) | same as the host |
 | PS2 | PCSX2 (RetroArch core) | not seen: the core boots the disc but shows nothing, with the interpreter's package too |
-| Zeebo | zeebx (`zeebx run mod/bgdi/bgdi.mod --seconds=6`, the `bennugd` branch of `humbertodias/zeebx-emu`; `say` goes to its semihosting log) | `tests/native` `time.prg`: same as the interpreter's package in zeebx (both differ from the host only in the clock and the time zone); `stackdepth.prg`, `reuse.prg`, `strswitch.prg`: same as the host |
+| Zeebo | zeebx (`zeebx run mod/bgdi/bgdi.mod --seconds=6`, the `bennugd` branch of `humbertodias/zeebx-emu`; `say` goes to its semihosting log, of which the report shows the first 40 lines: a program that prints more seems to stop there, but goes on) | every program of `tests/native`, with the report showing the whole log: same as the host, except `time.prg` (the clock and the time zone, as the interpreter's package), `rand.prg` (another C library's `rand()`) and `os_id` in `runtime.prg` |
 
 On PS3, every float parameter of a system function came out as 0 or NaN,
 with the interpreter as well: the modules read `params[k]` through a
@@ -205,10 +341,17 @@ The DCB is still needed: the runtime takes globals, strings, types, imports and
 the process table from it, and instances keep pointing into the bytecode.
 Files embedded in the DCB (`bgdc -a`, `-f`; `FILES` in
 `bennugd_add_native_game`) are read from the same memory: `file_open_mem()`
-and the `F_MEMFILE` type in `core/common/files.c`.
+and the `F_MEMFILE` type in `core/bgdcore/src/files.c`.
 A process is replaced only if its loaded code has the size and hash
 (FNV-1a over the code words) recorded in the C; otherwise it runs interpreted
 and the runtime prints a warning on stderr.
+
+The C is compiled with `-ffp-contract=off` (GCC and Clang,
+`bennugd_native_c_options` in `cmake/NativeGame.cmake`): the interpreter
+rounds after each float instruction, and a multiply and an add fused into
+one instruction (FMA, which GCC makes by default on arm64) round once, so
+`f * 3.7 + n` came out different in the last digits (`math.prg`, Linux arm64).
+A C compiled another way must keep that off.
 
 ### The generated C
 
@@ -287,6 +430,77 @@ instruction the backend does not translate, runs the interpreter instead
 it: they unpack `params[]`, call `bgc_*` and pack the result. Its umbrella
 header is `bgc.h` (`core/include/bgdcore.h` is an older, unrelated header).
 
+### What links what
+
+An arrow goes from a library to the one it links. Before, the modules
+linked bgdrtm, which held the processes, the scheduler, the DCB reader and
+the registration of the modules besides the interpreter. Now the modules
+link bgdcore alone, and bgdrtm keeps the interpreter and the finding of the
+modules:
+
+```mermaid
+flowchart BT
+    subgraph before["Before"]
+        direction BT
+        oc["bgdcore<br/>math, strings, files, drawing"]
+        or["bgdrtm<br/>interpreter, processes, scheduler,<br/>DCB reader, modules' registration"]
+        om["modules"]
+        oi["bgdi"]
+        or --> oc
+        om --> or
+        oi --> or
+    end
+    subgraph now["Now"]
+        direction BT
+        nc["bgdcore<br/>math, strings, files, drawing,<br/>processes, scheduler, program model,<br/>DCB reader, modules' registration, runtime base"]
+        nm["modules<br/>(mod_*, lib*)"]
+        nr["bgdrtm<br/>interpreter (instance_go),<br/>finding the modules (sysproc_init), mnemonics"]
+        ni["bgdi"]
+        nm --> nc
+        nr --> nc
+        nr --> nm
+        ni --> nr
+    end
+```
+
+bgdcore links only the C libraries (zlib, DES or OpenSSL, libm, and SDL on
+PS2, PS3, PS4, Vita, tvOS and the web). Modules also link the modules they
+build on (`mod_grproc` links `render`, `blit`, `video`, `grbase`, `scroll`).
+bgdrtm links every module only in static builds (`STATIC_MODULES`); in a
+shared build it opens them at run time (`dlopen`). bgdc links none of them:
+it has its own copy of what it uses and reads bgdcore's headers for
+`bgdcore_native.h`.
+
+The interpreter is one way to run a process; a native function is the other
+(`instance_executor`). What each executable is made of:
+
+```mermaid
+flowchart LR
+    subgraph interp["bgdi (interpreter)"]
+        direction TB
+        i1["main.c"] --> i2["bgdrtm"] --> i3["all modules"] --> i4["bgdcore"]
+        i2 --> i4
+    end
+    subgraph native["Native game"]
+        direction TB
+        n1["main.c + the game's C<br/>(BGD_NATIVE)"] --> n2["bgdrtm"] --> n3["all modules"] --> n4["bgdcore"]
+        n1 --> n4
+        n2 --> n4
+    end
+    subgraph standalone["Native game, --standalone"]
+        direction TB
+        s1["main.c + the game's C<br/>(BGD_STANDALONE, its own sysproc_init)"] --> s3["imported modules"] --> s4["bgdcore"]
+        s1 --> s4
+    end
+```
+
+A native game runs its processes as C and falls back to the interpreter for
+what bgdc could not translate. A standalone game has no bgdrtm: its C hands
+bgdcore the modules the program imports (`fake_dl.h` with
+`FAKE_DL_ONLY_IMPORTS`), the linker leaves the others out, and bgdc refuses
+the program if any instruction would need the interpreter ("Without the
+interpreter").
+
 `bgdcore_native.h` lists the functions that a native build calls directly:
 name and parameter types as the module exports them, the result type, and the
 C function. For a `SYSCALL` of one of them, `bgdc --native` writes
@@ -314,6 +528,17 @@ So far bgdcore holds:
 | `mod_sort` | the sorting of `SORT`, `KSORT` and `QUICKSORT`; the module reads the elements' size and the key's type from the DCB | none: they take arrays |
 | `mod_string` | all 22 functions, and the runtime's string functions they use (`string_itoa`, `string_ftoa`, `string_substr`, `string_ucase`, `string_format`...) | all |
 | `mod_time` | `TIME`, `FTIME` (`GET_TIMER` reads SDL's or the console's clock and stays in the module) | both |
+| the file layer | `files.c` (`core/include/files.h`: plain, compressed and DCB-embedded files, the search paths) with its I/O backend for the platform (`files_<platform>.c`, `cmake/FilesNative.cmake`) and the Zeebo and Xbox C library shims it calls; `mod_file`'s glue keeps the handles, strings and `SAVE`/`LOAD`'s DCB types | none |
+| the folders | `dirs.c` (`core/include/dirs.h`: the working folder, making and removing folders and files, listing a pattern) with `rmdir` and the working folder for the platform (`dirs_native.c`, `dirs_<platform>.c`) and `glob(3)` where the C library has none (`nx_glob.c`, `xbox360_glob.c`); `mod_dir`'s glue keeps the handles and fills the `FILEINFO` globals | none |
+| drawing in software | `src/gfx` (headers in `include/gfx`): `libgrbase`'s bitmaps, pixel formats, palettes and blend tables with the handles modules give scripts (`bgd_handles.c`), `libblit`'s blits (with `g_blit_<platform>.c`), `libdraw`'s primitives, `libfont`'s fonts, the effects of `mod_effects` and the path finding of `mod_path`. The libraries keep their exports (`libgrbase` also the `ALPHA_STEPS` global, which bgdcore reads through `gr_alpha_steps`); `libdraw` stays as an empty module, since DCBs import it by name; `mod_effects` and `mod_path` read their parameters. `mod_blendop` was already glue over the blend tables | none: they take bitmaps |
+| DES | `core/common/b_crypt.c` (`mod_crypt`'s engine), over libdes or OpenSSL; bgdc also compiles it | none: they take handles |
+| the processes | `src/proc` (`include/bgc_proc.h`): the instances with their memory, lists and family (`instance.c`), the scheduler that runs one `FRAME` of every process by priority with the modules' frame hooks (`scheduler.c`), the hooks the modules give processes and the model of the locals every instance starts from (`proc_state.c`), and the allocator of their memory (`bgd_lowmem.c`, low addresses where pointers must fit in 32 bits, with `bgd_lowmem_<platform>.c` on PS4 and PS5). bgdrtm fills the model from the DCB and the hooks as it loads the modules, and gives the scheduler the interpreter (`instance_executor`, set in `bgdrtm_entry`); without it, a process runs its native function only | none: they are the runtime's own |
+| the program | `src/program.c` (`include/bgc_program.h`): the processes (`procs`), the globals, the types and variables by name (the varspaces of `dcb`), the identifiers and the system functions the program calls, read from the DCB by `dcbr.c` (from a file, or from the memory of a native build); and what walks the types: the struct copy (`copy.c`) and `SAVE`, `LOAD`, `FWRITE` and `FREAD` (`varspace_file.c`) | none |
+| the modules | `src/modules.c` (`include/bgc_modules.h`): what each imported module gives (`BGC_MODULE`): its variables resolved by name in the program (fixups), its functions with the codes the program calls them by (`sysproc_get`), its hooks and its start (`bgc_module_load`, then `bgc_modules_ready`). bgdrtm finds the modules, as shared libraries or in the static table of `fake_dl.h`, and hands them over (`core/bgdrtm/src/sysprocs.c`); the table stays out of bgdcore, which the modules link | none |
+| the runtime's base | the start and end of a program (`misc.c`: the arguments, `OS_ID`, the platform's own start in `misc_<platform>.c`, the modules' end), the frame pace (`frame_pace.c`), fixed point and its sine tables (`fmath.c`), the installing of translated processes (`native.c`) and the return from a process (`instance_go_leave`). No module links bgdrtm any more: bgdrtm keeps the interpreter (installed with `interpreter_install`), finding the modules and the debugger's mnemonics | none |
+| `mod_proc` | the signals and what a process ignores of them, `GET_ID`, `EXISTS`, `GET_STATUS`, `LET_ME_ALONE` and `EXIT` (`src/proc/signals.c`, `bgc_proc.h`; the constants in `bgc_signals.h`, which bgdc reads too). The engine takes where the module's own locals are (`BGC_PROC_LOCALS`), which the module gives from its fixups; the module reads the parameters and the strings | none |
+| `mod_timers` | the `TIMER` global from a clock (`src/proc/timers.c`); the module reads SDL's or the console's clock in its frame hook | none |
+| the strings | `strings.c` (`core/include/xstrings.h`): the table of string slots with their usage counts that bgdrtm and every module use, the DCB's literals, and the character tables of `UCASE` and `LCASE` (`core/common/xctype.c`, which bgdc also compiles) | none: they are the runtime's own |
 
 String arguments (`S` in the table) reach the C function as `const char *`;
 the native code discards them after the call, as the glue does. A string
@@ -363,6 +588,85 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
   none of them ran a single interpreted instruction before mode L; with it,
   `stackdepth.prg` does on purpose (an `ONEXIT` entered in the middle of an
   expression).
+- `tests/native/sched.prg`: the order processes run in each frame, priorities
+  changed on the way, `FRAME` with percentages, the family locals, signals to
+  one process, a tree, a type and all, `SIGNAL_ACTION`, states,
+  `LET_ME_ALONE`, `ONEXIT` and `EXIT` with a code. With the scheduler apart
+  from the interpreter, `bgdi` prints the same as before, static and shared,
+  all ports built it, and Zeebo prints in zeebx what it printed before; and
+  again with the processes moved into bgdcore.
+- `tests/native/runtime.prg`: `ADVANCE`, `XADVANCE`, `GET_ANGLE` and
+  `GET_DIST` without a video mode (fixed point), a function that waits frames
+  while its caller waits for its value, one that ends at once, both with
+  `ONEXIT`, and `OS_ID` and `ARGC`. With the runtime's base in bgdcore and the
+  modules linking bgdcore alone, `bgdi` prints the same as before, static and
+  shared, all ports built it, and Zeebo prints in zeebx what it printed
+  before.
+- Without the interpreter: every program of `tests/native` is also built
+  `--standalone` in static builds (`native.standalone.*`) and prints what
+  `bgdi` prints; `stackdepth.prg` covers an `ONEXIT` entered in the middle of
+  an expression. Each links only the modules it imports: `sched.prg`
+  (`mod_say`, `mod_proc`) is 0.4 MB on macOS arm64, against 4.5 MB with the
+  interpreter and every module. `scripts/native.cmake --standalone` built
+  `sched.prg` and the `fire.prg` demo for Linux, Windows and Zeebo with no
+  interpreter in the executable; `sched` prints in Linux (in Docker) and
+  Zeebo (zeebx) what `bgdi` prints, and `fire` draws its fire in zeebx. The
+  ports built as before without it. No other console has been built
+  standalone, and the Windows executables have not been run. A project
+  written by `bgdc --project --standalone` (`native.standalone.project`,
+  `native.standalone.project_files`) prints what `bgdi` prints; built with
+  its own CMakeLists (`sched.prg`, `static`, locally) and its `build.cmake`
+  (Zeebo, in Docker), it printed what `bgdi` prints.
+- Without a display (Linux in Docker, CI), SDL starts no video and the
+  graphics modules' frame hook locked a screen that did not exist: `bgdi`
+  crashed on `gfx.prg` and `runtime.prg`, the first tests to load those
+  modules without a video mode. The lock now fails without a screen
+  (`gr_lock_screen`), and the frame is not drawn. In the Linux image (arm64
+  here), every test passes.
+- `tests/native/model.prg`: copies of structs that hold strings, nested structs
+  and arrays of them (each copy keeps its own strings), and `SAVE`, `LOAD`,
+  `FWRITE` and `FREAD` of those types. With the program's model in bgdcore,
+  `bgdi` prints the same as before, static and shared, all ports built it,
+  and Zeebo prints in zeebx what it printed before.
+- `tests/native/signals.prg`: what each signal does to a process state, what
+  `SIGNAL_ACTION` ignores when set on one process, a type or all, for each
+  signal and its tree, what `FORCE` overrides, what `SIGNAL` returns,
+  `EXISTS`, `GET_ID`, `GET_STATUS`, `LET_ME_ALONE`, `EXIT` with a message and
+  the timers. With the engines of `mod_proc` and `mod_timers` in bgdcore,
+  `bgdi` prints the same as before, static and shared, all ports built it,
+  and Zeebo prints in zeebx what it printed before.
+- `tests/native/gfx.prg`: drawing in maps of 8, 16 and 32 bits without a
+  video mode (primitives, the system font, blits with angle, size, mirrors
+  and translucency, every effect and blur, blend tables, paths, DES and
+  triple DES), with a sum of the pixels or bytes of each part. With no video
+  mode `rgb()` has no pixel format, so the colors are written as numbers.
+  With drawing moved into bgdcore, `bgdi` prints the same as before on every
+  program of `tests/native`, and so does the shared build (`shared` preset)
+  against one built from before the moves, `shared/mathi.prg` included. All 19
+  ports and the libretro core built it; on Zeebo, in zeebx, it prints what
+  the host prints, triple DES included (it seemed to stop there: zeebx's
+  report shows only the first 40 lines of the log).
+- `tests/native/strlife.prg`: the life of the strings. It reads the slot
+  numbers string variables hold to see that the table does not grow while
+  thousands of strings are made and let go (assignments, arrays and types,
+  parameters, returned values, processes that end or are killed); a program
+  that keeps 5000 strings alive fails the same check. With the strings moved
+  into bgdcore, `bgdi` prints the same as before on every program of
+  `tests/native`.
+- `tests/native/files.prg`: files and folders on disk (text, binary,
+  `SAVE`/`LOAD`, compressed files, `GLOB`, `DIRREAD`). With the file layer
+  moved into bgdcore, and again with the folders, `bgdi` prints the same as
+  before on every program of `tests/native`; all 19 ports built the program native in Docker, and on
+  Zeebo it printed in zeebx the same as the Zeebo interpreter from before the
+  move (folders, moving and removing failed there, before and after). The
+  Zeebo port now does them through BREW's `IFileMgr` (`ports/zeebo/README.md`),
+  and the program prints in zeebx what the host prints. On the consoles
+  whose C library has no `glob(3)` (`nx_glob.c`: Switch, Dreamcast, Wii, PS2,
+  Vita, PS3, PS4, PS5, Zeebo), a pattern without a folder gave names with a
+  `.` in front (`.moved.txt`), so `GLOB` saw no folders or sizes, and a
+  pattern with letters matched nothing (`DIRREAD` makes each letter a
+  `[aA]` class, which it did not read); both are fixed, and checked in zeebx
+  only.
 - `tests/native/strswitch.prg`: a string `switch` with 10000 strings alive.
   `CASE` on strings also discarded the value under the stack, at the top of
   a statement the stack's header (8192 on 64-bit hosts), taken for a string
@@ -462,6 +766,10 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 - No debugger: `bgdi-debug`, `--debug` and breakpoints use the interpreter.
   `SENTENCE` only records the line for error messages.
 - `bgdc --libmode` libraries (`.dcl`) are not translated.
+- `GET_ID(TYPE main)` gives every process, as `GET_ID(0)` does: `MAIN` is the
+  first process bgdc makes (`core/bgdc/src/main.c`), so its type is 0, which
+  `GET_ID` takes as any (`bgc_proc_get_id`). The code is the one `mod_proc`
+  had; it has not been compared with BennuGD's.
 - A pointer store still converts addresses (`bgd_vm_ptr`) where the low arena
   is used (64-bit macOS); processes with `CALL` label stay in mode P.
 
@@ -480,9 +788,15 @@ cmake -DBGDC=/tmp/after/bgdc -DOLD=/tmp/before/bgdi -DNEW=/tmp/after/bgdi \
 4. Move more modules into bgdcore. The modules that only compute
    (`mod_math`, `mod_mathi`, `mod_rand`, `mod_string`, `mod_time`) are there,
    and the engines of `mod_mem`, `mod_sort` and `mod_regex`, whose glue keeps
-   the DCB data, globals and allocator. The rest reach further into the
-   runtime: `mod_file` and `mod_dir` (the `files.c` layer),
-   `mod_proc` and `mod_timers` (instances), and drawing, sound and input
-   (SDL), with rendering and scroll last. A native game needs the DCB and the runtime until processes,
-   `FRAME` and the module state live in bgdcore too: only then can a
-   `--project` link bgdcore alone, as BennuGD3 does.
+   the DCB data, globals and allocator, with the files, the folders and the
+   strings the modules build on, drawing in software (bitmaps, blits,
+   primitives, fonts, effects, paths), DES, and the engines of `mod_proc` and
+   `mod_timers`. The rest reach further into the runtime: video, rendering,
+   scroll, sound and input (SDL). The processes (instances and the scheduler
+   that runs one frame of every process, with the modules' frame hooks) are
+   in bgdcore, and the interpreter is one way to run a process, as a native
+   function is (`instance_executor`), with the program's model (processes,
+   globals, types) read from the DCB, and the registration of its modules. A
+   native game can be built without the interpreter and bgdrtm
+   (`--standalone`, "Without the interpreter"), with only the modules it
+   imports, and so can a `bgdc --project` (`--standalone`).

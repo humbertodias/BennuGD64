@@ -66,7 +66,9 @@ endif ()
 # bgdi-debug, which stays the interpreter.
 set (BENNUGD_NATIVE_PRG "" CACHE FILEPATH "Build bgdi as this program (.prg, or the .c bgdc --native wrote), native (doc/native.md)")
 set (BENNUGD_NATIVE_FILES "" CACHE STRING "Files to embed in the native program's DCB (bgdc -f), relative to its folder")
+option (BENNUGD_NATIVE_STANDALONE "Build the native program without the interpreter and bgdrtm (static builds)" OFF)
 if (BENNUGD_NATIVE_PRG)
+  include ("${CMAKE_SOURCE_DIR}/cmake/NativeGame.cmake")   # bennugd_native_c_options
   get_filename_component (_native_prg "${BENNUGD_NATIVE_PRG}" ABSOLUTE)
   if (NOT EXISTS "${_native_prg}")
     message (FATAL_ERROR "BENNUGD_NATIVE_PRG: ${_native_prg} does not exist")
@@ -120,6 +122,7 @@ if (BENNUGD_NATIVE_PRG)
       continue ()
     endif ()
     target_sources (${_native_target} PRIVATE "${_native_c}")
+    bennugd_native_c_options ("${_native_c}")
     target_compile_definitions (${_native_target} PRIVATE BGD_NATIVE)
     # The C calls bgdcore directly (bgdcore_native.h). Each target keeps the
     # signature of its other target_link_libraries: bgdi's plain, the PS5
@@ -134,5 +137,22 @@ if (BENNUGD_NATIVE_PRG)
       "${CMAKE_SOURCE_DIR}/core"
     )
   endforeach ()
-  message (STATUS "bgdi is ${_native_prg}, native")
+  # Without the interpreter: bgdi's main and the game's C, which hands
+  # bgdcore the modules the program imports, over bgdrtm's libraries
+  # (bgdcore, the modules: the linker keeps the imported ones), not bgdrtm;
+  # the C stops the build if bgdc left instructions to the interpreter.
+  if (BENNUGD_NATIVE_STANDALONE)
+    if (NOT STATIC_MODULES OR BENNUGD_LIBRETRO)
+      message (FATAL_ERROR "BENNUGD_NATIVE_STANDALONE needs a static build (STATIC_MODULES), and no Libretro core")
+    endif ()
+    get_target_property (_bgdi_libraries bgdi LINK_LIBRARIES)
+    get_target_property (_bgdrtm_libraries bgdrtm LINK_LIBRARIES)
+    list (REMOVE_ITEM _bgdi_libraries bgdrtm)
+    list (REMOVE_ITEM _bgdrtm_libraries bgdrtm)
+    set_property (TARGET bgdi PROPERTY LINK_LIBRARIES ${_bgdi_libraries} ${_bgdrtm_libraries})
+    target_compile_definitions (bgdi PRIVATE BGD_STANDALONE)
+    message (STATUS "bgdi is ${_native_prg}, native, without the interpreter")
+  else ()
+    message (STATUS "bgdi is ${_native_prg}, native")
+  endif ()
 endif ()

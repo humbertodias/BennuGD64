@@ -1,7 +1,8 @@
-set (_key_libraries ${BENNUGD_SDL3_TARGET} bgdrtm video)
+set (_key_libraries ${BENNUGD_SDL3_TARGET} bgdcore video)
 if (BENNUGD_PLATFORM_XBOX)
   list (APPEND _key_libraries Xbox::Nxdk joy)
-elseif (BENNUGD_TARGET_PLATFORM MATCHES "^(switch|zeebo)$")
+elseif (BENNUGD_TARGET_PLATFORM MATCHES "^(ios|ps2|ps3|ps4|ps5|switch|tvos|vita|wii|xbox360|zeebo)$")
+  # libkey_<platform>.c maps keys to the pad through libjoy's key2joy.
   list (APPEND _key_libraries joy)
 endif ()
 

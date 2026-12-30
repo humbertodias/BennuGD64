@@ -3,6 +3,12 @@ set -euo pipefail
 
 artifact="${1:?artifact name is required}"
 output_dir="${2:?output directory is required}"
+# The package's file name and title, and what bgdi is: interpreter, native
+# (a game built native, doc/native.md) or standalone (one without the
+# interpreter).
+package="${3:-bennugd64}"
+title="${4:-BennuGD64}"
+build="${5:-interpreter}"
 
 case "${artifact}" in
   *-linux-*)
@@ -120,7 +126,7 @@ Replace `data/main.dcb` to ship another game and put its assets under `data/`. F
     ;;
   *-xbox-i386-*)
     platform="Original Xbox"
-    install='Open `bennugd64.iso` in [xemu](https://xemu.app/), or copy `default.xbe` to a softmodded Original Xbox game folder and launch it from a dashboard such as XBMC4Gamers or UnleashX.'
+    install='Open `'"${package}"'.iso` in [xemu](https://xemu.app/), or copy `default.xbe` to a softmodded Original Xbox game folder and launch it from a dashboard such as XBMC4Gamers or UnleashX.'
     data='Place `main.dcb` (or `SorR.dat`) and assets in `D:\bennugd64\` or beside the XBE on `D:\`. The sample ISO already embeds the demo `main.dcb` at the disc root.'
     ;;
   *-pandora-arm-*)
@@ -164,8 +170,23 @@ else
   linkage='This is a static build. BennuGD modules are linked into the interpreter.'
 fi
 
+# A native game holds its program: no main.dcb to place, and none is read.
+if [[ "${build}" == native || "${build}" == standalone ]]; then
+  data='`'"${title}"'` is built native: its program, and the files embedded with it, are inside the executable, so the package has no `main.dcb` and the game does not read one.'
+  if [[ "${artifact}" == *-zeebo-arm-* ]]; then
+    data+=' Saves belong in `mod/bgdi/udata/`. Copy this console'"'"'s test signature to `mod/bgdi/bgdi.sig`; that file is issued for the handset IMEI and is not part of this package.'
+  fi
+  if [[ "${build}" == standalone ]]; then
+    linkage='This is a static build of the game, without the interpreter: the modules it imports are linked into it.'
+  else
+    linkage='This is a static build of the game: the interpreter and the BennuGD modules are linked into it.'
+  fi
+else
+  title="BennuGD64"
+fi
+
 cat > "${output_dir}/INSTALL.md" <<EOF
-# Installing BennuGD64 on ${platform}
+# Installing ${title} on ${platform}
 
 ## Installation
 

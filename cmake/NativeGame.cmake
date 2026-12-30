@@ -1,6 +1,6 @@
 # Native builds of a BennuGD program (doc/native.md).
 #
-#   bennugd_add_native_game (<name> <file.prg> [OUTPUT_DIR <dir>] [FILES <file>...] [PROJECT])
+#   bennugd_add_native_game (<name> <file.prg> [OUTPUT_DIR <dir>] [FILES <file>...] [PROJECT] [STANDALONE])
 #
 # FILES are embedded in the DCB (bgdc -f), named by their path relative to the
 # folder of <file.prg>, where bgdc runs.
@@ -14,11 +14,26 @@
 # (src/<program>.c, <program>.dcb, its CMake files), and the executable links
 # that project's C: the property BENNUGD_NATIVE_PROJECT names the folder.
 #
+# With STANDALONE, the executable has no interpreter and does not link bgdrtm:
+# bgdi's main and the game's C, which hands bgdcore the modules the program
+# imports (fake_dl.h), over bgdcore and the modules: the linker keeps the
+# imported ones. bgdc must have translated every instruction (the C stops
+# the build otherwise). Static builds only (STATIC_MODULES).
+#
 # Only for builds whose bgdc runs on the build machine (not cross builds):
 # bgdc runs at build time.
 
+# The C bgdc writes rounds each float operation as the interpreter does, one
+# instruction at a time: no fused multiply-add, which GCC makes by default on
+# arm64 (-ffp-contract=fast) and which rounds once where the interpreter
+# rounds twice. Set where the target that compiles the C is made.
+function (bennugd_native_c_options c)
+  set_source_files_properties ("${c}" PROPERTIES COMPILE_OPTIONS
+    "$<$<C_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>")
+endfunction ()
+
 function (bennugd_add_native_game name prg)
-  cmake_parse_arguments (PARSE_ARGV 2 _arg "PROJECT" "OUTPUT_DIR" "FILES")
+  cmake_parse_arguments (PARSE_ARGV 2 _arg "PROJECT;STANDALONE" "OUTPUT_DIR" "FILES")
   if (NOT TARGET bgdc OR NOT TARGET bgdi)
     message (FATAL_ERROR "bennugd_add_native_game needs the bgdc and bgdi targets")
   endif ()
@@ -44,14 +59,18 @@ function (bennugd_add_native_game name prg)
   endif ()
 
   set (_project "")
+  set (_standalone_args)
+  if (_arg_STANDALONE)
+    set (_standalone_args --standalone)   # bgdc refuses code left to the interpreter
+  endif ()
   if (_arg_PROJECT)
     get_filename_component (_prg_name "${prg}" NAME_WE)
     set (_project "${_dir}/project")
     set (_c "${_project}/src/${_prg_name}.c")
     set (_dcb "${_project}/${_prg_name}.dcb")
-    set (_bgdc_args --project "${_project}" --bennugd "${CMAKE_SOURCE_DIR}")
+    set (_bgdc_args --project "${_project}" --bennugd "${CMAKE_SOURCE_DIR}" ${_standalone_args})
   else ()
-    set (_bgdc_args --native "${_c}" -o "${_dcb}")
+    set (_bgdc_args --native "${_c}" -o "${_dcb}" ${_standalone_args})
   endif ()
   add_custom_command (
     OUTPUT "${_c}" "${_dcb}"
@@ -74,10 +93,21 @@ function (bennugd_add_native_game name prg)
     list (APPEND _runtime_sources "${_source}")
   endforeach ()
   get_target_property (_libraries bgdi LINK_LIBRARIES)
+  set (_standalone_definitions)
+  if (_arg_STANDALONE)
+    if (NOT STATIC_MODULES)
+      message (FATAL_ERROR "bennugd_add_native_game STANDALONE needs STATIC_MODULES")
+    endif ()
+    # bgdrtm's libraries (bgdcore, every module...), not bgdrtm itself.
+    get_target_property (_libraries bgdrtm LINK_LIBRARIES)
+    list (REMOVE_ITEM _libraries bgdrtm)
+    set (_standalone_definitions BGD_STANDALONE)
+  endif ()
 
   add_executable (${name} ${_runtime_sources} "${_c}")
+  bennugd_native_c_options ("${_c}")
   add_dependencies (${name} bennugd_git_header)
-  target_compile_definitions (${name} PRIVATE __BGDI__ DEBUG BGD_NATIVE)
+  target_compile_definitions (${name} PRIVATE __BGDI__ DEBUG BGD_NATIVE ${_standalone_definitions})
   target_include_directories (${name} PRIVATE
     "${CMAKE_SOURCE_DIR}/core/bgdi/include"
     "${CMAKE_SOURCE_DIR}/core/bgdi/src"

@@ -21,6 +21,10 @@ Copy `mif/` and `mod/` to the root of the SD card. The `.mif` names the applet B
 
 SDL3 uses the dummy video driver and a software renderer at the console's VGA size, 640×480. There is no hardware FPU.
 
+Files go through BREW's `IFileMgr` (`src/zeebo_file.c`, `src/zeebo_dirent.c`): reading and writing, removing and renaming files, making and removing folders, `stat` and the folder listing that `GLOB` and `DIRREAD` use. Paths are relative to the module's folder, which bgdi's `/` stands for; `CD` keeps the current folder in the port. The method slots are the ones zeebx-core lists from the firmware's vtables, and zeebx runs `tests/native/files.prg` as the host does; no console has run them.
+
+zeebx's `run` report shows only the first 40 lines of the semihosting log, where `say` goes (`SEMIHOSTING_LINES` in its `frontends/cli/src/main.rs`): a program that prints more seems to stop there, but it goes on.
+
 ## Hardware
 
 Tectoy Zeebo: Qualcomm MSM7201A, ARM1136 at 528 MHz, soft-float, little-endian, 128 MB RAM, VGA 640×480. The system software is Qualcomm BREW 4.0.2, not Linux. Shipped modules are little-endian, which is what Zeebx loads.

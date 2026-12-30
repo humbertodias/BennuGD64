@@ -350,6 +350,12 @@ void bgdrtm_entry( int argc, char * argv[] )
     char * os_id;
 #endif
 
+    /* The interpreter, if there is one, is installed before
+     * (interpreter_install, core/bgdrtm/src/interpreter.c). */
+#ifdef TARGET_PS2
+    scheduler_hooks_ready = bgdrtm_ps2_video_ready ;
+#endif
+
     GLODWORD( ARGC ) = argc ;
 
     for ( i = 0 ; i < argc && i < 32; i++ )

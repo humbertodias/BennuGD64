@@ -41,7 +41,7 @@
 #include <time.h>
 
 #include "xstrings.h"
-#include "bgdrtm.h"
+#include "bgc_program.h"
 #include "varspace_file.h"
 
 static int copytype( void * dst, void * src, DCB_TYPEDEF * var );

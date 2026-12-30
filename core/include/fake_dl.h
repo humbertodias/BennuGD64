@@ -265,12 +265,17 @@ __FAKE_DL __fake_dl[49];
  
 /* ------------------------------------------ */
  
+/* FAKE_DL_ONLY_IMPORTS: only the modules named FAKE_DL_IMPORT_<module> get
+ * their symbols, so a static game links only those (the C that bgdc --native
+ * writes for a game without the interpreter, doc/native.md); the others
+ * keep their names, and nothing else. */
 void fake_dl_init()
 {
  
     /* -------------------- libgrbase -------------------- */
  
     __fake_dl[0].dlname                       = "libgrbase";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libgrbase )
 #ifdef __BGDC__
     __fake_dl[0].constants_def                = NULL;
     __fake_dl[0].types_def                    = NULL;
@@ -307,10 +312,12 @@ void fake_dl_init()
     __fake_dl[0].handler_hooks                = NULL;
 #endif
     __fake_dl[0].modules_dependency           = NULL;
+#endif
   
     /* -------------------- libvideo -------------------- */
  
     __fake_dl[1].dlname                       = "libvideo";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libvideo )
 #ifdef __BGDC__
     __fake_dl[1].constants_def                = libvideo_constants_def;
     __fake_dl[1].types_def                    = NULL;
@@ -347,10 +354,12 @@ void fake_dl_init()
     __fake_dl[1].handler_hooks                = NULL;
 #endif
     __fake_dl[1].modules_dependency           = libvideo_modules_dependency;
+#endif
   
     /* -------------------- libblit -------------------- */
  
     __fake_dl[2].dlname                       = "libblit";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libblit )
 #ifdef __BGDC__
     __fake_dl[2].constants_def                = libblit_constants_def;
     __fake_dl[2].types_def                    = NULL;
@@ -387,10 +396,12 @@ void fake_dl_init()
     __fake_dl[2].handler_hooks                = NULL;
 #endif
     __fake_dl[2].modules_dependency           = NULL;
+#endif
   
     /* -------------------- librender -------------------- */
  
     __fake_dl[3].dlname                       = "librender";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_librender )
 #ifdef __BGDC__
     __fake_dl[3].constants_def                = librender_constants_def;
     __fake_dl[3].types_def                    = NULL;
@@ -427,10 +438,12 @@ void fake_dl_init()
     __fake_dl[3].handler_hooks                = librender_handler_hooks;
 #endif
     __fake_dl[3].modules_dependency           = librender_modules_dependency;
+#endif
   
     /* -------------------- libdraw -------------------- */
  
     __fake_dl[4].dlname                       = "libdraw";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libdraw )
 #ifdef __BGDC__
     __fake_dl[4].constants_def                = NULL;
     __fake_dl[4].types_def                    = NULL;
@@ -467,10 +480,12 @@ void fake_dl_init()
     __fake_dl[4].handler_hooks                = NULL;
 #endif
     __fake_dl[4].modules_dependency           = NULL;
+#endif
   
     /* -------------------- libfont -------------------- */
  
     __fake_dl[5].dlname                       = "libfont";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libfont )
 #ifdef __BGDC__
     __fake_dl[5].constants_def                = NULL;
     __fake_dl[5].types_def                    = NULL;
@@ -507,10 +522,12 @@ void fake_dl_init()
     __fake_dl[5].handler_hooks                = NULL;
 #endif
     __fake_dl[5].modules_dependency           = libfont_modules_dependency;
+#endif
   
     /* -------------------- libtext -------------------- */
  
     __fake_dl[6].dlname                       = "libtext";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libtext )
 #ifdef __BGDC__
     __fake_dl[6].constants_def                = NULL;
     __fake_dl[6].types_def                    = NULL;
@@ -547,10 +564,12 @@ void fake_dl_init()
     __fake_dl[6].handler_hooks                = NULL;
 #endif
     __fake_dl[6].modules_dependency           = libtext_modules_dependency;
+#endif
   
     /* -------------------- libsdlhandler -------------------- */
  
     __fake_dl[7].dlname                       = "libsdlhandler";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libsdlhandler )
 #ifdef __BGDC__
     __fake_dl[7].constants_def                = NULL;
     __fake_dl[7].types_def                    = NULL;
@@ -587,10 +606,12 @@ void fake_dl_init()
     __fake_dl[7].handler_hooks                = libsdlhandler_handler_hooks;
 #endif
     __fake_dl[7].modules_dependency           = NULL;
+#endif
   
     /* -------------------- libwm -------------------- */
  
     __fake_dl[8].dlname                       = "libwm";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libwm )
 #ifdef __BGDC__
     __fake_dl[8].constants_def                = NULL;
     __fake_dl[8].types_def                    = NULL;
@@ -627,10 +648,12 @@ void fake_dl_init()
     __fake_dl[8].handler_hooks                = libwm_handler_hooks;
 #endif
     __fake_dl[8].modules_dependency           = libwm_modules_dependency;
+#endif
   
     /* -------------------- libkey -------------------- */
  
     __fake_dl[9].dlname                       = "libkey";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libkey )
 #ifdef __BGDC__
     __fake_dl[9].constants_def                = libkey_constants_def;
     __fake_dl[9].types_def                    = NULL;
@@ -667,10 +690,12 @@ void fake_dl_init()
     __fake_dl[9].handler_hooks                = libkey_handler_hooks;
 #endif
     __fake_dl[9].modules_dependency           = libkey_modules_dependency;
+#endif
   
     /* -------------------- libmouse -------------------- */
  
     __fake_dl[10].dlname                       = "libmouse";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libmouse )
 #ifdef __BGDC__
     __fake_dl[10].constants_def                = NULL;
     __fake_dl[10].types_def                    = NULL;
@@ -707,10 +732,12 @@ void fake_dl_init()
     __fake_dl[10].handler_hooks                = libmouse_handler_hooks;
 #endif
     __fake_dl[10].modules_dependency           = libmouse_modules_dependency;
+#endif
   
     /* -------------------- libjoy -------------------- */
  
     __fake_dl[11].dlname                       = "libjoy";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libjoy )
 #ifdef __BGDC__
     __fake_dl[11].constants_def                = libjoy_constants_def;
     __fake_dl[11].types_def                    = NULL;
@@ -747,10 +774,12 @@ void fake_dl_init()
     __fake_dl[11].handler_hooks                = libjoy_handler_hooks;
 #endif
     __fake_dl[11].modules_dependency           = libjoy_modules_dependency;
+#endif
   
     /* -------------------- libscroll -------------------- */
  
     __fake_dl[12].dlname                       = "libscroll";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libscroll )
 #ifdef __BGDC__
     __fake_dl[12].constants_def                = libscroll_constants_def;
     __fake_dl[12].types_def                    = NULL;
@@ -787,10 +816,12 @@ void fake_dl_init()
     __fake_dl[12].handler_hooks                = NULL;
 #endif
     __fake_dl[12].modules_dependency           = libscroll_modules_dependency;
+#endif
   
     /* -------------------- libbgload -------------------- */
  
     __fake_dl[13].dlname                       = "libbgload";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_libbgload )
 #ifdef __BGDC__
     __fake_dl[13].constants_def                = NULL;
     __fake_dl[13].types_def                    = NULL;
@@ -827,10 +858,12 @@ void fake_dl_init()
     __fake_dl[13].handler_hooks                = NULL;
 #endif
     __fake_dl[13].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_scroll -------------------- */
  
     __fake_dl[14].dlname                       = "mod_scroll";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_scroll )
 #ifdef __BGDC__
     __fake_dl[14].constants_def                = NULL;
     __fake_dl[14].types_def                    = NULL;
@@ -867,10 +900,12 @@ void fake_dl_init()
     __fake_dl[14].handler_hooks                = NULL;
 #endif
     __fake_dl[14].modules_dependency           = mod_scroll_modules_dependency;
+#endif
   
     /* -------------------- mod_mouse -------------------- */
  
     __fake_dl[15].dlname                       = "mod_mouse";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_mouse )
 #ifdef __BGDC__
     __fake_dl[15].constants_def                = NULL;
     __fake_dl[15].types_def                    = NULL;
@@ -907,10 +942,12 @@ void fake_dl_init()
     __fake_dl[15].handler_hooks                = NULL;
 #endif
     __fake_dl[15].modules_dependency           = mod_mouse_modules_dependency;
+#endif
   
     /* -------------------- mod_map -------------------- */
  
     __fake_dl[16].dlname                       = "mod_map";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_map )
 #ifdef __BGDC__
     __fake_dl[16].constants_def                = mod_map_constants_def;
     __fake_dl[16].types_def                    = NULL;
@@ -947,10 +984,12 @@ void fake_dl_init()
     __fake_dl[16].handler_hooks                = NULL;
 #endif
     __fake_dl[16].modules_dependency           = mod_map_modules_dependency;
+#endif
   
     /* -------------------- mod_video -------------------- */
  
     __fake_dl[17].dlname                       = "mod_video";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_video )
 #ifdef __BGDC__
     __fake_dl[17].constants_def                = NULL;
     __fake_dl[17].types_def                    = NULL;
@@ -987,10 +1026,12 @@ void fake_dl_init()
     __fake_dl[17].handler_hooks                = NULL;
 #endif
     __fake_dl[17].modules_dependency           = mod_video_modules_dependency;
+#endif
   
     /* -------------------- mod_screen -------------------- */
  
     __fake_dl[18].dlname                       = "mod_screen";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_screen )
 #ifdef __BGDC__
     __fake_dl[18].constants_def                = NULL;
     __fake_dl[18].types_def                    = NULL;
@@ -1027,10 +1068,12 @@ void fake_dl_init()
     __fake_dl[18].handler_hooks                = NULL;
 #endif
     __fake_dl[18].modules_dependency           = mod_screen_modules_dependency;
+#endif
   
     /* -------------------- mod_blendop -------------------- */
  
     __fake_dl[19].dlname                       = "mod_blendop";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_blendop )
 #ifdef __BGDC__
     __fake_dl[19].constants_def                = NULL;
     __fake_dl[19].types_def                    = NULL;
@@ -1067,10 +1110,12 @@ void fake_dl_init()
     __fake_dl[19].handler_hooks                = NULL;
 #endif
     __fake_dl[19].modules_dependency           = mod_blendop_modules_dependency;
+#endif
   
     /* -------------------- mod_text -------------------- */
  
     __fake_dl[20].dlname                       = "mod_text";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_text )
 #ifdef __BGDC__
     __fake_dl[20].constants_def                = mod_text_constants_def;
     __fake_dl[20].types_def                    = NULL;
@@ -1107,10 +1152,12 @@ void fake_dl_init()
     __fake_dl[20].handler_hooks                = NULL;
 #endif
     __fake_dl[20].modules_dependency           = mod_text_modules_dependency;
+#endif
   
     /* -------------------- mod_draw -------------------- */
  
     __fake_dl[21].dlname                       = "mod_draw";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_draw )
 #ifdef __BGDC__
     __fake_dl[21].constants_def                = NULL;
     __fake_dl[21].types_def                    = NULL;
@@ -1147,10 +1194,12 @@ void fake_dl_init()
     __fake_dl[21].handler_hooks                = NULL;
 #endif
     __fake_dl[21].modules_dependency           = mod_draw_modules_dependency;
+#endif
   
     /* -------------------- mod_grproc -------------------- */
  
     __fake_dl[22].dlname                       = "mod_grproc";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_grproc )
 #ifdef __BGDC__
     __fake_dl[22].constants_def                = NULL;
     __fake_dl[22].types_def                    = NULL;
@@ -1187,10 +1236,12 @@ void fake_dl_init()
     __fake_dl[22].handler_hooks                = NULL;
 #endif
     __fake_dl[22].modules_dependency           = mod_grproc_modules_dependency;
+#endif
   
     /* -------------------- mod_effects -------------------- */
  
     __fake_dl[23].dlname                       = "mod_effects";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_effects )
 #ifdef __BGDC__
     __fake_dl[23].constants_def                = mod_effects_constants_def;
     __fake_dl[23].types_def                    = NULL;
@@ -1227,10 +1278,12 @@ void fake_dl_init()
     __fake_dl[23].handler_hooks                = NULL;
 #endif
     __fake_dl[23].modules_dependency           = mod_effects_modules_dependency;
+#endif
   
     /* -------------------- mod_key -------------------- */
  
     __fake_dl[24].dlname                       = "mod_key";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_key )
 #ifdef __BGDC__
     __fake_dl[24].constants_def                = NULL;
     __fake_dl[24].types_def                    = NULL;
@@ -1267,10 +1320,12 @@ void fake_dl_init()
     __fake_dl[24].handler_hooks                = NULL;
 #endif
     __fake_dl[24].modules_dependency           = mod_key_modules_dependency;
+#endif
   
     /* -------------------- mod_cd -------------------- */
  
     __fake_dl[25].dlname                       = "mod_cd";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_cd )
 #ifdef __BGDC__
     __fake_dl[25].constants_def                = mod_cd_constants_def;
     __fake_dl[25].types_def                    = NULL;
@@ -1307,10 +1362,12 @@ void fake_dl_init()
     __fake_dl[25].handler_hooks                = NULL;
 #endif
     __fake_dl[25].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_dir -------------------- */
  
     __fake_dl[26].dlname                       = "mod_dir";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_dir )
 #ifdef __BGDC__
     __fake_dl[26].constants_def                = NULL;
     __fake_dl[26].types_def                    = NULL;
@@ -1347,10 +1404,12 @@ void fake_dl_init()
     __fake_dl[26].handler_hooks                = NULL;
 #endif
     __fake_dl[26].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_file -------------------- */
  
     __fake_dl[27].dlname                       = "mod_file";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_file )
 #ifdef __BGDC__
     __fake_dl[27].constants_def                = mod_file_constants_def;
     __fake_dl[27].types_def                    = NULL;
@@ -1387,10 +1446,12 @@ void fake_dl_init()
     __fake_dl[27].handler_hooks                = NULL;
 #endif
     __fake_dl[27].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_crypt -------------------- */
  
     __fake_dl[28].dlname                       = "mod_crypt";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_crypt )
 #ifdef __BGDC__
     __fake_dl[28].constants_def                = mod_crypt_constants_def;
     __fake_dl[28].types_def                    = NULL;
@@ -1427,10 +1488,12 @@ void fake_dl_init()
     __fake_dl[28].handler_hooks                = NULL;
 #endif
     __fake_dl[28].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_joy -------------------- */
  
     __fake_dl[29].dlname                       = "mod_joy";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_joy )
 #ifdef __BGDC__
     __fake_dl[29].constants_def                = NULL;
     __fake_dl[29].types_def                    = NULL;
@@ -1467,10 +1530,12 @@ void fake_dl_init()
     __fake_dl[29].handler_hooks                = NULL;
 #endif
     __fake_dl[29].modules_dependency           = mod_joy_modules_dependency;
+#endif
   
     /* -------------------- mod_math -------------------- */
  
     __fake_dl[30].dlname                       = "mod_math";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_math )
 #ifdef __BGDC__
     __fake_dl[30].constants_def                = mod_math_constants_def;
     __fake_dl[30].types_def                    = NULL;
@@ -1507,10 +1572,12 @@ void fake_dl_init()
     __fake_dl[30].handler_hooks                = NULL;
 #endif
     __fake_dl[30].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_mem -------------------- */
  
     __fake_dl[31].dlname                       = "mod_mem";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_mem )
 #ifdef __BGDC__
     __fake_dl[31].constants_def                = NULL;
     __fake_dl[31].types_def                    = NULL;
@@ -1547,10 +1614,12 @@ void fake_dl_init()
     __fake_dl[31].handler_hooks                = NULL;
 #endif
     __fake_dl[31].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_proc -------------------- */
  
     __fake_dl[32].dlname                       = "mod_proc";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_proc )
 #ifdef __BGDC__
     __fake_dl[32].constants_def                = mod_proc_constants_def;
     __fake_dl[32].types_def                    = NULL;
@@ -1587,10 +1656,12 @@ void fake_dl_init()
     __fake_dl[32].handler_hooks                = NULL;
 #endif
     __fake_dl[32].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_rand -------------------- */
  
     __fake_dl[33].dlname                       = "mod_rand";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_rand )
 #ifdef __BGDC__
     __fake_dl[33].constants_def                = NULL;
     __fake_dl[33].types_def                    = NULL;
@@ -1627,10 +1698,12 @@ void fake_dl_init()
     __fake_dl[33].handler_hooks                = NULL;
 #endif
     __fake_dl[33].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_regex -------------------- */
  
     __fake_dl[34].dlname                       = "mod_regex";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_regex )
 #ifdef __BGDC__
     __fake_dl[34].constants_def                = NULL;
     __fake_dl[34].types_def                    = NULL;
@@ -1667,10 +1740,12 @@ void fake_dl_init()
     __fake_dl[34].handler_hooks                = NULL;
 #endif
     __fake_dl[34].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_say -------------------- */
  
     __fake_dl[35].dlname                       = "mod_say";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_say )
 #ifdef __BGDC__
     __fake_dl[35].constants_def                = NULL;
     __fake_dl[35].types_def                    = NULL;
@@ -1707,10 +1782,12 @@ void fake_dl_init()
     __fake_dl[35].handler_hooks                = NULL;
 #endif
     __fake_dl[35].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_sort -------------------- */
  
     __fake_dl[36].dlname                       = "mod_sort";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_sort )
 #ifdef __BGDC__
     __fake_dl[36].constants_def                = NULL;
     __fake_dl[36].types_def                    = NULL;
@@ -1747,10 +1824,12 @@ void fake_dl_init()
     __fake_dl[36].handler_hooks                = NULL;
 #endif
     __fake_dl[36].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_sound -------------------- */
  
     __fake_dl[37].dlname                       = "mod_sound";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_sound )
 #ifdef __BGDC__
     __fake_dl[37].constants_def                = mod_sound_constants_def;
     __fake_dl[37].types_def                    = NULL;
@@ -1787,10 +1866,12 @@ void fake_dl_init()
     __fake_dl[37].handler_hooks                = mod_sound_handler_hooks;
 #endif
     __fake_dl[37].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_string -------------------- */
  
     __fake_dl[38].dlname                       = "mod_string";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_string )
 #ifdef __BGDC__
     __fake_dl[38].constants_def                = NULL;
     __fake_dl[38].types_def                    = NULL;
@@ -1827,10 +1908,12 @@ void fake_dl_init()
     __fake_dl[38].handler_hooks                = NULL;
 #endif
     __fake_dl[38].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_sys -------------------- */
  
     __fake_dl[39].dlname                       = "mod_sys";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_sys )
 #ifdef __BGDC__
     __fake_dl[39].constants_def                = mod_sys_constants_def;
     __fake_dl[39].types_def                    = NULL;
@@ -1867,10 +1950,12 @@ void fake_dl_init()
     __fake_dl[39].handler_hooks                = NULL;
 #endif
     __fake_dl[39].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_time -------------------- */
  
     __fake_dl[40].dlname                       = "mod_time";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_time )
 #ifdef __BGDC__
     __fake_dl[40].constants_def                = NULL;
     __fake_dl[40].types_def                    = NULL;
@@ -1907,10 +1992,12 @@ void fake_dl_init()
     __fake_dl[40].handler_hooks                = NULL;
 #endif
     __fake_dl[40].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_timers -------------------- */
  
     __fake_dl[41].dlname                       = "mod_timers";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_timers )
 #ifdef __BGDC__
     __fake_dl[41].constants_def                = NULL;
     __fake_dl[41].types_def                    = NULL;
@@ -1947,10 +2034,12 @@ void fake_dl_init()
     __fake_dl[41].handler_hooks                = mod_timers_handler_hooks;
 #endif
     __fake_dl[41].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_path -------------------- */
  
     __fake_dl[42].dlname                       = "mod_path";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_path )
 #ifdef __BGDC__
     __fake_dl[42].constants_def                = mod_path_constants_def;
     __fake_dl[42].types_def                    = NULL;
@@ -1987,10 +2076,12 @@ void fake_dl_init()
     __fake_dl[42].handler_hooks                = NULL;
 #endif
     __fake_dl[42].modules_dependency           = mod_path_modules_dependency;
+#endif
   
     /* -------------------- mod_wm -------------------- */
  
     __fake_dl[43].dlname                       = "mod_wm";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_wm )
 #ifdef __BGDC__
     __fake_dl[43].constants_def                = NULL;
     __fake_dl[43].types_def                    = NULL;
@@ -2027,10 +2118,12 @@ void fake_dl_init()
     __fake_dl[43].handler_hooks                = NULL;
 #endif
     __fake_dl[43].modules_dependency           = mod_wm_modules_dependency;
+#endif
   
     /* -------------------- mod_debug -------------------- */
  
     __fake_dl[44].dlname                       = "mod_debug";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_debug )
 #ifdef __BGDC__
     __fake_dl[44].constants_def                = NULL;
     __fake_dl[44].types_def                    = NULL;
@@ -2067,10 +2160,12 @@ void fake_dl_init()
     __fake_dl[44].handler_hooks                = NULL;
 #endif
     __fake_dl[44].modules_dependency           = mod_debug_modules_dependency;
+#endif
   
     /* -------------------- mod_flic -------------------- */
  
     __fake_dl[45].dlname                       = "mod_flic";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_flic )
 #ifdef __BGDC__
     __fake_dl[45].constants_def                = NULL;
     __fake_dl[45].types_def                    = NULL;
@@ -2107,10 +2202,12 @@ void fake_dl_init()
     __fake_dl[45].handler_hooks                = NULL;
 #endif
     __fake_dl[45].modules_dependency           = NULL;
+#endif
   
     /* -------------------- mod_m7 -------------------- */
  
     __fake_dl[46].dlname                       = "mod_m7";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_m7 )
 #ifdef __BGDC__
     __fake_dl[46].constants_def                = mod_m7_constants_def;
     __fake_dl[46].types_def                    = NULL;
@@ -2147,10 +2244,12 @@ void fake_dl_init()
     __fake_dl[46].handler_hooks                = NULL;
 #endif
     __fake_dl[46].modules_dependency           = mod_m7_modules_dependency;
+#endif
 
     /* -------------------- mod_wpad -------------------- */
 
     __fake_dl[47].dlname                       = "mod_wpad";
+#if !defined( FAKE_DL_ONLY_IMPORTS ) || defined( FAKE_DL_IMPORT_mod_wpad )
 #ifdef __BGDC__
     __fake_dl[47].constants_def                = mod_wpad_constants_def;
     __fake_dl[47].types_def                    = NULL;
@@ -2187,6 +2286,7 @@ void fake_dl_init()
     __fake_dl[47].handler_hooks                = NULL;
 #endif
     __fake_dl[47].modules_dependency           = mod_wpad_modules_dependency;
+#endif
 
     /* -------------------- LAST -------------------- */
  

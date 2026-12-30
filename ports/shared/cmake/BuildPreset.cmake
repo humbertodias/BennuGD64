@@ -25,7 +25,7 @@ endforeach ()
 # A native game (doc/native.md) and its package's title, name and ID, always
 # passed: unset, they clear the cache of a build that had them, so that build
 # packages bgdi again.
-foreach (_name IN ITEMS BENNUGD_NATIVE_PRG BENNUGD_NATIVE_FILES BENNUGD_PACKAGE_TITLE
+foreach (_name IN ITEMS BENNUGD_NATIVE_PRG BENNUGD_NATIVE_FILES BENNUGD_NATIVE_STANDALONE BENNUGD_PACKAGE_TITLE
     BENNUGD_PACKAGE_NAME BENNUGD_PACKAGE_ID BENNUGD_PACKAGE_ICONS)
   list (APPEND _options "-D${_name}=$ENV{${_name}}")
 endforeach ()

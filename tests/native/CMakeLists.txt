@@ -24,6 +24,21 @@ foreach (_prg IN LISTS _native_programs)
       -P "${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake"
   )
   set_tests_properties (native.${_name} PROPERTIES TIMEOUT 60)
+  # The same game without the interpreter and bgdrtm (static builds).
+  if (STATIC_MODULES)
+    bennugd_add_native_game (standalone_${_name} "${_prg}" ${_files} STANDALONE)
+    get_target_property (_exe standalone_${_name} BENNUGD_NATIVE_GAME)
+    get_target_property (_dcb standalone_${_name} BENNUGD_NATIVE_DCB)
+    add_test (
+      NAME native.standalone.${_name}
+      COMMAND "${CMAKE_COMMAND}"
+        -DBGDI=$<TARGET_FILE:bgdi>
+        -DDCB=${_dcb}
+        -DNATIVE=${_exe}
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake"
+    )
+    set_tests_properties (native.standalone.${_name} PROPERTIES TIMEOUT 60)
+  endif ()
 endforeach ()
 
 # bgdc --project: the C of a project builds and prints what bgdi prints, and
@@ -49,6 +64,32 @@ add_test (
     -P "${CMAKE_CURRENT_SOURCE_DIR}/project_files.cmake"
 )
 set_tests_properties (native.project native.project_files PROPERTIES TIMEOUT 60)
+
+# bgdc --project --standalone: the project's game without the interpreter.
+if (STATIC_MODULES)
+  bennugd_add_native_game (standalone_project_time "${CMAKE_CURRENT_SOURCE_DIR}/time.prg" PROJECT STANDALONE)
+  get_target_property (_exe standalone_project_time BENNUGD_NATIVE_GAME)
+  get_target_property (_dcb standalone_project_time BENNUGD_NATIVE_DCB)
+  get_target_property (_project standalone_project_time BENNUGD_NATIVE_PROJECT)
+  add_test (
+    NAME native.standalone.project
+    COMMAND "${CMAKE_COMMAND}"
+      -DBGDI=$<TARGET_FILE:bgdi>
+      -DDCB=${_dcb}
+      -DNATIVE=${_exe}
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake"
+  )
+  add_test (
+    NAME native.standalone.project_files
+    COMMAND "${CMAKE_COMMAND}"
+      -DPROJECT=${_project}
+      -DNAME=time
+      -DSOURCE=${CMAKE_SOURCE_DIR}
+      -DSTANDALONE=ON
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/project_files.cmake"
+  )
+  set_tests_properties (native.standalone.project native.standalone.project_files PROPERTIES TIMEOUT 60)
+endif ()
 
 # The stack effects that the native backend reads from vm_optable.h.
 add_test (

@@ -37,7 +37,7 @@
 
 #include "xstrings.h"
 
-#include "mod_proc.h"
+#include "mod_proc.h"     /* the signals (bgdcore's bgc_signals.h) */
 
 /* ----------------------------------------------------------------- */
 
@@ -71,25 +71,26 @@ DLVARFIXUP __bgdexport( mod_proc, locals_fixup )[]  =
 
 /* ----------------------------------------------------------------- */
 
-void __bgdexport( mod_proc, process_exec_hook )( INSTANCE * r )
+/* Where mod_proc_reserved is in the locals (resolved as the module loads). */
+static BGC_PROC_LOCALS * locals( void )
 {
-    LOCDWORD( mod_proc, r, TYPE_SCAN ) = 0;
-    LOCDWORD( mod_proc, r, ID_SCAN ) = 0;
-    LOCDWORD( mod_proc, r, CONTEXT ) = 0;
+    static BGC_PROC_LOCALS l ;
+    l.id_scan       = ( intptr_t ) mod_proc_locals_fixup[ID_SCAN].data_offset ;
+    l.type_scan     = ( intptr_t ) mod_proc_locals_fixup[TYPE_SCAN].data_offset ;
+    l.context       = ( intptr_t ) mod_proc_locals_fixup[CONTEXT].data_offset ;
+    l.signal_action = ( intptr_t ) mod_proc_locals_fixup[SIGNAL_ACTION].data_offset ;
+    return &l ;
 }
 
 /* ----------------------------------------------------------------- */
-/* Interacción entre procesos */
 
-static void _modproc_kill_all()
+void __bgdexport( mod_proc, process_exec_hook )( INSTANCE * r )
 {
-    INSTANCE * i = first_instance ;
-    while ( i )
-    {
-        LOCDWORD( mod_proc, i, STATUS ) = STATUS_KILLED ;
-        i = i->next ;
-    }
+    bgc_proc_scan_reset( locals(), r );
 }
+
+/* ----------------------------------------------------------------- */
+/* Interacción entre procesos (the engine is bgdcore's, bgc_proc.h) */
 
 /* --------------------------------------------------------------------------- */
 /** EXIT ()
@@ -104,9 +105,7 @@ static void _modproc_kill_all()
  */
 static int modproc_exit_0( INSTANCE * my, intptr_t * params )
 {
-    exit_value = 0;
-    must_exit = 1 ;
-
+    bgc_proc_exit( NULL, 0, 0 );
     return 1 ;
 }
 
@@ -120,13 +119,8 @@ static int modproc_exit_0( INSTANCE * my, intptr_t * params )
  */
 static int modproc_exit_1( INSTANCE * my, intptr_t * params )
 {
-    printf( "%s\n", string_get( params[0] ) );
-    fflush( stdout );
+    bgc_proc_exit( string_get( params[0] ), 0, 0 );
     string_discard( params[0] );
-
-    exit_value = 0;
-    must_exit = 1 ;
-
     return 1 ;
 }
 
@@ -141,15 +135,8 @@ static int modproc_exit_1( INSTANCE * my, intptr_t * params )
  */
 static int modproc_exit( INSTANCE * my, intptr_t * params )
 {
-    _modproc_kill_all();
-
-    printf( "%s\n", string_get( params[0] ) );
-    fflush( stdout );
+    bgc_proc_exit( string_get( params[0] ), params[1], 1 );
     string_discard( params[0] );
-
-    exit_value = params[1];
-    must_exit = 1 ;
-
     return 1 ;
 }
 
@@ -163,24 +150,7 @@ static int modproc_exit( INSTANCE * my, intptr_t * params )
  */
 static int modproc_running( INSTANCE * my, intptr_t * params )
 {
-    INSTANCE * i, * ctx;
-
-    if ( params[0] == 0 ) return 0;
-
-    if ( params[0] >= FIRST_INSTANCE_ID )
-    {
-        i = instance_get( params[0] ) ;
-        if ( i && ( LOCDWORD( mod_proc, i, STATUS ) & ~STATUS_WAITING_MASK ) >= STATUS_RUNNING ) return 1;
-        return 0;
-    }
-
-    ctx = NULL;
-    while ( ( i = instance_get_by_type( params[0], &ctx ) ) )
-    {
-        if ( ( LOCDWORD( mod_proc, i, STATUS ) & ~STATUS_WAITING_MASK ) >= STATUS_RUNNING ) return 1;
-    }
-
-    return 0;
+    return bgc_proc_exists( params[0] );
 }
 
 /* ----------------------------------------------------------------- */
@@ -203,113 +173,7 @@ static int modproc_running( INSTANCE * my, intptr_t * params )
  */
 static int modproc_signal( INSTANCE * my, intptr_t * params )
 {
-    INSTANCE * i, * ctx;
-    intptr_t fake_params[2] ;
-
-    if ( params[0] == ALL_PROCESS )
-    {
-        /* Signal all process but my */
-        int myid = LOCDWORD( mod_proc, my, PROCESS_ID );
-        fake_params[1] = ( params[1] >= S_TREE ) ? params[1] - S_TREE : params[1] ;
-        i = first_instance ;
-        while ( i )
-        {
-            if ( LOCDWORD( mod_proc, i, PROCESS_ID ) != myid && ( LOCDWORD( mod_proc, i, STATUS ) & ~STATUS_WAITING_MASK ) > STATUS_KILLED )
-            {
-                fake_params[0] = LOCDWORD( mod_proc, i, PROCESS_ID ) ;
-                modproc_signal( my, fake_params ) ;
-            }
-            i = i->next ;
-        }
-        return 0 ;
-    }
-    else if ( params[0] < FIRST_INSTANCE_ID )
-    {
-        /* Signal by type */
-        fake_params[1] = params[1] ;
-
-        ctx = NULL;
-        while ( ( i = instance_get_by_type( params[0], &ctx ) ) )
-        {
-            fake_params[0] = LOCDWORD( mod_proc, i, PROCESS_ID ) ;
-            modproc_signal( my, fake_params ) ;
-        }
-        return 0 ;
-    }
-
-    i = instance_get( params[0] ) ;
-    if ( i )
-    {
-        if (( LOCDWORD( mod_proc, i, STATUS ) & ~STATUS_WAITING_MASK ) > STATUS_KILLED )
-        {
-            switch ( params[1] )
-            {
-                case S_KILL:
-                case S_KILL_FORCE:
-                    if ( params[1] == S_KILL_FORCE || !( LOCDWORD( mod_proc, i, SIGNAL_ACTION ) & SMASK_KILL ) )
-                        LOCDWORD( mod_proc, i, STATUS ) = STATUS_KILLED ;
-                    break ;
-
-                case S_WAKEUP:
-                case S_WAKEUP_FORCE:
-                    if ( params[1] == S_WAKEUP_FORCE || !( LOCDWORD( mod_proc, i, SIGNAL_ACTION ) & SMASK_WAKEUP ) )
-                        LOCDWORD( mod_proc, i, STATUS ) = ( LOCDWORD( mod_proc, i, STATUS ) & STATUS_WAITING_MASK ) | STATUS_RUNNING ;
-                    break ;
-
-                case S_SLEEP:
-                case S_SLEEP_FORCE:
-                    if ( params[1] == S_SLEEP_FORCE || !( LOCDWORD( mod_proc, i, SIGNAL_ACTION ) & SMASK_SLEEP ) )
-                        LOCDWORD( mod_proc, i, STATUS ) = ( LOCDWORD( mod_proc, i, STATUS ) & STATUS_WAITING_MASK ) | STATUS_SLEEPING ;
-                    break ;
-
-                case S_FREEZE:
-                case S_FREEZE_FORCE:
-                    if ( params[1] == S_FREEZE_FORCE || !( LOCDWORD( mod_proc, i, SIGNAL_ACTION ) & SMASK_FREEZE ) )
-                        LOCDWORD( mod_proc, i, STATUS ) = ( LOCDWORD( mod_proc, i, STATUS ) & STATUS_WAITING_MASK ) | STATUS_FROZEN ;
-                    break ;
-
-                case S_KILL_TREE:
-                case S_KILL_TREE_FORCE:
-                    if ( params[1] == S_KILL_TREE_FORCE || !( LOCDWORD( mod_proc, i, SIGNAL_ACTION ) & SMASK_KILL_TREE ) )
-                        LOCDWORD( mod_proc, i, STATUS ) = ( LOCDWORD( mod_proc, i, STATUS ) & STATUS_WAITING_MASK ) | STATUS_KILLED ;
-                    break ;
-
-                case S_WAKEUP_TREE:
-                case S_WAKEUP_TREE_FORCE:
-                    if ( params[1] == S_WAKEUP_TREE_FORCE || !( LOCDWORD( mod_proc, i, SIGNAL_ACTION ) & SMASK_WAKEUP_TREE ) )
-                        LOCDWORD( mod_proc, i, STATUS ) = ( LOCDWORD( mod_proc, i, STATUS ) & STATUS_WAITING_MASK ) | STATUS_RUNNING ;
-                    break ;
-
-                case S_SLEEP_TREE:
-                case S_SLEEP_TREE_FORCE:
-                    if ( params[1] == S_SLEEP_TREE_FORCE || !( LOCDWORD( mod_proc, i, SIGNAL_ACTION ) & SMASK_SLEEP_TREE ) )
-                        LOCDWORD( mod_proc, i, STATUS ) = ( LOCDWORD( mod_proc, i, STATUS ) & STATUS_WAITING_MASK ) | STATUS_SLEEPING ;
-                    break ;
-
-                case S_FREEZE_TREE:
-                case S_FREEZE_TREE_FORCE:
-                    if ( params[1] == S_FREEZE_TREE_FORCE || !( LOCDWORD( mod_proc, i, SIGNAL_ACTION ) & SMASK_FREEZE_TREE ) )
-                        LOCDWORD( mod_proc, i, STATUS ) = ( LOCDWORD( mod_proc, i, STATUS ) & STATUS_WAITING_MASK ) | STATUS_FROZEN ;
-                    break ;
-
-                default:
-                    return 1 ;
-            }
-        }
-
-        if ( params[1] >= S_TREE )
-        {
-            fake_params[1] = params[1] ;
-            i = instance_getson( i ) ;
-            while ( i )
-            {
-                fake_params[0] = LOCDWORD( mod_proc, i, PROCESS_ID ) ;
-                modproc_signal( my, fake_params ) ;
-                i = instance_getbigbro( i )  ;
-            }
-        }
-    }
-    return 1 ;
+    return bgc_proc_signal( locals(), my, params[0], params[1] );
 }
 
 /* ----------------------------------------------------------------- */
@@ -324,117 +188,7 @@ static int modproc_signal( INSTANCE * my, intptr_t * params )
  */
 static int modproc_signal_action( INSTANCE * my, intptr_t * params )
 {
-    int action = params[1];
-
-    if ( my )
-    {
-        switch ( params[0] )
-        {
-            case S_KILL:
-                switch ( action )
-                {
-                    case S_IGN:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) |=  SMASK_KILL;
-                        break;
-
-                    case S_DFL:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) &= ~SMASK_KILL;
-                        break;
-                }
-                break ;
-
-            case S_WAKEUP:
-                switch ( action )
-                {
-                    case S_IGN:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) |=  SMASK_WAKEUP;
-                        break;
-
-                    case S_DFL:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) &= ~SMASK_WAKEUP;
-                        break;
-                }
-                break ;
-
-            case S_SLEEP:
-                switch ( action )
-                {
-                    case S_IGN:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) |=  SMASK_SLEEP;
-                        break;
-
-                    case S_DFL:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) &= ~SMASK_SLEEP;
-                        break;
-                }
-                break ;
-
-            case S_FREEZE:
-                switch ( action )
-                {
-                    case S_IGN:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) |=  SMASK_FREEZE;
-                        break;
-
-                    case S_DFL:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) &= ~SMASK_FREEZE;
-                        break;
-                }
-                break ;
-
-            case S_KILL_TREE:
-                switch ( action )
-                {
-                    case S_IGN:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) |=  SMASK_KILL_TREE;
-                        break;
-
-                    case S_DFL:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) &= ~SMASK_KILL_TREE;
-                        break;
-                }
-                break ;
-
-            case S_WAKEUP_TREE:
-                switch ( action )
-                {
-                    case S_IGN:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) |=  SMASK_WAKEUP_TREE;
-                        break;
-
-                    case S_DFL:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) &= ~SMASK_WAKEUP_TREE;
-                        break;
-                }
-                break ;
-
-            case S_SLEEP_TREE:
-                switch ( action )
-                {
-                    case S_IGN:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) |=  SMASK_SLEEP_TREE;
-                        break;
-
-                    case S_DFL:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) &= ~SMASK_SLEEP_TREE;
-                        break;
-                }
-                break ;
-
-            case S_FREEZE_TREE:
-                switch ( action )
-                {
-                    case S_IGN:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) |=  SMASK_FREEZE_TREE;
-                        break;
-
-                    case S_DFL:
-                        LOCDWORD( mod_proc, my, SIGNAL_ACTION ) &= ~SMASK_FREEZE_TREE;
-                        break;
-                }
-                break ;
-        }
-    }
+    bgc_proc_signal_action( locals(), my, params[0], params[1] );
     return 1 ;
 }
 
@@ -452,32 +206,7 @@ static int modproc_signal_action( INSTANCE * my, intptr_t * params )
  */
 static int modproc_signal_action3( INSTANCE * my, intptr_t * params )
 {
-    INSTANCE * i, * ctx ;
-
-    if ( params[0] == ALL_PROCESS )
-    {
-        i = first_instance ;
-        while ( i )
-        {
-            modproc_signal_action( i, &params[1] ) ;
-            i = i->next ;
-        }
-        return 0 ;
-    }
-    else if ( params[0] < FIRST_INSTANCE_ID )
-    {
-        ctx = NULL;
-        while ( ( i = instance_get_by_type( params[0], &ctx ) ) )
-        {
-            modproc_signal_action( i, &params[1] ) ;
-        }
-        return 0 ;
-    }
-
-    i = instance_get( params[0] ) ;
-    if ( i ) modproc_signal_action( i, &params[1] ) ;
-
-    return 1;
+    return bgc_proc_signal_action_of( locals(), params[0], params[1], params[2] );
 }
 
 /* ----------------------------------------------------------------- */
@@ -488,15 +217,7 @@ static int modproc_signal_action3( INSTANCE * my, intptr_t * params )
  */
 static int modproc_let_me_alone( INSTANCE * my, intptr_t * params )
 {
-    INSTANCE * i = first_instance ;
-
-    while ( i )
-    {
-        if ( i != my && ( LOCDWORD( mod_proc, i, STATUS ) & ~STATUS_WAITING_MASK ) != STATUS_DEAD )
-            LOCDWORD( mod_proc, i, STATUS ) = ( LOCDWORD( mod_proc, i, STATUS ) & STATUS_WAITING_MASK ) | STATUS_KILLED ;
-        i = i->next ;
-    }
-    if ( LOCDWORD( mod_proc, my, STATUS ) > STATUS_KILLED ) LOCDWORD( mod_proc, my, STATUS ) = STATUS_RUNNING;
+    bgc_proc_let_me_alone( my );
     return 1 ;
 }
 
@@ -513,56 +234,7 @@ static int modproc_let_me_alone( INSTANCE * my, intptr_t * params )
  */
 static int modproc_get_id( INSTANCE * my, intptr_t * params )
 {
-    INSTANCE * ptr = first_instance ;
-    uint32_t * ctx ;
-
-    if ( !params[0] )
-    {
-        LOCDWORD( mod_proc, my, TYPE_SCAN ) = 0 ;
-        if ( LOCDWORD( mod_proc, my, ID_SCAN ) )
-        {
-            ptr = instance_get( LOCDWORD( mod_proc, my, ID_SCAN ) ) ;
-            if ( ptr ) ptr = ptr->next ;
-        }
-
-        while ( ptr )
-        {
-            if (( LOCDWORD( mod_proc, ptr, STATUS ) & ~STATUS_WAITING_MASK ) >= STATUS_RUNNING )
-            {
-                LOCDWORD( mod_proc, my, ID_SCAN ) = LOCDWORD( mod_proc, ptr, PROCESS_ID ) ;
-                return LOCDWORD( mod_proc, ptr, PROCESS_ID ) ;
-            }
-            ptr = ptr->next ;
-        }
-        return 0 ;
-    }
-
-    LOCDWORD( mod_proc, my, ID_SCAN ) = 0 ;
-    /* Check if already in scan by type and we reach limit */
-    ctx = &LOCDWORD( mod_proc, my, CONTEXT );
-/*
-    if ( !*ctx && LOCDWORD( mod_proc, my, TYPE_SCAN ) )
-    {
-        LOCDWORD( mod_proc, my, TYPE_SCAN ) = 0;
-        return 0;
-    }
-*/
-    /* Check if type change from last call */
-    if ( LOCDWORD( mod_proc, my, TYPE_SCAN ) != params[0] )
-    {
-        *ctx = 0;
-        LOCDWORD( mod_proc, my, TYPE_SCAN ) = params[0];
-    }
-
-    while ( ( ptr = instance_get_by_type_id( params[0], ctx ) ) )
-    {
-        if ( /*ptr != my &&*/ ( LOCDWORD( mod_proc, ptr, STATUS ) & ~STATUS_WAITING_MASK ) >= STATUS_RUNNING )
-        {
-            return LOCDWORD( mod_proc, ptr, PROCESS_ID ) ;
-        }
-    }
-
-    return 0 ;
+    return bgc_proc_get_id( locals(), my, params[0] );
 }
 
 /* ----------------------------------------------------------------- */
@@ -576,9 +248,7 @@ static int modproc_get_id( INSTANCE * my, intptr_t * params )
  */
 static int modproc_get_status( INSTANCE * my, intptr_t * params )
 {
-    INSTANCE * i ;
-    if ( !params[0] || !( i = instance_get( params[0] ) ) ) return 0;
-    return LOCDWORD( mod_proc, i, STATUS ) ;
+    return bgc_proc_get_status( params[0] );
 }
 
 /* ----------------------------------------------------------------- */

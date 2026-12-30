@@ -29,9 +29,7 @@
 #ifndef __MOD_PATH_H
 #define __MOD_PATH_H
 
-/* --------------------------------------------------------------------------- */
-
-#define PF_NODIAG       1
-#define PF_REVERSE      2
+/* The constants and the path finding are bgdcore's (core/bgdcore/include/gfx). */
+#include "g_path.h"
 
 #endif

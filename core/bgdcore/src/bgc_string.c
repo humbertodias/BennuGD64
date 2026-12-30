@@ -1,4 +1,4 @@
-/* String functions of mod_string and of the runtime (core/bgdrtm/src/strings.c),
+/* String functions of mod_string and of the runtime (core/bgdcore/src/strings.c),
    moved here unchanged except for taking and returning C strings. The runtime
    keeps the string handles: it adopts what these return (string_adopt). */
 

@@ -1,4 +1,4 @@
-# cmake -DPROJECT=<dir> -DNAME=<program> -DSOURCE=<checkout> -P project_files.cmake
+# cmake -DPROJECT=<dir> -DNAME=<program> -DSOURCE=<checkout> [-DSTANDALONE=ON] -P project_files.cmake
 # Checks a project bgdc --project wrote: its files are there, it records the
 # checkout, and its CMakeLists.txt configures (without building the game).
 foreach (_file CMakeLists.txt build.cmake README.md .gitignore "src/${NAME}.c" "${NAME}.dcb")
@@ -10,6 +10,21 @@ file (READ "${PROJECT}/CMakeLists.txt" _lists)
 string (FIND "${_lists}" "set (BENNUGD64_SOURCE \"${SOURCE}\"" _at)
 if (_at EQUAL -1)
   message (FATAL_ERROR "${PROJECT}/CMakeLists.txt does not record ${SOURCE}")
+endif ()
+# --standalone: the game builds without the interpreter, by default and in build.cmake.
+if (STANDALONE)
+  set (_standalone_value ON)
+else ()
+  set (_standalone_value OFF)
+endif ()
+string (FIND "${_lists}" "option (GAME_STANDALONE \"Build without the interpreter (static presets; every instruction is C)\" ${_standalone_value})" _at)
+if (_at EQUAL -1)
+  message (FATAL_ERROR "${PROJECT}/CMakeLists.txt: GAME_STANDALONE is not ${_standalone_value}")
+endif ()
+file (READ "${PROJECT}/build.cmake" _script)
+string (FIND "${_script}" "list (APPEND _args --standalone)" _at)
+if ((STANDALONE AND _at EQUAL -1) OR (NOT STANDALONE AND NOT _at EQUAL -1))
+  message (FATAL_ERROR "${PROJECT}/build.cmake: --standalone is not as written (${_standalone_value})")
 endif ()
 file (READ "${PROJECT}/src/${NAME}.c" _c)
 string (FIND "${_c}" "VMN_FORMAT" _at)

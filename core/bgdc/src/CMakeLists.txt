@@ -23,7 +23,7 @@ add_executable (
   typedef.c
   ../../common/debug.c
   ../../common/b_crypt.c
-  ../../common/files.c
+  ../../bgdcore/src/files.c   # its own copy: bgdc does not link bgdcore
   ../../common/xctype.c
 )
 
@@ -33,6 +33,8 @@ set_property (SOURCE native_project.c APPEND PROPERTY COMPILE_DEFINITIONS "BGDC_
 target_include_directories (bgdc PRIVATE ../include ../../include)
 # bgdc --native reads the table of the functions it calls in bgdcore (headers only).
 target_include_directories (bgdc PRIVATE ../../bgdcore/include)
+# The module export tables (fake_dl.h) reach the bitmaps' headers (types only).
+target_include_directories (bgdc PRIVATE ../../bgdcore/include/gfx)
 # Static builds embed the module export tables (core/include/fake_dl.h).
 if (STATIC_MODULES)
   list (TRANSFORM BENNUGD_MODULE_DIRS PREPEND "${CMAKE_SOURCE_DIR}/modules/" OUTPUT_VARIABLE _bgdc_modules)

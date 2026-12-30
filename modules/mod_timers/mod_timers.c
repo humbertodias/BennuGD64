@@ -36,6 +36,7 @@
 #include <SDL3/SDL.h>
 #include "sdl3_compat.h"
 
+#include "bgc_proc.h"     /* before dlvaracc.h, which redefines LOCDWORD */
 #include "dlvaracc.h"
 #ifdef TARGET_PS4
 #include "ps4_platform.h"
@@ -81,7 +82,6 @@ static void _advance_timers( void )
     if ( !SDL_WasInit( SDL_INIT_VIDEO ) )
         return;
 #endif
-    int * timer, i ;
 #ifdef TARGET_PS4
     int curr_ticktimer = ps4_platform_get_ticks_ms() ;
 #elif defined(TARGET_PS5)
@@ -89,16 +89,10 @@ static void _advance_timers( void )
 #else
     int curr_ticktimer = SDL_GetTicks() ;
 #endif
-    static int initial_ticktimer[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0} ;
-    static int ltimer[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1} ; // -1 to force initial_ticktimer update
 
     /* TODO: Here add checking for console_mode, don't advance in this mode */
-    timer = ( int * ) ( &GLODWORD( mod_timers, TIMER ) );
-    for ( i = 0 ; i < 10 ; i++ )
-    {
-        if ( timer[i] != ltimer[i] ) initial_ticktimer[i] = curr_ticktimer - ( timer[i] * 10 ) ;
-        ltimer[i] = timer[i] = ( curr_ticktimer - initial_ticktimer[i] ) / 10 ;
-    }
+    /* The engine is bgdcore's (bgc_proc.h). */
+    bgc_timers_advance( ( int * ) ( &GLODWORD( mod_timers, TIMER ) ), curr_ticktimer );
 }
 
 /* ----------------------------------------------------------------- */

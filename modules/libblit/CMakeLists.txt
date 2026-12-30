@@ -1,4 +1,5 @@
+# The blits are in bgdcore (core/bgdcore/src/gfx, with g_blit_<platform>.c):
+# the module keeps its exports.
 bennugd_module (blit
-  SOURCES libblit.c g_blit.c g_pixel.c
-  PLATFORM_SOURCES g_blit
-  LINK bgdrtm grbase)
+  SOURCES libblit.c
+  LINK bgdcore grbase)

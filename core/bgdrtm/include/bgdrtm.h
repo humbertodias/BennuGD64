@@ -42,15 +42,12 @@
 
 /* --------------------------------------------------------------------------- */
 
-extern void * globaldata ;
-extern void * localdata ;
-extern int    local_size ;
-extern int  * localstr ;
-extern int    local_strings ;
 
-extern PROCDEF * procs ;
-extern PROCDEF * mainproc ;
-extern int procdef_count ;
+/* The program: globaldata, procs, mainproc, procdef_count, dcb (bgdcore). */
+#include "bgc_program.h"
+
+/* Makes the processes run through the interpreter (interpreter.c). */
+extern void interpreter_install( void ) ;
 
 extern char *appname;
 extern char *appexename;
@@ -59,17 +56,9 @@ extern char *appexefullpath;
 
 extern int debug ;          /* 1 if running in debug mode                    */
 
-/* Trace */
-extern int debug_mode;
-
-extern int exit_value;
-extern int must_exit;
-
-extern int force_debug;
-extern int debug_next;
-
-extern int trace_sentence;
-extern INSTANCE * trace_instance;
+/* The model of the locals, the hooks, the ending and the debugger state
+ * of the processes (bgdcore). */
+#include "bgc_proc.h"
 
 /* --------------------------------------------------------------------------- */
 
@@ -79,9 +68,6 @@ extern INSTANCE * trace_instance;
 extern int strncmpi( char * str1, char * str2, int sz );
 #endif
 
-extern int dcb_load( const char * filename ) ;
-extern int dcb_load_from( file * fp, char * dcbname, int offset ) ;
-extern int dcb_load_mem( const void * data, int size, const char * name ) ;
 
 extern char * getid_name( unsigned int code );
 

@@ -1,3 +1,3 @@
 bennugd_module (wm
   SOURCES libwm.c
-  LINK ${BENNUGD_SDL3_TARGET} bgdrtm)
+  LINK ${BENNUGD_SDL3_TARGET} bgdcore)

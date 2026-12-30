@@ -26,35 +26,18 @@
  *
  */
 
-#ifndef __LIBGRBASE_H
-#define __LIBGRBASE_H
+#ifndef __CONVERSION_H
+#define __CONVERSION_H
 
-/* --------------------------------------------------------------------------- */
+/* Rutinas de conversión entre formatos */
 
-#include <stdlib.h>
-#include <stdint.h>
+extern void gr_convert16_ScreenTo565( uint16_t * ptr, int len );
+extern void gr_convert16_565ToScreen( uint16_t * ptr, int len );
+extern void gr_fade16( GRAPH * graph, int r, int g, int b );
+extern uint16_t * gr_alpha16( int alpha );
+extern uint8_t * gr_alpha8( int alpha );
 
-/* --------------------------------------------------------------------------- */
-
-#include "g_pal.h"
-#include "g_bitmap.h"
-#include "g_clear.h"
-#include "g_grlib.h"
-#include "g_region.h"
-#include "g_blendop.h"
-#include "g_conversion.h"
-
-/* --------------------------------------------------------------------------- */
-
-extern PIXEL_FORMAT * std_pixel_format8 ;
-extern PIXEL_FORMAT * std_pixel_format16 ;
-extern PIXEL_FORMAT * std_pixel_format32 ;
-
-extern PIXEL_FORMAT * sys_pixel_format ;
-
-extern GRAPH * background ;
-extern GRAPH * scrbitmap ;
-
-/* --------------------------------------------------------------------------- */
+/* Where the steps of the alpha tables come from (16 when NULL). */
+extern int ( * gr_alpha_steps )( void );
 
 #endif

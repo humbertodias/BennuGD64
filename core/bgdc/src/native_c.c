@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <ctype.h>
 
 #include "bgdc.h"
 #include "pslang.h"
@@ -301,6 +302,68 @@ static int native_depths( PROCDEF * proc, const char * starts, int * depth, char
     return ok ? max : -1 ;
 }
 
+/* A game without the interpreter (BGD_STANDALONE) has no bgdrtm, which
+ * finds the modules: the C hands bgdcore the modules the program imports,
+ * from the static table of fake_dl.h, and only those are linked. */
+static void native_write_modules( FILE * f )
+{
+    int n ;
+    const char * name, * c ;
+
+    fprintf( f, "#ifdef BGD_STANDALONE\n#define FAKE_DL_ONLY_IMPORTS\n" ) ;
+    for ( n = 0; n < nimports; n++ )
+    {
+        name = string_get( imports[n] ) ;
+        for ( c = name ; *c && ( isalnum( ( unsigned char ) *c ) || *c == '_' ) ; c++ ) ;
+        if ( !*c ) fprintf( f, "#define FAKE_DL_IMPORT_%s\n", name ) ;
+    }
+    fprintf( f, "#include <string.h>\n#include \"fake_dl.h\"\n#include \"bgc_modules.h\"\n\n" ) ;
+    fprintf( f, "static const char * const bgdn_imports[] =\n{\n" ) ;
+    for ( n = 0; n < nimports; n++ ) fprintf( f, "    \"%s\",\n", string_get( imports[n] ) ) ;
+    fprintf( f, "    NULL\n};\n\n" ) ;
+    fprintf( f,
+        "/* In place of bgdrtm's (core/bgdrtm/src/sysprocs.c). */\n"
+        "void sysproc_init()\n"
+        "{\n"
+        "    unsigned int n ;\n"
+        "    int k ;\n"
+        "    __FAKE_DL * fdl ;\n"
+        "    BGC_MODULE m ;\n"
+        "\n"
+        "    fake_dl_init() ;\n"
+        "    for ( n = 0; n < dcb.data.NImports; n++ )\n"
+        "    {\n"
+        "        const char * name = string_get( dcb.imports[n] ) ;\n"
+        "        for ( k = 0; bgdn_imports[k] && strcmp( bgdn_imports[k], name ); k++ ) ;\n"
+        "        for ( fdl = __fake_dl; fdl->dlname && strcmp( fdl->dlname, name ); fdl++ ) ;\n"
+        "        if ( !bgdn_imports[k] || !fdl->dlname )\n"
+        "        {\n"
+        "            fprintf( stderr, \"bgdi: module %%s is not in this game\\n\", name ) ;\n"
+        "            exit( 1 ) ;\n"
+        "        }\n"
+        "        memset( &m, 0, sizeof( m ) ) ;\n"
+        "        m.name                      = name ;\n"
+        "        m.globals_fixup             = fdl->globals_fixup ;\n"
+        "        m.locals_fixup              = fdl->locals_fixup ;\n"
+        "        m.functions_exports         = fdl->functions_exports ;\n"
+        "        m.module_initialize         = ( FN_HOOK ) fdl->module_initialize ;\n"
+        "        m.module_finalize           = ( FN_HOOK ) fdl->module_finalize ;\n"
+        "        m.instance_create_hook      = fdl->instance_create_hook ;\n"
+        "        m.instance_destroy_hook     = fdl->instance_destroy_hook ;\n"
+        "        m.instance_pre_execute_hook = fdl->instance_pre_execute_hook ;\n"
+        "        m.instance_pos_execute_hook = fdl->instance_pos_execute_hook ;\n"
+        "        m.process_exec_hook         = fdl->process_exec_hook ;\n"
+        "        m.handler_hooks             = fdl->handler_hooks ;\n"
+        "        bgc_module_load( &m ) ;\n"
+        "    }\n"
+        "    bgc_modules_ready() ;\n"
+        "}\n"
+        "#endif\n\n" ) ;
+}
+
+/* Instructions written as VMN_FALLBACK: the interpreter runs them. */
+static int native_untranslated = 0 ;
+
 /* One instruction, after its label. */
 static void native_write_instr( FILE * f, const int * code, int size, int k, const char * starts, int * stubs, int * nstubs )
 {
@@ -363,6 +426,7 @@ static void native_write_instr( FILE * f, const int * code, int size, int k, con
         default:
             /* Not translated: the interpreter runs it (and reports it if unknown). */
             fprintf( f, "VMN_FALLBACK( %d ) ; /* opcode 0x%X */\n", k, op ) ;
+            native_untranslated++ ;
             break ;
     }
 }
@@ -523,6 +587,11 @@ static int native_write_dcb( FILE * f, const char * dcbname )
     return total > 0 ;
 }
 
+int native_c_untranslated( void )
+{
+    return native_untranslated ;
+}
+
 int native_c_write( const char * filename, const char * source, const char * dcbname )
 {
     FILE * f = fopen( filename, "w" ) ;
@@ -534,6 +603,7 @@ int native_c_write( const char * filename, const char * source, const char * dcb
         return 0 ;
     }
 
+    native_untranslated = 0 ;
     fprintf( f, "/* Written by bgdc --native from %s: compiling the program again replaces it. */\n\n", source ? source : "?" ) ;
     fprintf( f, "#include \"vm_native.h\"\n#include \"bgc.h\"\n\n" ) ;
     /* VMN_FORMAT of the vm_native.h this bgdc was built with. */
@@ -545,7 +615,13 @@ int native_c_write( const char * filename, const char * source, const char * dcb
     for ( n = 0; n < procdef_count; n++ )
     {
         if ( !procs[n]->code.current ) continue ;
-        native_write_proc( f, procs[n], n ) ;
+        {
+            int before = native_untranslated ;
+            native_write_proc( f, procs[n], n ) ;
+            if ( native_untranslated > before )
+                fprintf( stdout, "bgdc --native: %d instructions of %s are left to the interpreter\n",
+                         native_untranslated - before, identifier_name( procs[n]->identifier ) ) ;
+        }
         count++ ;
     }
 
@@ -561,6 +637,15 @@ int native_c_write( const char * filename, const char * source, const char * dcb
     fprintf( f, "};\n\n" ) ;
 
     fprintf( f, "void bgd_native_install( void )\n{\n    bgd_native_register( bgdn_procs, %d ) ;\n}\n\n", count ) ;
+
+    /* A game without the interpreter (BGD_STANDALONE) can't run them. */
+    fprintf( f, "/* Instructions left to the interpreter: %d. */\n", native_untranslated ) ;
+    if ( native_untranslated )
+        fprintf( f, "#ifdef BGD_STANDALONE\n"
+                    "#error \"%d instructions of this program need the interpreter (bgdc --native lists them): build it with bgdi's runtime\"\n"
+                    "#endif\n\n", native_untranslated ) ;
+
+    native_write_modules( f ) ;
 
     if ( !native_write_dcb( f, dcbname ) )
     {

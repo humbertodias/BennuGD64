@@ -241,7 +241,10 @@ The port packages then carry the game and the port's own files, without the
 demos or a `main.dcb` (`ports/shared/cmake/HostDemos.cmake`): the program is
 in the executable. The startups of PS2, PS3, PS4, PS5, Vita, Wii, Xbox and
 Xbox 360 show a "main.dcb not found" screen and stop when there is none; in
-a native build they skip it (`BGD_NATIVE` in `ports/*/src`).
+a native build they skip it (`BGD_NATIVE` in `ports/*/src`). The `INSTALL.md`
+of the Xbox, Xbox 360 and Zeebo packages (`scripts/generate-install-md.sh`)
+names the game and its package file, and says the program is inside the
+executable instead of where to put a `main.dcb`.
 
 ## A C project
 

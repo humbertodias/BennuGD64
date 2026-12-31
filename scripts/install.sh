@@ -117,7 +117,7 @@ download_and_extract() {
   mv "$extracted" "$INSTALL_DIR"
 
   if [[ "$PLATFORM" != "windows" ]]; then
-    for tool in bgdc bgdi bgdi-debug bgdi-dap bgdc-lsp; do
+    for tool in bgdc bgdi bgdi-debug bgdi-dap bgdc-lsp bgdp; do
       if [[ -f "$INSTALL_DIR/$tool" ]]; then
         chmod +x "$INSTALL_DIR/$tool"
       fi

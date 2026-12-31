@@ -266,8 +266,8 @@ jobs:
           Builds of `bgdc` and `bgdi` for Linux, Windows, macOS, WebAssembly, Android, Nintendo Switch, Sega Dreamcast, PlayStation Portable, PlayStation Vita, Apple tvOS, Apple iOS, PlayStation 2, PlayStation 3, PlayStation 4, PlayStation 5, Original Xbox, Xbox 360, OpenPandora, Zeebo, and Nintendo Wii.
 
           Archives are named `bennugd64-<tag>-<os>-<arch>-<static|shared|libretro>.tar.gz` (`.zip` on Windows, wasm, Android, Switch, Dreamcast, PSP, Vita, tvOS, iOS, PS2, PS3, PS4, PS5, Xbox, Pandora, Zeebo, and Wii):
-          - **static** — modules linked into `bgdi`; Linux, Windows and macOS also ship `bgdi-debug` (the interpreter for IDEs and `bgdi-dap`), `bgdi-dap` and `bgdc-lsp` (language server)
-          - **shared** — modules as `.so`/`.dll`/`.dylib` under `modules/`, plus `bgdc-lsp`, and `bgdi-debug` and `bgdi-dap` from the static build
+          - **static** — modules linked into `bgdi`; Linux, Windows and macOS also ship `bgdi-debug` (the interpreter for IDEs and `bgdi-dap`), `bgdi-dap`, `bgdc-lsp` (language server) and `bgdp` (prints a DCB's version and bytecode)
+          - **shared** — modules as `.so`/`.dll`/`.dylib` under `modules/`, plus `bgdc-lsp` and `bgdp`, and `bgdi-debug` and `bgdi-dap` from the static build
           - **libretro** — RetroArch core (`bennugd_libretro.so` / `.dll` / `.dylib`, or `.a`/`.lib` on consoles without shared libraries)
           - **web-wasm32-static** — browser interpreter (`index.html`, `bgdi.js`, `bgdi.wasm`, `bgdi.data`; `bgdi-debug.*` for debugger hosts) plus Web IDE (`ide/`, `bgdc.wasm`, `samples/`); serve the folder over HTTP
           - **wasi-wasm32-static** — WASI compiler (`bgdc.wasm`); run with `wasmtime --dir=. ./bgdc.wasm -- -o out.dcb in.prg`

@@ -352,6 +352,10 @@ if (TARGET bgdc AND TARGET ${BENNUGD_SDL3_TARGET} AND NOT BENNUGD_LIBRETRO
     add_subdirectory (tools/bgdc-lsp lsp)
   endif ()
 endif ()
+# The BennuGD printer (doc/bgdp.md): desktop, beside bgdc.
+if (TARGET bgdc AND NOT BENNUGD_LIBRETRO AND BENNUGD_TARGET_PLATFORM MATCHES "^(macos|linux|windows)$")
+  add_subdirectory (tools/bgdp)
+endif ()
 include (${CMAKE_SOURCE_DIR}/cmake/InstallLayout.cmake)
 if (BENNUGD_TARGET_PLATFORM MATCHES "^(ios|tvos)$"
     AND BENNUGD_APPLE_MOBILE_PACKAGE AND NOT BENNUGD_LIBRETRO AND TARGET bgdi)

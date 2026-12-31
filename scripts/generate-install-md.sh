@@ -156,6 +156,9 @@ if [[ -e "${output_dir}/bgdi-debug" || -e "${output_dir}/bgdi-debug.exe" ]]; the
 elif [[ -e "${output_dir}/bgdi-debug.js" ]]; then
   install+=' `bgdi-debug.js` is the interpreter with the `--debug` protocol for IDE hosts.'
 fi
+if [[ -e "${output_dir}/bgdp" || -e "${output_dir}/bgdp.exe" ]]; then
+  install+=' `bgdp game.dcb` prints the engine and version of a DCB; `bgdp -c` lists its bytecode with the source lines of `bgdc -g`, and `bgdp --dump` lists it as `bgdi` traces it.'
+fi
 if [[ -e "${output_dir}/bgdc-lsp" || -e "${output_dir}/bgdc-lsp.exe" ]]; then
   install+=' `bgdc-lsp` is the language server that editors start for completion, go to definition and errors.'
 fi

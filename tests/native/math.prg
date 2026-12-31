@@ -27,6 +27,8 @@ begin
         + " " + fget_angle(0, 0, -100, 50) + " " + fget_angle(10, 20, 30, 40));
     say("fget_angle far " + fget_angle(-2000000000, 0, 2000000000, 1000));
     say("fget_dist " + fget_dist(0, 0, 3, 4) + " " + fget_dist(-5, -5, 5, 5) + " " + fget_dist(-2000000000, 0, 2000000000, 0));
+    // Past the int range the distance saturates, the same on every CPU
+    if (fget_dist(-2000000000, 0, 2000000000, 0) != 2147483647) say("FAIL fget_dist does not saturate"); end
     say("near_angle " + near_angle(10000, 350000, 5000) + " " + near_angle(350000, 10000, 5000)
         + " " + near_angle(0, 90000, 100000) + " " + near_angle(90000, 0, 1000) + " " + near_angle(359000, 1000, 500));
     for (i = 0; i < 360000; i += 30000)

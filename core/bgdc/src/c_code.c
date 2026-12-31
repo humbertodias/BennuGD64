@@ -1693,7 +1693,7 @@ expresion_result compile_factor()
             if ( typedef_is_numeric( part.type ) )
             {
                 res.constant = part.constant ;
-                res.value    = -part.value ;
+                res.value    = ( int )( 0u - ( unsigned int ) part.value ) ; /* -INT_MIN wraps */
                 res.fvalue   = -part.fvalue ;
                 return res ;
             }

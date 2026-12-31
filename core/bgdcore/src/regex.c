@@ -45,6 +45,7 @@
 
 /* We need this for `regex.h', and perhaps for the Emacs include files.  */
 #include <sys/types.h>
+#include <stdint.h>   /* uintptr_t */
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -420,7 +421,7 @@ typedef enum
 #define EXTRACT_NUMBER(destination, source)             \
   do {                                  \
     (destination) = *(source) & 0377;                   \
-    (destination) += SIGN_EXTEND_CHAR (*((source) + 1)) << 8;       \
+    (destination) += SIGN_EXTEND_CHAR (*((source) + 1)) * 256;      \
   } while (0)
 
 #ifdef DEBUG
@@ -431,7 +432,7 @@ extract_number (dest, source)
 {
   int temp = SIGN_EXTEND_CHAR (*(source + 1));
   *dest = *source & 0377;
-  *dest += temp << 8;
+  *dest += temp * 256;
 }
 
 #ifndef EXTRACT_MACROS /* To debug the macros.  */
@@ -2343,8 +2344,10 @@ typedef struct
 /* This pushes an item onto the failure stack.  Must be a four-byte
    value.  Assumes the variable `fail_stack'.  Probably should only
    be called from within `PUSH_FAILURE_POINT'.  */
+/* Items are pointers or small unsigned counts: through uintptr_t, so that
+   a count makes the round trip on 64-bit hosts without a warning. */
 #define PUSH_FAILURE_ITEM(item)                     \
-  fail_stack.stack[fail_stack.avail++] = (fail_stack_elt_t) item
+  fail_stack.stack[fail_stack.avail++] = (fail_stack_elt_t) (uintptr_t) (item)
 
 /* The complement operation.  Assumes `fail_stack' is nonempty.  */
 #define POP_FAILURE_ITEM() fail_stack.stack[--fail_stack.avail]
@@ -2511,10 +2514,10 @@ typedef struct
   DEBUG_PRINT_COMPILED_PATTERN (bufp, pat, pend);           \
                                     \
   /* Restore register info.  */                     \
-  high_reg = (unsigned) POP_FAILURE_ITEM ();                \
+  high_reg = (unsigned) (uintptr_t) POP_FAILURE_ITEM ();    \
   DEBUG_PRINT2 ("  Popping high active reg: %d\n", high_reg);       \
                                     \
-  low_reg = (unsigned) POP_FAILURE_ITEM ();             \
+  low_reg = (unsigned) (uintptr_t) POP_FAILURE_ITEM ();     \
   DEBUG_PRINT2 ("  Popping  low active reg: %d\n", low_reg);        \
                                     \
   for (this_reg = high_reg; this_reg >= low_reg; this_reg--)        \
@@ -3781,7 +3784,9 @@ re_match_2 (bufp, string1, size1, string2, size2, pos, regs, stop)
                           regstart[r] = old_regstart[r];
 
                           /* xx why this test?  */
-                          if ((int) old_regend[r] >= (int) regstart[r])
+                          /* Whole addresses: cut to int, 64-bit pointers
+                             could compare wrong */
+                          if ((uintptr_t) old_regend[r] >= (uintptr_t) regstart[r])
                             regend[r] = old_regend[r];
                         }
                     }

@@ -52,9 +52,9 @@
 
 #define BLOCK_INCR  1024
 
-#define bit_set(m,b)    (((uint32_t *)(m))[(b)>>5] |=   1<<((b)&0x1F))
-#define bit_clr(m,b)    (((uint32_t *)(m))[(b)>>5] &= ~(1<<((b)&0x1F)))
-#define bit_tst(m,b)    (((uint32_t *)(m))[(b)>>5] &   (1<<((b)&0x1F)))
+#define bit_set(m,b)    (((uint32_t *)(m))[(b)>>5] |=   1u<<((b)&0x1F))
+#define bit_clr(m,b)    (((uint32_t *)(m))[(b)>>5] &= ~(1u<<((b)&0x1F)))
+#define bit_tst(m,b)    (((uint32_t *)(m))[(b)>>5] &   (1u<<((b)&0x1F)))
 
 /****************************************************************************/
 /* STATIC VARIABLES :                                                       */
@@ -84,7 +84,8 @@ static int      string_last_id = 1 ;        /* How many strings slots are used. 
 void _string_ptoa( char *t, void * ptr )
 {
     unsigned char c ;
-    int p = ( int ) ptr;
+    /* Script pointers are 32 bits: the low half of the host value */
+    uint32_t p = ( uint32_t )( uintptr_t ) ptr;
 
     c = ((( p ) & 0xf0000000 ) >> 28 );
     *t++ = ( c > 9 ? '7' : '0' ) + c; /* '7' + 10 = 'A' */

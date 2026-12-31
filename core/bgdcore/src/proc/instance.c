@@ -57,7 +57,7 @@
 
 #define HASH(id)            (unsigned int)((id)&0x0000ffff)
 #define HASH_PRIORITY(id)   (unsigned int)(((id) + INSTANCE_NORMALIZE_PRIORITY) & 0x0000ffff)
-#define HASH_INSTANCE(id)   (unsigned int)(((( uint32_t )(id)) >> 2 ) & 0x0000ffff)
+#define HASH_INSTANCE(id)   (unsigned int)(((( uint32_t )( uintptr_t )(id)) >> 2 ) & 0x0000ffff)
 #define HASH_SIZE           65536
 
 INSTANCE ** hashed_by_id = NULL;

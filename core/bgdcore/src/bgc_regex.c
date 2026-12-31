@@ -69,8 +69,6 @@ int bgc_regex_search( const char * reg, const char * str, bgc_regex_regs * regs 
 
     struct re_pattern_buffer pb;
     struct re_registers re;
-    int start[16];
-    int end[16];
 
     /* Alloc the pattern resources */
 
@@ -79,10 +77,6 @@ int bgc_regex_search( const char * reg, const char * str, bgc_regex_regs * regs 
     pb.buffer = malloc(4096);
     pb.allocated = 4096;
     pb.fastmap = malloc(256);
-    pb.regs_allocated = 16;
-    re.num_regs = 16;
-    re.start = start;
-    re.end = end;
     pb.translate = icase_table();
 
     re_syntax_options = RE_SYNTAX_POSIX_MINIMAL_EXTENDED;
@@ -98,6 +92,9 @@ int bgc_regex_search( const char * reg, const char * str, bgc_regex_regs * regs 
     /* Free the resources */
     free (pb.buffer);
     free (pb.fastmap);
+    /* re_compile_pattern leaves the registers to re_search, which mallocs them */
+    free (re.start);
+    free (re.end);
 
     return result;
 }
@@ -113,8 +110,6 @@ char * bgc_regex_replace( const char * reg, const char * rep, const char * str, 
 
     struct re_pattern_buffer pb;
     struct re_registers re;
-    int start[16];
-    int end[16];
 
     unsigned startpos = 0;
     unsigned nextpos;
@@ -141,9 +136,6 @@ char * bgc_regex_replace( const char * reg, const char * rep, const char * str, 
     pb.fastmap = malloc(256);
     pb.translate = NULL;
     pb.fastmap_accurate = 0;
-    pb.regs_allocated = 16;
-    re.start = start;
-    re.end = end;
 
     re_syntax_options = RE_SYNTAX_POSIX_MINIMAL_EXTENDED;
 
@@ -246,6 +238,9 @@ char * bgc_regex_replace( const char * reg, const char * rep, const char * str, 
 
     free (pb.buffer);
     free (pb.fastmap);
+    /* re_compile_pattern leaves the registers to re_search, which mallocs them */
+    free (re.start);
+    free (re.end);
 
     return result;
 }
@@ -258,8 +253,6 @@ int bgc_regex_split( const char * reg, const char * str, int max, bgc_regex_piec
 
     struct re_pattern_buffer pb;
     struct re_registers re;
-    int start[16];
-    int end[16];
 
     /* Alloc the pattern resources */
 
@@ -268,10 +261,6 @@ int bgc_regex_split( const char * reg, const char * str, int max, bgc_regex_piec
     pb.buffer = malloc(4096);
     pb.allocated = 4096;
     pb.fastmap = malloc(256);
-    pb.regs_allocated = 16;
-    re.num_regs = 16;
-    re.start = start;
-    re.end = end;
 
     re_syntax_options = RE_SYNTAX_POSIX_MINIMAL_EXTENDED;
 
@@ -301,6 +290,9 @@ int bgc_regex_split( const char * reg, const char * str, int max, bgc_regex_piec
     /* Free the resources */
     free (pb.buffer);
     free (pb.fastmap);
+    /* re_compile_pattern leaves the registers to re_search, which mallocs them */
+    free (re.start);
+    free (re.end);
 
     return count;
 }

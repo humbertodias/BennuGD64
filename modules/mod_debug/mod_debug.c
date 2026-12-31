@@ -623,46 +623,46 @@ static char * show_value( DCB_TYPEDEF type, void * data )
             return "" ;
 
         case TYPE_STRING:
-            _snprintf( buffer, 512, "= \"%s\"", string_get( *( uint32_t * )data ) ) ;
+            _snprintf( buffer, sizeof( buffer ), "= \"%s\"", string_get( *( uint32_t * )data ) ) ;
             return buffer ;
 
         case TYPE_BYTE:
-            _snprintf( buffer, 512, "= %d", *( uint8_t * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %d", *( uint8_t * )data ) ;
             return buffer ;
 
         case TYPE_SBYTE:
-            _snprintf( buffer, 512, "= %d", *( int8_t * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %d", *( int8_t * )data ) ;
             return buffer ;
 
         case TYPE_CHAR:
             if ( *( uint8_t * )data >= 32 )
-                _snprintf( buffer, 512, "= '%c'", *( uint8_t * )data ) ;
+                _snprintf( buffer, sizeof( buffer ), "= '%c'", *( uint8_t * )data ) ;
             else
-                _snprintf( buffer, 512, "= '\\x%02X'", *( uint8_t * )data ) ;
+                _snprintf( buffer, sizeof( buffer ), "= '\\x%02X'", *( uint8_t * )data ) ;
             return buffer ;
 
         case TYPE_FLOAT:
-            _snprintf( buffer, 512, "= %g", *( float * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %g", *( float * )data ) ;
             return buffer ;
 
         case TYPE_WORD:
-            _snprintf( buffer, 512, "= %d", *( uint16_t * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %d", *( uint16_t * )data ) ;
             return buffer ;
 
         case TYPE_DWORD:
-            _snprintf( buffer, 512, "= %ud", *( uint32_t * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %u", *( uint32_t * )data ) ;
             return buffer ;
 
         case TYPE_SHORT:
-            _snprintf( buffer, 512, "= %d", *( int16_t * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %d", *( int16_t * )data ) ;
             return buffer ;
 
         case TYPE_INT:
-            _snprintf( buffer, 512, "= %d", *( int * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %d", *( int * )data ) ;
             return buffer ;
 
         case TYPE_POINTER:
-            _snprintf( buffer, 512, "= 0x%08X", *( uint32_t * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= 0x%08X", *( uint32_t * )data ) ;
             return buffer ;
 
         default:
@@ -1334,12 +1334,17 @@ static char * eval_expression( const char * here, int interactive )
         return 0;
     }
 
-    memset( part, 0, sizeof( buffer ) );
-    strncpy( part, here, token_ptr - here - (( token.type != NOTOKEN ) ? 1 : 0 ) );
+    {
+        size_t length = token_ptr - here - (( token.type != NOTOKEN ) ? 1 : 0 ) ;
+        if ( length > sizeof( part ) - 1 ) length = sizeof( part ) - 1 ;
+        memcpy( part, here, length ) ;
+        part[length] = '\0' ;
+    }
 
     if ( result.type == T_CONSTANT )
     {
-        _snprintf( buffer, 1024, "%s = %g", part, result.value );
+        /* The expression's text, cut so that " = <value>" still fits */
+        _snprintf( buffer, sizeof( buffer ), "%.960s = %g", part, result.value );
         if ( interactive ) console_printf( "\25407%s", buffer ) ;
     }
     else if ( result.type == T_STRING )
@@ -1429,47 +1434,59 @@ static char * eval_expression( const char * here, int interactive )
 
 /* --------------------------------------------------------------------------- */
 
+/* One line of the process tree: its branches, name, id and status. Every
+   write is bounded: a deep tree only loses the end of the line. */
+static void console_instance_line( INSTANCE * i, int depth )
+{
+    DCB_PROC * dcbproc = &dcb.proc[i->proc->type] ;
+    const char * name ;
+    char line[256] ;
+    size_t len = 0 ;
+    int n ;
+
+#define LINE_ADD( ... ) do { \
+        if ( len < sizeof( line ) ) { \
+            int w = snprintf( line + len, sizeof( line ) - len, __VA_ARGS__ ) ; \
+            if ( w > 0 ) len += ( size_t ) w ; \
+            if ( len > sizeof( line ) - 1 ) len = sizeof( line ) - 1 ; \
+        } \
+    } while ( 0 )
+
+    if ( dcb.data.NSourceFiles && dcbproc->data.ID )
+        name = getid_name( dcbproc->data.ID ) ;
+    else
+        name = ( i->proc->type == 0 ) ? "MAIN" : "PROC" ;
+
+    line[0] = 0 ;
+    for ( n = 0 ; n < depth ; n++ ) LINE_ADD( " \x03 " ) ;
+    LINE_ADD( " \x01\x02 %-12s ", name ) ;
+    n = ( int )( len % 4 ) ;
+    while ( n && ( n++ < 4 ) ) LINE_ADD( " " ) ;
+    LINE_ADD( "%7d", LOCDWORD( mod_debug, i, PROCESS_ID ) ) ;
+
+    if ( LOCDWORD( mod_debug, i, STATUS ) & STATUS_WAITING_MASK ) LINE_ADD( "[W]" ) ;
+    switch ( LOCDWORD( mod_debug, i, STATUS ) & ~STATUS_WAITING_MASK )
+    {
+        case STATUS_DEAD        :   LINE_ADD( "[D]" ) ; break ;
+        case STATUS_KILLED      :   LINE_ADD( "[K]" ) ; break ;
+        case STATUS_RUNNING     :   LINE_ADD( "   " ) ; break ;
+        case STATUS_SLEEPING    :   LINE_ADD( "[S]" ) ; break ;
+        case STATUS_FROZEN      :   LINE_ADD( "[F]" ) ; break ;
+    }
+#undef LINE_ADD
+
+    console_printf( "\25407%s", line ) ;
+}
+
 static void console_instance_dump( INSTANCE * father, int indent )
 {
     INSTANCE * i, * next ;
-    PROCDEF * proc ;
-    DCB_PROC * dcbproc ;
-    char buffer[128] ;
-    char line[128] ;
-    int n, nid, bigbro, son ;
+    int bigbro, son ;
 
     i = father ;
     if ( !father ) i = first_instance ;
 
-    proc = i->proc ;
-    dcbproc = &dcb.proc[proc->type] ;
-
-    nid = LOCDWORD( mod_debug, i, PROCESS_ID ) ;
-    if ( dcb.data.NSourceFiles && dcbproc->data.ID )
-        sprintf( buffer, "%s", getid_name( dcbproc->data.ID ) ) ;
-    else
-        sprintf( buffer, "%s", ( proc->type == 0 ) ? "MAIN" : "PROC" ) ;
-
-    line[0] = 0 ;
-    for ( n = 0 ; n < indent - 1; n++ ) strcat( line, " \x03 " );
-
-    sprintf( line + strlen( line ), " \x01\x02 %-12s ", buffer ) ;
-
-    n = strlen( line ) % 4 ;
-    while ( n && ( n++ < 4 ) ) strcat( line, " " ) ;
-    sprintf( line + strlen( line ), "%7d", nid ) ;
-
-    if ( LOCDWORD( mod_debug, i, STATUS ) & STATUS_WAITING_MASK ) strcat( line, "[W]" );
-    switch ( LOCDWORD( mod_debug, i, STATUS ) & ~STATUS_WAITING_MASK )
-    {
-        case STATUS_DEAD        :   strcat( line, "[D]" ) ; break ;
-        case STATUS_KILLED      :   strcat( line, "[K]" ) ; break ;
-        case STATUS_RUNNING     :   strcat( line, "   " ) ; break ;
-        case STATUS_SLEEPING    :   strcat( line, "[S]" ) ; break ;
-        case STATUS_FROZEN      :   strcat( line, "[F]" ) ; break ;
-    }
-
-    console_printf( "\25407%s", line ) ;
+    console_instance_line( i, indent - 1 ) ;
 
     if ( !( son = LOCDWORD( mod_debug, i, SON ) ) ) return ;
 
@@ -1480,44 +1497,13 @@ static void console_instance_dump( INSTANCE * father, int indent )
 
     while ( i )
     {
-        proc = i->proc ;
-        dcbproc = &dcb.proc[proc->type] ;
-
         if ( LOCDWORD( mod_debug, i, SON ) )
         {
             console_instance_dump( i, indent + 1 ) ;
         }
         else
         {
-            nid = LOCDWORD( mod_debug, i, PROCESS_ID ) ;
-            if ( dcb.data.NSourceFiles && dcbproc->data.ID )
-            {
-                sprintf( buffer, "%s", getid_name( dcbproc->data.ID ) ) ;
-            }
-            else
-            {
-                sprintf( buffer, "%s", ( proc->type == 0 ) ? "MAIN" : "PROC" ) ;
-            }
-
-            line[0] = 0 ;
-            for ( n = 0 ; n < indent; n++ ) strcat( line, " \x03 " );
-
-            sprintf( line + strlen( line ), " \x01\x02 %-12s ", buffer ) ;
-
-            n = strlen( line ) % 4 ;
-            while ( n && ( n++ < 4 ) ) strcat( line, " " ) ;
-            sprintf( line + strlen( line ), "%7d", nid ) ;
-
-            if ( LOCDWORD( mod_debug, i, STATUS ) & STATUS_WAITING_MASK ) strcat( line, "[W]" );
-            switch ( LOCDWORD( mod_debug, i, STATUS ) & ~STATUS_WAITING_MASK )
-            {
-                case STATUS_DEAD        :   strcat( line, "[D]" ) ; break ;
-                case STATUS_KILLED      :   strcat( line, "[K]" ) ; break ;
-                case STATUS_RUNNING     :   strcat( line, "   " ) ; break ;
-                case STATUS_SLEEPING    :   strcat( line, "[S]" ) ; break ;
-                case STATUS_FROZEN      :   strcat( line, "[F]" ) ; break ;
-            }
-            console_printf( "\25407%s", line ) ;
+            console_instance_line( i, indent ) ;
         }
 
         if ( ( bigbro = LOCDWORD( mod_debug, i, BIGBRO ) ) )

@@ -74,7 +74,7 @@ int bgDoLoad( void *d )
 
 /* --------------------------------------------------------------------------- */
 
-int bgload( int ( *fn )(), intptr_t * params )
+int bgload( int ( *fn )( const char * ), intptr_t * params )
 {
     bgdata *t = prep( params );
     t->fn = fn;

@@ -36,12 +36,12 @@
 typedef struct
 {
     char *file;
-    int *id, ( *fn )();
+    int *id, ( *fn )( const char * );
 } bgdata ;
 
 /* --------------------------------------------------------------------------- */
 
-extern int bgload( int ( *fn )(), intptr_t * params );
+extern int bgload( int ( *fn )( const char * ), intptr_t * params );
 
 /* --------------------------------------------------------------------------- */
 

@@ -196,8 +196,9 @@ static int additive_blend32( int A, int B )
 }
 
 /* Routine to sort vertexes in y, x order */
-static int compare_vertex_y( const VERTEX * a, const VERTEX * b )
+static int compare_vertex_y( const void * pa, const void * pb )
 {
+    const VERTEX * a = pa, * b = pb ;
     return ( a->y == b->y ) ? a->x - b->x : a->y - b->y;
 }
 
@@ -2152,7 +2153,7 @@ void gr_rotated_blit( GRAPH * dest, REGION * clip, int scrx, int scry, int flags
     {
         if ( gr->format->depth == 8 )
         {
-            pcolorequiv = gr->format->palette ? gr->format->palette->colorequiv : sys_pixel_format->palette ? sys_pixel_format->palette->colorequiv : default_colorequiv ;
+            pcolorequiv = gr->format->palette ? palette_colorequiv( gr->format->palette ) : sys_pixel_format->palette ? palette_colorequiv( sys_pixel_format->palette ) : default_colorequiv ;
 
             if ( flags & B_TRANSLUCENT )
             {
@@ -2241,7 +2242,7 @@ void gr_rotated_blit( GRAPH * dest, REGION * clip, int scrx, int scry, int flags
     {
         if ( gr->format->depth == 8 )
         {
-            pcolorequiv = gr->format->palette ? gr->format->palette->colorequiv : sys_pixel_format->palette ? sys_pixel_format->palette->colorequiv : default_colorequiv ;
+            pcolorequiv = gr->format->palette ? palette_colorequiv( gr->format->palette ) : sys_pixel_format->palette ? palette_colorequiv( sys_pixel_format->palette ) : default_colorequiv ;
 
             if ( flags & B_TRANSLUCENT )
             {
@@ -2764,7 +2765,7 @@ void gr_blit( GRAPH * dest, REGION * clip, int scrx, int scry, int flags, GRAPH 
     {
         if ( gr->format->depth == 8 )
         {
-            pcolorequiv = gr->format->palette ? gr->format->palette->colorequiv : sys_pixel_format->palette ? sys_pixel_format->palette->colorequiv : default_colorequiv ;
+            pcolorequiv = gr->format->palette ? palette_colorequiv( gr->format->palette ) : sys_pixel_format->palette ? palette_colorequiv( sys_pixel_format->palette ) : default_colorequiv ;
 
             if ( flags & B_TRANSLUCENT )
             {
@@ -2853,7 +2854,7 @@ void gr_blit( GRAPH * dest, REGION * clip, int scrx, int scry, int flags, GRAPH 
     {
         if ( gr->format->depth == 8 )
         {
-            pcolorequiv = gr->format->palette ? gr->format->palette->colorequiv : sys_pixel_format->palette ? sys_pixel_format->palette->colorequiv : default_colorequiv ;
+            pcolorequiv = gr->format->palette ? palette_colorequiv( gr->format->palette ) : sys_pixel_format->palette ? palette_colorequiv( sys_pixel_format->palette ) : default_colorequiv ;
 
             if ( flags & B_TRANSLUCENT )
             {

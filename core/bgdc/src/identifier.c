@@ -44,13 +44,13 @@ int                 identifier_count = 0 ;
 
 int identifier_hash_value(const char * string)
 {
-	int t = 0 ;
+	unsigned int t = 0 ;
 	const char * ptr = string ;
 
 /*	while (*ptr) t = (t << 1) | *ptr++ ; */
 	while (*ptr) t = (t << 3) | ( (*ptr++) & 0x07 ) ; /* Mejor dispersion en el hashing */
 
-	return (t & 63) ;
+	return (int)(t & 63) ;
 }
 
 identifier * identifier_first()

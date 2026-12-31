@@ -195,11 +195,11 @@ static void describe_type( char * buffer, size_t size, TYPEDEF t )
         }
         case TYPE_ARRAY:
             describe_type( inner, sizeof( inner ), typedef_reduce( t ) ) ;
-            snprintf( buffer, size, "%s[%d]", inner, t.chunk[0].count ) ;
+            snprintf( buffer, size, "%.240s[%d]", inner, t.chunk[0].count ) ;
             return ;
         case TYPE_POINTER:
             describe_type( inner, sizeof( inner ), typedef_reduce( t ) ) ;
-            snprintf( buffer, size, "%s pointer", inner ) ;
+            snprintf( buffer, size, "%.240s pointer", inner ) ;
             return ;
         default:
             name = "undefined" ;

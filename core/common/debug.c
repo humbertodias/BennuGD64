@@ -218,7 +218,7 @@ void mnemonic_dump( int i, int param )
     }
 #endif
 
-    if ( mnemonics_sorted[ n ].name )
+    if ( mnemonics_sorted[ n ].name[0] )    /* a known opcode (names are padded) */
     {
 #ifdef __BGDRTM__
         if ( debug > 1 )

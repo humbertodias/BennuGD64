@@ -65,6 +65,15 @@ PALETTE ;
 #pragma pack(pop)
 #endif
 
+/* The colors of a palette for 8-bit blits. PALETTE is packed, but
+   colorequiv sits at offset 768, so it is as aligned as the palette. */
+#include <stddef.h>
+_Static_assert( offsetof( PALETTE, colorequiv ) % sizeof( uint32_t ) == 0, "PALETTE.colorequiv must be aligned" ) ;
+static inline uint32_t * palette_colorequiv( PALETTE * p )
+{
+    return ( uint32_t * )( void * )( ( uint8_t * ) p + offsetof( PALETTE, colorequiv ) ) ;
+}
+
 /* --------------------------------------------------------------------------- */
 
 #include "g_bitmap.h"

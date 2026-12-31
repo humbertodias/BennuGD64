@@ -57,7 +57,7 @@ extern DCB_SYSPROC_CODE2 * sysproc_code_ref ;
 /* Reads a DCB (dcbr.c) into the model: from a file, from an open file at
  * an offset (a DCB after a stub), or from memory. 0 if it is not one. */
 extern int dcb_load( const char * filename ) ;
-extern int dcb_load_from( file * fp, char * dcbname, int offset ) ;
+extern int dcb_load_from( file * fp, const char * dcbname, int offset ) ;
 extern int dcb_load_mem( const void * data, int size, const char * name ) ;
 
 /* One process translated to C by bgdc --native, matched with the loaded

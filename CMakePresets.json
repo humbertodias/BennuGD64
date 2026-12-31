@@ -41,6 +41,19 @@
       "installDir": "${sourceDir}/dist/linux-static"
     },
     {
+      "name": "asan",
+      "inherits": "static-base",
+      "displayName": "Host, static, with AddressSanitizer and UndefinedBehaviorSanitizer (tests)",
+      "description": "Alignment checks are off: BennuGD data is packed by design (bytes, shorts and ints side by side), which x86 and ARM64 hosts read unaligned.",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined -fno-sanitize=alignment",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined -fno-sanitize=alignment"
+      }
+    },
+    {
       "name": "libretro",
       "inherits": "interpreter",
       "displayName": "Host libretro core (bennugd_libretro)",
@@ -629,6 +642,10 @@
       "configurePreset": "static"
     },
     {
+      "name": "asan",
+      "configurePreset": "asan"
+    },
+    {
       "name": "libretro",
       "configurePreset": "libretro"
     },
@@ -1060,6 +1077,17 @@
       "configurePreset": "static",
       "output": {
         "outputOnFailure": true
+      }
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=0:abort_on_error=1",
+        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
       }
     },
     {

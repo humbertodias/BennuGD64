@@ -194,7 +194,7 @@ int instance_go_interpret( INSTANCE * r )
                 if ( debug > 1 ) printf( "%*.*s[%4u] ", c, c, "", ( unsigned int )( ptr - r->code ) ) ;
             }
             else if ( debug > 1 ) printf( "[%4u] ", ( unsigned int )( ptr - r->code ) ) ;
-            mnemonic_dump( *ptr, ptr[1] ) ;
+            mnemonic_dump( *ptr, MN_PARAMS( *ptr ) ? ptr[1] : 0 ) ;
         }
 
         BGD_TRACE(undo_before(r, *ptr));

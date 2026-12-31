@@ -255,6 +255,16 @@ Binaries (static preset):
 
 CTest (`ctest --preset static`) checks the `bgdc`/`bgdi` banners and compiles `ports/shared/assets/demos/hello.prg` to a `.dcb`. It also builds each program in `tests/native` as a native executable and compares its output with `bgdi` running the same `.dcb` ([native builds](doc/native.md)). Shared presets skip the hello compile and the native tests (modules live under `modules/` only after install). Windows cross-builds skip CTest (the `.exe` files cannot run on Linux).
 
+The `asan` preset builds the same with AddressSanitizer and UndefinedBehaviorSanitizer, and its test preset stops at the first report, so any memory error or undefined behavior fails the test that hit it:
+
+```shell
+cmake --preset asan
+cmake --build --preset asan
+ctest --preset asan
+```
+
+Alignment checks are off: BennuGD's data is packed by design (bytes, shorts and ints side by side), and x86 and ARM64 read it unaligned. Leak detection is off as well. Use GCC or Clang on Linux or macOS.
+
 ## Version
 
 By default CMake reads the version from Git:

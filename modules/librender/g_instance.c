@@ -41,6 +41,7 @@
 #include "librender.h"
 #include "resolution.h"
 #include "bgd_handles.h"
+#include "bgd_lowmem.h"
 
 #include "sysprocs_st.h"
 
@@ -61,7 +62,9 @@ GRAPH * instance_graph( INSTANCE * i )
 {
     int * xgraph, c, a ;
 
-    if (( xgraph = ( int * ) LOCDWORD( librender, i, XGRAPH ) ) ) // Get offset of XGRAPH table
+    /* XGRAPH holds a script pointer: on 64-bit hosts with the low-memory
+       arena it is an offset from the arena's base (bgd_lowmem.h). */
+    if (( xgraph = ( int * ) bgd_vm_ptr( ( intptr_t ) LOCDWORD( librender, i, XGRAPH ) ) ) ) // Get offset of XGRAPH table
     {
         c = *xgraph++;  // Get number of graphs ids in XGRAPH table
         if ( c )

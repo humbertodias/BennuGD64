@@ -337,6 +337,23 @@ class CompiledTests(unittest.TestCase):
                      "PUSH.STRING", '// "fast"', "SYSPROC", "// SAY(S)"):
             self.assertIn(text, out)
 
+    def test_nothing_after_end(self):
+        """Constant initializers leave no code behind (bgdc c_data.c)."""
+        dcb = self.directory / "initializers.dcb"
+        subprocess.run([BGDC, "-o", dcb, HERE / "bgdp" / "initializers.prg"],
+                       check=True, capture_output=True, timeout=60)
+        for path in (dcb, self.plain):
+            with self.subTest(dcb=path.name):
+                dump = run_cli("--dump", path)
+                self.assertEqual(dump.returncode, 0, dump.stderr)
+                procs = [block.splitlines() for block in dump.stdout.split("\n\n")[1:] if block.strip()]
+                self.assertGreater(len(procs), 1, dump.stdout)
+                for lines in procs:
+                    self.assertTrue(lines[-1].rstrip().endswith(" END"), "\n".join(lines))
+        run = subprocess.run([BGDI, dcb], capture_output=True, text=True, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.stdout, "w 25 2.5\n")
+
     def test_dump_is_bgdi_trace(self):
         """Every line bgdi -dd prints while it runs is a line of --dump."""
         dump = run_cli("--dump", self.debug)

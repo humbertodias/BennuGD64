@@ -100,7 +100,7 @@ int compile_array_data( VARSPACE * n, segment * data, int size, int subsize, BAS
         else
         {
             token_back() ;
-            res = compile_expresion( 1, 0, 0, *t ) ;
+            res = compile_expresion( 1, 0, 1, *t ) ;
             if ( *t == TYPE_UNDEFINED )
             {
                 *t = typedef_base( res.type ) ;
@@ -253,7 +253,7 @@ int compile_struct_data( VARSPACE * n, segment * data, int size, int sub )
 
             if ( typedef_is_pointer( next_type ) )
             {
-                res = compile_expresion( 1, 0, 0, TYPE_DWORD ) ;
+                res = compile_expresion( 1, 0, 1, TYPE_DWORD ) ;
                 if ( !res.constant ) compile_error( MSG_INCORRECT_PTR_INIT );
                 segment_add_as( data, 0, TYPE_POINTER ) ;
             }
@@ -323,7 +323,7 @@ int compile_struct_data( VARSPACE * n, segment * data, int size, int sub )
             }
             else   /* Next variable is a single type */
             {
-                res = compile_expresion( 1, 0, 0, typedef_base( next_type ) ) ;
+                res = compile_expresion( 1, 0, 1, typedef_base( next_type ) ) ;
                 if ( !res.constant ) compile_error( MSG_CONSTANT_EXP );
                 segment_add_as( data, typedef_base( next_type ) == TYPE_FLOAT ? *( int* )&res.fvalue : res.value, typedef_base( next_type ) ) ;
             }
@@ -688,7 +688,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, in
             count = 1 ;
             while ( token.type == IDENTIFIER && token.code == identifier_leftb )
             {
-                res = compile_expresion( 1, 0, 0, TYPE_INT ) ;
+                res = compile_expresion( 1, 0, 1, TYPE_INT ) ;
                 if ( !typedef_is_integer( res.type ) ) compile_error( MSG_INTEGER_REQUIRED ) ;
                 count *= res.value + 1 ;
                 type = typedef_enlarge( type ) ;
@@ -767,7 +767,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, in
                 else
                 {
                     token_back() ;
-                    res = compile_expresion( 1, 0, 0, TYPE_DWORD ) ;
+                    res = compile_expresion( 1, 0, 1, TYPE_DWORD ) ;
                     if ( !total_count ) compile_error( MSG_VTA ) ;
                     total_count *= res.value + 1 ;
                     last_count = res.value + 1 ;
@@ -863,7 +863,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, in
         }
         else if ( token.type == IDENTIFIER && token.code == identifier_equal )
         {
-            res = compile_expresion( 1, 0, 0, basetype ) ;
+            res = compile_expresion( 1, 0, 1, basetype ) ;
 
             if ( basetype == TYPE_UNDEFINED )
             {

@@ -4,8 +4,14 @@
  */
 
 #include "bgdp.h"
+#include "bennugd_git.h"
 
 #include <string.h>
+
+#ifndef BENNUGD_VERSION
+#define BENNUGD_VERSION "0.0.0"
+#endif
+#define BGDP_VERSION "BGDP " BENNUGD_VERSION " (" __DATE__ " " __TIME__ ")"
 
 static void print_headers(void)
 {
@@ -42,6 +48,10 @@ int main(int argc, char **argv)
     int arg;
     FILE *fp;
 
+    if (argc == 2 && (strcmp(argv[1], "-v") == 0 || strcmp(argv[1], "--version") == 0)) {
+        puts(BGDP_VERSION);
+        return 0;
+    }
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
         printf("bgdp - BennuGD printer\n"
                "Usage:\n"
@@ -52,6 +62,7 @@ int main(int argc, char **argv)
                "                        with its source lines.\n"
                "  bgdp --dump FILE      List the instructions of a BennuGD DCB or DCL as bgdi\n"
                "                        traces them; works without bgdc -g.\n"
+               "  bgdp -v, --version    Show the version of bgdp.\n"
                "  bgdp --help           Show this help.\n");
         return 0;
     }

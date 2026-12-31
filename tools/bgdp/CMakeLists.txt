@@ -10,8 +10,10 @@ add_executable (bgdp
   ident_divgo.c
   disasm.c
 )
-# The opcodes (pslang.h).
-set_property (TARGET bgdp PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/core/include")
+# The opcodes (pslang.h), and the version (bennugd_git.h).
+set_property (TARGET bgdp PROPERTY INCLUDE_DIRECTORIES
+  "${PROJECT_SOURCE_DIR}/core/include" "${CMAKE_BINARY_DIR}/generated")
+add_dependencies (bgdp bennugd_git_header)
 set_target_properties (bgdp PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 install (TARGETS bgdp RUNTIME DESTINATION .)

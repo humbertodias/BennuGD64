@@ -288,6 +288,14 @@ PROCESS MAIN (0)
         self.assertEqual(run_cli("-d", path).stdout, result.stdout)
         self.assertIn("--dump FILE", run_cli("--help").stdout)
 
+    def test_version(self):
+        for flag in ("-v", "--version"):
+            with self.subTest(flag=flag):
+                result = run_cli(flag)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertRegex(result.stdout, r"^BGDP \S+ \(.+\)\n$")
+        self.assertIn("--version", run_cli("--help").stdout)
+
 
 class CompiledTests(unittest.TestCase):
     """tests/bgdp/trace.prg, compiled by bgdc with and without -g."""

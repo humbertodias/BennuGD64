@@ -9,6 +9,7 @@ bgdp game.dcb            # engine and version
 bgdp -c game.dcb         # the bytecode with the source lines (bgdc -g)
 bgdp --dump game.dcb     # the bytecode as bgdi traces it (any DCB)
 bgdp --headers           # the signatures and versions it knows
+bgdp --version           # bgdp's own version (also -v)
 ```
 
 ## Engine and version

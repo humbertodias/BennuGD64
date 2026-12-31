@@ -395,10 +395,21 @@ int draw_instance_info( INSTANCE * i, REGION * region, int * z, int * drawme )
  *      None
  */
 
+/* The object list's callbacks take the instance as a void pointer. */
+static int instance_object_info( void * what, REGION * region, int * z, int * drawme )
+{
+    return draw_instance_info( ( INSTANCE * ) what, region, z, drawme ) ;
+}
+
+static void instance_object_draw( void * what, REGION * clip )
+{
+    draw_instance( ( INSTANCE * ) what, clip ) ;
+}
+
 void __bgdexport( librender, instance_create_hook )( INSTANCE * r )
 {
     /* COORZ is 0 when a new instance is created */
-    LOCDWORD( librender, r, OBJECTID ) = gr_new_object( /* LOCINT32( librender, r, COORDZ ) */ 0, draw_instance_info, draw_instance, r );
+    LOCDWORD( librender, r, OBJECTID ) = gr_new_object( /* LOCINT32( librender, r, COORDZ ) */ 0, instance_object_info, instance_object_draw, r );
 }
 
 /*

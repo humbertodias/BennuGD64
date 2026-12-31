@@ -82,7 +82,11 @@ static void stats_boot( void )
 static uint32_t mem_used( void )
 {
 #if ( defined(TARGET_PS2) || defined(TARGET_PSP) || defined(TARGET_VITA) || defined(TARGET_PS3) || defined(__linux__) ) && !defined(TARGET_PS4)
+#if defined(__GLIBC__) && ( __GLIBC__ > 2 || ( __GLIBC__ == 2 && __GLIBC_MINOR__ >= 33 ) )
+    struct mallinfo2 mi = mallinfo2();      /* glibc 2.33 deprecates mallinfo */
+#else
     struct mallinfo mi = mallinfo();
+#endif
     return ( uint32_t ) mi.uordblks;
 #elif defined(__APPLE__)
     malloc_statistics_t t;

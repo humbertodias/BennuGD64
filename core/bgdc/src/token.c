@@ -1238,21 +1238,21 @@ void token_next()
                 if ( ISNUM( *source_ptr ) )
                 {
                     num = num * base + ( *source_ptr - '0' );
-                    token.code = token.code * base + ( *source_ptr - '0' );
+                    token.code = ( int )( ( unsigned int ) token.code * base + ( *source_ptr - '0' ) ); /* wraps like a 32-bit int */
                     source_ptr++;
                     continue;
                 }
                 if ( *source_ptr >= 'a' && *source_ptr <= 'f' && base > 10 )
                 {
                     num = num * base + ( *source_ptr - 'a' + 10 );
-                    token.code = token.code * base + ( *source_ptr - 'a' + 10 );
+                    token.code = ( int )( ( unsigned int ) token.code * base + ( *source_ptr - 'a' + 10 ) ); /* wraps like a 32-bit int */
                     source_ptr++;
                     continue;
                 }
                 if ( *source_ptr >= 'A' && *source_ptr <= 'F' && base > 10 )
                 {
                     num = num * base + ( *source_ptr - 'A' + 10 );
-                    token.code = token.code * base + ( *source_ptr - 'A' + 10 );
+                    token.code = ( int )( ( unsigned int ) token.code * base + ( *source_ptr - 'A' + 10 ) ); /* wraps like a 32-bit int */
                     source_ptr++;
                     continue;
                 }

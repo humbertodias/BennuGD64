@@ -123,7 +123,11 @@ int32_t bgc_math_fget_dist( int32_t x1, int32_t y1, int32_t x2, int32_t y2 )
     double dx = ( double )x2 - ( double )x1 ;
     double dy = ( double )y2 - ( double )y1 ;
 
-    return ( int )sqrt( dx*dx + dy*dy ) ;
+    double d = sqrt( dx*dx + dy*dy ) ;
+
+    /* Past INT32_MAX the cast is undefined: x86 gave INT32_MIN, ARM
+       INT32_MAX. Saturate, so that every platform agrees. */
+    return ( d >= 2147483647.0 ) ? INT32_MAX : ( int32_t )d ;
 }
 
 int32_t bgc_math_near_angle( int32_t angle, int32_t dest, int32_t incr )

@@ -97,7 +97,7 @@ void sysproc_init()
         spath = dlsearchpath;
         while( !library && spath && *spath )
         {
-            sprintf( fullsoname, "%s%s/%s", appexepath, *spath, filename );
+            snprintf( fullsoname, sizeof( fullsoname ), "%s%s/%s", appexepath, *spath, filename );
             library  = dlibopen( fullsoname ) ;
             spath++;
         }

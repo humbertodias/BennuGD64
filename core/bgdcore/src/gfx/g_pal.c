@@ -357,17 +357,18 @@ int find_nearest_color( PALETTE * pal, int first, int last, int r, int g, int b 
 
 int _rgba( PIXEL_FORMAT * format, int r, int g, int b, int a )
 {
-    int color;
+    uint32_t color;
 
     if ( format->depth < 16 ) return find_nearest_color( format->palette, 0, 255, r, g, b );
 
-    color = (( r >> format->Rloss ) << format->Rshift ) |
-            (( g >> format->Gloss ) << format->Gshift ) |
-            (( b >> format->Bloss ) << format->Bshift ) ;
+    /* Unsigned: alpha 255 shifted by 24 does not fit in an int */
+    color = (( ( uint32_t ) r >> format->Rloss ) << format->Rshift ) |
+            (( ( uint32_t ) g >> format->Gloss ) << format->Gshift ) |
+            (( ( uint32_t ) b >> format->Bloss ) << format->Bshift ) ;
 
-    if ( format->depth == 32 ) color |= (( a >> format->Aloss ) << format->Ashift );
+    if ( format->depth == 32 ) color |= (( ( uint32_t ) a >> format->Aloss ) << format->Ashift );
 
-    return color;
+    return ( int ) color;
 }
 
 /* --------------------------------------------------------------------------- */

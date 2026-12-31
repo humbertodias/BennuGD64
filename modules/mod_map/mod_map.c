@@ -1280,7 +1280,7 @@ static int modmap_fpg_new( INSTANCE * my, intptr_t * params )
  */
 static int modmap_load_fnt( INSTANCE * my, intptr_t * params )
 {
-    int r = gr_font_load( ( char * )string_get( params[0] ) );
+    int r = gr_font_load( string_get( params[0] ) );
     string_discard( params[0] ) ;
     return r ;
 }

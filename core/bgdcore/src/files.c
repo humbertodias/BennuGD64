@@ -135,7 +135,7 @@ void xfile_init( int maxfiles )
     max_x_files = maxfiles;
 }
 
-void file_add_xfile( file * fp, char * stubname, long offset, char * name, int size )
+void file_add_xfile( file * fp, const char * stubname, long offset, char * name, int size )
 {
     char * ptr ;
 
@@ -288,14 +288,14 @@ int file_qgets( file * fp, char * buffer, int len )
         xf = &x_file[fp->n] ;
 
         fseek( fp->fp, fp->pos, SEEK_SET ) ;
-        while ( l < len )
+        /* len - 1 characters and the NUL, as fgets() */
+        while ( l < len - 1 )
         {
-            if ( fp->pos >= xf->offset + xf->size )
+            if ( fp->pos >= xf->offset + xf->size || fread( ptr, 1, 1, fp->fp ) != 1 )
             {
                 fp->eof = 1 ;
                 break ;
             }
-            fread( ptr, 1, 1, fp->fp ) ;
             l++ ;
             fp->pos++ ;
             if ( *ptr++ == '\n' ) break ;
@@ -331,7 +331,7 @@ int file_qgets( file * fp, char * buffer, int len )
         if ( *ptr == '\\' )
         {
             if ( ptr[1] == 'n' ) ptr[1] = '\n' ;
-            strcpy( ptr, ptr + 1 ) ;
+            memmove( ptr, ptr + 1, strlen( ptr + 1 ) + 1 ) ;
             ptr++ ;
             continue ;
         }
@@ -373,14 +373,14 @@ int file_gets( file * fp, char * buffer, int len )
         xf = &x_file[fp->n] ;
 
         fseek( fp->fp, fp->pos, SEEK_SET ) ;
-        while ( l < len )
+        /* len - 1 characters and the NUL, as fgets() */
+        while ( l < len - 1 )
         {
-            if ( fp->pos >= xf->offset + xf->size )
+            if ( fp->pos >= xf->offset + xf->size || fread( ptr, 1, 1, fp->fp ) != 1 )
             {
                 fp->eof = 1 ;
                 break ;
             }
-            fread( ptr, 1, 1, fp->fp ) ;
             l++ ;
             fp->pos++ ;
             if ( *ptr++ == '\n' ) break ;

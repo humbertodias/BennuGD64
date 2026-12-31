@@ -233,7 +233,8 @@ static void get_var_info( DLVARFIXUP * varfixup, DCB_VAR * basevar, int nvars, c
         if ( basevar[n].ID == token.code )
         {
             rvar  = basevar[n] ;
-            rdata = ( uint8_t* )basedata + basevar[n].Offset ;
+            /* basedata may be NULL here: the offset alone is then kept */
+            rdata = ( uint8_t* )(( uintptr_t )basedata + basevar[n].Offset ) ;
 
             get_token() ;
             break;

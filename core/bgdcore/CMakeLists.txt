@@ -109,6 +109,10 @@ endif ()
 target_include_directories (bgdcore PRIVATE "${CMAKE_SOURCE_DIR}/core/include")
 # The bundled GNU regex expects autoconf feature macros.
 set_source_files_properties (src/regex.c PROPERTIES COMPILE_DEFINITIONS "STDC_HEADERS;HAVE_STRING_H")
+# regex.c is an old copy of GNU regex, written in K&R C: clang warns on every
+# function without a prototype. Those warnings, and only in this file.
+set_property (SOURCE src/regex.c APPEND PROPERTY COMPILE_OPTIONS
+  "$<$<C_COMPILER_ID:Clang,AppleClang>:-Wno-deprecated-non-prototype;-Wno-non-literal-null-conversion>")
 # MSVC has no POSIX alloca in the link model used here; use malloc instead.
 if (WIN32)
   set_property (SOURCE src/regex.c APPEND PROPERTY COMPILE_DEFINITIONS REGEX_MALLOC)

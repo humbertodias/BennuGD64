@@ -97,8 +97,9 @@ void sysproc_init()
         spath = dlsearchpath;
         while( !library && spath && *spath )
         {
-            snprintf( fullsoname, sizeof( fullsoname ), "%s%s/%s", appexepath, *spath, filename );
-            library  = dlibopen( fullsoname ) ;
+            /* A path too long for the buffer is skipped, not cut */
+            if ( snprintf( fullsoname, sizeof( fullsoname ), "%s%s/%s", appexepath, *spath, filename ) < ( int ) sizeof( fullsoname ) )
+                library  = dlibopen( fullsoname ) ;
             spath++;
         }
 

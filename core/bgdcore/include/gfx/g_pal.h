@@ -71,7 +71,7 @@ PALETTE ;
 _Static_assert( offsetof( PALETTE, colorequiv ) % sizeof( uint32_t ) == 0, "PALETTE.colorequiv must be aligned" ) ;
 static inline uint32_t * palette_colorequiv( PALETTE * p )
 {
-    return ( uint32_t * )( void * ) p->colorequiv ;
+    return ( uint32_t * )( void * )( ( uint8_t * ) p + offsetof( PALETTE, colorequiv ) ) ;
 }
 
 /* --------------------------------------------------------------------------- */
